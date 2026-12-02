@@ -241,84 +241,97 @@
       document.getElementById('lessonClose').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close()});
     })();
     
-    // Razorpay checkout: create the order on the server, then verify the payment.
-    document.querySelectorAll('.buy-now').forEach(button => {
-      button.addEventListener('click', async () => {
-        const course = button.dataset.course;
-        const originalText = button.textContent;
-        button.disabled = true;
-        button.textContent = 'Please wait...';
 
-        try {
-          if (typeof Razorpay === 'undefined') {
-            throw new Error('Razorpay Checkout did not load');
-          }
+    // Robust delegated Buy Now handler. Works even if course cards are rendered later.
+    document.addEventListener('click', async function (event) {
+      const button = event.target.closest('.buy-now');
+      if (!button) return;
 
-          const orderResponse = await fetch('/api/create-order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ course })
-          });
-          const order = await orderResponse.json();
-          if (!orderResponse.ok) {
-            throw new Error(order.error || 'Unable to create payment order');
-          }
-          if (!order.keyId || !order.orderId || !order.amount || !order.currency) {
-            throw new Error('Payment order response is incomplete');
-          }
+      event.preventDefault();
+      event.stopPropagation();
 
-          const checkout = new Razorpay({
-            key: order.keyId,
-            amount: order.amount,
-            currency: order.currency,
-            name: 'Learn With Alpha',
-            description: course,
-            order_id: order.orderId,
-            theme: { color: '#b6ff3b' },
-            handler: async function (paymentResponse) {
-              try {
-                const verifyResponse = await fetch('/api/verify-payment', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    ...paymentResponse,
-                    course
-                  })
-                });
-                const verification = await verifyResponse.json();
+      if (button.dataset.busy === '1') return;
+      const course = button.dataset.course || 'Selected course';
+      const originalText = button.textContent.trim();
+      button.dataset.busy = '1';
+      button.disabled = true;
+      button.textContent = 'Opening checkout...';
 
-                if (!verifyResponse.ok || !verification.verified) {
-                  throw new Error('Payment verification failed');
-                }
-                alert('Payment successful! The academy will contact you with access details.');
-              } catch (verificationError) {
-                console.error('Payment verification error:', verificationError);
-                alert('Payment received, but verification is pending. Please contact the academy before paying again.');
-              }
-            },
-            modal: {
-              ondismiss: function () {
-                button.disabled = false;
-                button.textContent = originalText;
-              }
-            }
-          });
+      const resetButton = () => {
+        button.disabled = false;
+        button.dataset.busy = '0';
+        button.textContent = originalText;
+      };
 
-          checkout.on('payment.failed', function (response) {
-            console.error('Razorpay payment failed:', response.error);
-            alert('Payment was not completed. Please try again.');
-            button.disabled = false;
-            button.textContent = originalText;
-          });
-
-          checkout.open();
-        } catch (error) {
-          console.error('Could not start Razorpay checkout:', error);
-          alert('Could not start payment. Please check the payment setup and try again.');
-          button.disabled = false;
-          button.textContent = originalText;
+      try {
+        if (typeof window.Razorpay !== 'function') {
+          throw new Error('Razorpay checkout library did not load. Please refresh and try again.');
         }
-      });
+
+        const orderResponse = await fetch('/api/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ course })
+        });
+
+        const orderText = await orderResponse.text();
+        let order;
+        try { order = JSON.parse(orderText); }
+        catch (_) { throw new Error('Payment server returned an invalid response. Check the Vercel API deployment.'); }
+
+        if (!orderResponse.ok) {
+          throw new Error(order.error || ('Could not create payment order (HTTP ' + orderResponse.status + ').'));
+        }
+        if (!order.keyId || !order.orderId || !order.amount || !order.currency) {
+          throw new Error('Payment order details are incomplete. Check the Razorpay server configuration.');
+        }
+
+        const checkout = new window.Razorpay({
+          key: order.keyId,
+          amount: order.amount,
+          currency: order.currency,
+          name: 'Learn With Alpha',
+          description: course,
+          order_id: order.orderId,
+          theme: { color: '#b6ff3b' },
+          handler: async function (paymentResponse) {
+            try {
+              const verifyResponse = await fetch('/api/verify-payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ ...paymentResponse, course })
+              });
+              const verificationText = await verifyResponse.text();
+              let verification;
+              try { verification = JSON.parse(verificationText); }
+              catch (_) { throw new Error('Payment verification server returned an invalid response.'); }
+
+              if (!verifyResponse.ok || !verification.verified) {
+                throw new Error(verification.error || 'Payment verification could not be completed.');
+              }
+              alert('Payment successful! The academy will contact you with access details.');
+            } catch (verifyError) {
+              console.error('Payment verification error:', verifyError);
+              alert(verifyError.message || 'Payment verification is pending. Please contact the academy before trying again.');
+            } finally {
+              resetButton();
+            }
+          },
+          modal: { ondismiss: resetButton }
+        });
+
+        checkout.on('payment.failed', function (response) {
+          console.error('Razorpay payment failed:', response.error);
+          alert((response.error && response.error.description) || 'Payment was not completed. Please try again.');
+          resetButton();
+        });
+
+        checkout.open();
+      } catch (error) {
+        console.error('Buy Now checkout error:', error);
+        alert(error.message || 'Could not start payment. Please check the payment setup and try again.');
+        resetButton();
+      }
     });
 
   </script>
