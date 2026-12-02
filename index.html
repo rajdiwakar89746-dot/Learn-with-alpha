@@ -76,7 +76,44 @@
     .buy-now:hover{transform:translateY(-2px);filter:brightness(1.08)}
 
   .payment-demo-note{color:#aab7aa;font-size:12px;margin:12px 0}
-</style>
+
+    /* Stock Burner-inspired opening motion: keep Learn With Alpha's existing design,
+       and stagger the hero elements as the page first appears. */
+    @keyframes alphaIntro {
+      from { opacity: 0; transform: translate3d(0, 24px, 0); filter: blur(5px); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+    }
+    @keyframes alphaVisualIntro {
+      from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.97); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .hero .reveal { opacity: 1; transform: none; }
+    .hero .reveal > .eyebrow,
+    .hero .reveal > h1,
+    .hero .reveal > .lead,
+    .hero .reveal > .actions,
+    .hero .reveal > .proof {
+      opacity:  0;
+      animation: alphaIntro .72s cubic-bezier(.2,.75,.25,1) forwards;
+    }
+    .hero .reveal > .eyebrow { animation-delay: .08s; }
+    .hero .reveal > h1 { animation-delay: .20s; }
+    .hero .reveal > .lead { animation-delay: .34s; }
+    .hero .reveal > .actions { animation-delay: .48s; }
+    .hero .reveal > .proof { animation-delay: .62s; }
+    .hero .visual .orbit { animation: rotate 28s linear infinite, alphaVisualIntro .85s ease-out both; }
+    .hero .visual .profile-card { opacity: 0; animation: alphaVisualIntro .9s cubic-bezier(.2,.75,.25,1) .20s forwards; }
+    .hero .visual .float-one { opacity: 0; animation: alphaVisualIntro .7s ease-out .42s forwards, float 4s ease-in-out 1.12s infinite; }
+    .hero .visual .float-two { opacity: 0; animation: alphaVisualIntro .7s ease-out .58s forwards, float 4s ease-in-out 1.28s infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .hero .reveal > *, .hero .visual .orbit, .hero .visual .profile-card,
+      .hero .visual .float-one, .hero .visual .float-two {
+        animation: none !important; opacity: 1 !important; filter: none !important;
+        transform: none !important;
+      }
+    }
+
+  </style>
 </head>
 <body>
   <div class="topline">Learn smarter · Trade disciplined · Grow consistently</div>
