@@ -1,0 +1,447 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070b09">
+<title>Student Dashboard | Learn With Alpha</title>
+
+<style>
+:root{
+  --bg:#070b09;
+  --panel:#0d1511;
+  --panel2:#111c14;
+  --green:#b6ff3b;
+  --green2:#70d92e;
+  --white:#f4f8f2;
+  --muted:#a2afa5;
+  --line:rgba(182,255,59,.18);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--white);
+  font-family:Inter,system-ui,-apple-system,Arial,sans-serif;
+}
+a{text-decoration:none;color:inherit}
+button{font:inherit;cursor:pointer}
+.layout{display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{
+  width:255px;flex-shrink:0;
+  background:#0b120d;border-right:1px solid var(--line);
+  padding:27px 18px;display:flex;flex-direction:column;
+}
+.logo{
+  display:flex;align-items:center;gap:11px;
+  font-weight:900;letter-spacing:-.04em;font-size:19px;
+  margin-bottom:45px;white-space:nowrap;
+}
+.brandmark{
+  width:39px;height:39px;border-radius:11px;
+  display:grid;place-items:center;background:var(--green);
+  color:#081006;font-size:25px;font-weight:1000;
+  box-shadow:0 0 28px #aaff3b44;
+}
+.logo em{font-style:normal;color:var(--green)}
+.nav-label{
+  color:#718071;font-size:10px;letter-spacing:.18em;
+  font-weight:800;margin:18px 12px 10px;
+}
+.nav a{
+  display:flex;align-items:center;gap:13px;
+  color:#aab6aa;padding:13px 14px;
+  border-radius:11px;margin:5px 0;font-size:13px;
+  transition:.2s;
+}
+.nav a:hover,.nav a.active{
+  background:#172519;color:var(--green);
+}
+.nav a.active{border:1px solid var(--line)}
+.sidebar-bottom{
+  margin-top:auto;padding:17px 12px 0;
+  border-top:1px solid #ffffff12;
+  color:#718071;font-size:11px;line-height:1.7;
+}
+
+/* MAIN */
+.main{flex:1;min-width:0;padding:30px 36px;max-width:1600px}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:15px;margin-bottom:30px;
+}
+.page-title{font-size:21px;font-weight:800}
+.page-subtitle{font-size:12px;color:var(--muted);margin-top:5px}
+.top-actions{display:flex;align-items:center;gap:12px}
+.home-btn{
+  padding:11px 16px;border:1px solid var(--line);
+  border-radius:10px;color:var(--green);font-size:12px;
+}
+.avatar{
+  width:39px;height:39px;border-radius:50%;
+  display:grid;place-items:center;background:#1b2b19;
+  border:1px solid var(--line);color:var(--green);
+  font-weight:900;
+}
+
+/* HERO */
+.hero{
+  position:relative;overflow:hidden;
+  padding:35px;border:1px solid var(--line);
+  border-radius:22px;
+  background:
+    radial-gradient(circle at 90% 20%,#b6ff3b19,transparent 35%),
+    linear-gradient(120deg,#13251a,#0c1710 70%);
+  margin-bottom:25px;
+}
+.hero:after{
+  content:"α";position:absolute;right:35px;top:-35px;
+  font-size:190px;font-weight:1000;color:#b6ff3b09;
+  pointer-events:none;
+}
+.eyebrow{
+  color:var(--green);font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;font-weight:900;
+}
+.hero h1{
+  font-size:clamp(27px,4vw,39px);
+  letter-spacing:-.05em;margin:15px 0 10px;
+}
+.hero p{
+  color:#aab9aa;font-size:13px;
+  line-height:1.8;max-width:560px;
+}
+.hero-btn{
+  display:inline-block;margin-top:13px;
+  background:var(--green);color:#081006;
+  border-radius:999px;padding:12px 19px;
+  font-size:12px;font-weight:900;
+}
+
+/* STATS */
+.section-heading{
+  display:flex;justify-content:space-between;
+  align-items:center;margin:30px 0 16px;gap:10px;
+}
+.section-heading h2{font-size:18px;margin:0}
+.section-heading span{font-size:11px;color:var(--muted)}
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:16px;
+}
+.stat{
+  background:var(--panel);border:1px solid #ffffff13;
+  border-radius:16px;padding:21px;
+}
+.stat-icon{
+  width:37px;height:37px;border-radius:11px;
+  display:grid;place-items:center;
+  background:#b6ff3b13;color:var(--green);font-size:17px;
+}
+.stat small{display:block;color:var(--muted);margin-top:16px;font-size:11px}
+.stat h3{font-size:25px;margin:7px 0 0;color:var(--green)}
+.stat p{color:#748275;font-size:10px;margin:6px 0 0}
+
+/* COURSES */
+.courses{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:17px;
+}
+.course{
+  background:linear-gradient(145deg,#111b14,#0c120e);
+  border:1px solid #ffffff15;border-radius:17px;
+  padding:23px;transition:.25s;min-width:0;
+}
+.course:hover{
+  transform:translateY(-4px);
+  border-color:#b6ff3b65;
+  box-shadow:0 15px 40px #0006;
+}
+.course-top{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px;
+}
+.course-number{
+  color:var(--green);font-size:10px;
+  letter-spacing:.16em;font-weight:900;
+}
+.course-icon{
+  width:43px;height:43px;border-radius:12px;
+  display:grid;place-items:center;
+  background:#b6ff3b13;color:var(--green);font-size:20px;
+}
+.course h3{font-size:18px;margin:17px 0 8px}
+.course p{
+  font-size:12px;line-height:1.7;
+  color:var(--muted);min-height:42px;
+}
+.progress-label{
+  display:flex;justify-content:space-between;
+  color:#9ba99c;font-size:10px;margin-top:19px;
+}
+.progress{
+  height:6px;background:#253127;
+  border-radius:20px;margin-top:9px;overflow:hidden;
+}
+.progress span{
+  display:block;height:100%;background:var(--green);
+  border-radius:20px;
+}
+.course-link{
+  display:inline-flex;margin-top:19px;
+  padding:10px 15px;border:1px solid var(--line);
+  border-radius:9px;color:var(--green);
+  font-size:11px;font-weight:800;
+}
+.course-link:hover{background:#b6ff3b14}
+
+/* ACTIVITY */
+.activity{
+  background:var(--panel);border:1px solid #ffffff13;
+  border-radius:16px;padding:21px;
+}
+.activity-row{
+  display:flex;align-items:center;gap:13px;
+  padding:13px 0;border-bottom:1px solid #ffffff0d;
+}
+.activity-row:last-child{border:0}
+.activity-dot{
+  width:9px;height:9px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 12px #b6ff3b66;
+}
+.activity-row strong{font-size:12px}
+.activity-row small{
+  display:block;color:var(--muted);
+  font-size:10px;margin-top:5px;
+}
+.footer{
+  border-top:1px solid #ffffff12;
+  margin-top:35px;padding:20px 0;
+  display:flex;justify-content:space-between;
+  gap:10px;flex-wrap:wrap;
+  color:#718071;font-size:10px;
+}
+.mobile-menu{display:none}
+
+/* MOBILE */
+@media(max-width:850px){
+  .sidebar{width:215px}
+  .main{padding:25px 20px}
+}
+@media(max-width:650px){
+  .layout{display:block}
+  .sidebar{
+    width:100%;padding:15px 15px 10px;
+    border-right:0;border-bottom:1px solid var(--line);
+  }
+  .logo{margin-bottom:13px}
+  .nav-label,.sidebar-bottom{display:none}
+  .nav{display:flex;overflow-x:auto;gap:5px}
+  .nav a{white-space:nowrap;padding:10px;font-size:11px}
+  .main{padding:20px 15px}
+  .topbar{margin-bottom:20px}
+  .page-title{font-size:18px}
+  .home-btn{padding:9px 11px}
+  .hero{padding:25px 21px}
+  .hero:after{right:0;font-size:130px}
+  .stats{grid-template-columns:1fr}
+  .stat{padding:16px}
+  .stat small{margin-top:9px}
+  .courses{grid-template-columns:1fr}
+  .course{padding:20px}
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <a href="index.html" class="logo">
+    <span class="brandmark">α</span>
+    <span>LEARN WITH <em>ALPHA</em></span>
+  </a>
+
+  <div class="nav-label">MAIN MENU</div>
+  <nav class="nav">
+    <a href="#dashboard" class="active">▦ Dashboard</a>
+    <a href="#courses">▣ My Courses</a>
+    <a href="#progress">◷ My Progress</a>
+    <a href="#activity">◉ Activity</a>
+    <a href="#account">⚙ Account</a>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <strong style="color:#b6ff3b">LEARN WITH ALPHA</strong><br>
+    Learn · Practice · Improve<br>
+    Student Learning Portal
+  </div>
+</aside>
+
+<main class="main" id="dashboard">
+
+  <header class="topbar">
+    <div>
+      <div class="page-title">Student Dashboard</div>
+      <div class="page-subtitle">Your personal learning space</div>
+    </div>
+    <div class="top-actions">
+      <a href="index.html" class="home-btn">← Homepage</a>
+      <div class="avatar">α</div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">WELCOME TO YOUR ACADEMY</div>
+    <h1>Learn with clarity.<br>
+      <span style="color:#b6ff3b">Grow with discipline.</span>
+    </h1>
+    <p>
+      Welcome to Learn With Alpha. Explore your learning journey,
+      understand the markets and build your knowledge one lesson at a time.
+    </p>
+    <a href="#courses" class="hero-btn">Explore My Courses ↗</a>
+  </section>
+
+  <div class="section-heading">
+    <h2>Learning Overview</h2>
+    <span>YOUR ACADEMY</span>
+  </div>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-icon">▣</div>
+      <small>Available Courses</small>
+      <h3>04</h3>
+      <p>Academy course catalogue</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">◷</div>
+      <small>Learning Progress</small>
+      <h3>0%</h3>
+      <p>Progress tracking not connected yet</p>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">✦</div>
+      <small>Learning Status</small>
+      <h3>Explore</h3>
+      <p>Start discovering your courses</p>
+    </div>
+  </section>
+
+  <div class="section-heading" id="courses">
+    <h2>My Learning Courses</h2>
+    <span>04 COURSES</span>
+  </div>
+
+  <section class="courses">
+
+    <article class="course">
+      <div class="course-top">
+        <span class="course-number">COURSE 01 · FOUNDATION</span>
+        <div class="course-icon">◈</div>
+      </div>
+      <h3>Market Foundations</h3>
+      <p>
+        Understand financial markets, market basics,
+        terminology and the foundations of trading.
+      </p>
+      <div class="progress-label">
+        <span>Learning progress</span><span>0%</span>
+      </div>
+      <div class="progress"><span style="width:0%"></span></div>
+      <a class="course-link" href="index.html#courses">Explore Course ↗</a>
+    </article>
+
+    <article class="course">
+      <div class="course-top">
+        <span class="course-number">COURSE 02 · CHARTS</span>
+        <div class="course-icon">⌁</div>
+      </div>
+      <h3>Technical Analysis</h3>
+      <p>
+        Discover candlesticks, chart patterns,
+        indicators, price action and market structure.
+      </p>
+      <div class="progress-label">
+        <span>Learning progress</span><span>0%</span>
+      </div>
+      <div class="progress"><span style="width:0%"></span></div>
+      <a class="course-link" href="index.html#courses">Explore Course ↗</a>
+    </article>
+
+    <article class="course">
+      <div class="course-top">
+        <span class="course-number">COURSE 03 · INDEX</span>
+        <div class="course-icon">▥</div>
+      </div>
+      <h3>Index Trading</h3>
+      <p>
+        Learn about index markets, chart reading,
+        market sessions and trading concepts.
+      </p>
+      <div class="progress-label">
+        <span>Learning progress</span><span>0%</span>
+      </div>
+      <div class="progress"><span style="width:0%"></span></div>
+      <a class="course-link" href="index.html#courses">Explore Course ↗</a>
+    </article>
+
+    <article class="course">
+      <div class="course-top">
+        <span class="course-number">COURSE 04 · DISCIPLINE</span>
+        <div class="course-icon">◉</div>
+      </div>
+      <h3>Risk & Trading Psychology</h3>
+      <p>
+        Study risk awareness, position sizing,
+        emotional discipline and trading psychology.
+      </p>
+      <div class="progress-label">
+        <span>Learning progress</span><span>0%</span>
+      </div>
+      <div class="progress"><span style="width:0%"></span></div>
+      <a class="course-link" href="index.html#courses">Explore Course ↗</a>
+    </article>
+
+  </section>
+
+  <div class="section-heading" id="progress">
+    <h2>Learning Activity</h2>
+    <span>RECENT UPDATES</span>
+  </div>
+
+  <section class="activity" id="activity">
+    <div class="activity-row">
+      <span class="activity-dot"></span>
+      <div>
+        <strong>Welcome to Learn With Alpha</strong>
+        <small>Your student dashboard is ready to explore.</small>
+      </div>
+    </div>
+    <div class="activity-row">
+      <span class="activity-dot"></span>
+      <div>
+        <strong>Explore the course catalogue</strong>
+        <small>Discover the four learning courses available on the homepage.</small>
+      </div>
+    </div>
+    <div class="activity-row">
+      <span class="activity-dot"></span>
+      <div>
+        <strong>Learning progress</strong>
+        <small>Progress tracking will appear when connected to student records.</small>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer" id="account">
+    <span>© 2026 LEARN WITH ALPHA</span>
+    <span>Trade with knowledge. Learn with discipline.</span>
+  </footer>
+
+</main>
+</div>
+</body>
+</html>
