@@ -12,6 +12,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({
+      success: false,
       error: 'Method not allowed'
     });
   }
@@ -21,17 +22,20 @@ module.exports = async (req, res) => {
 
   if (!keyId || !keySecret) {
     return res.status(500).json({
+      success: false,
       error: 'Razorpay API keys are missing in Vercel.'
     });
   }
 
   try {
-    const { course } = req.body || {};
+    const body = req.body || {};
+    const course = body.course;
     const price = COURSES[course];
 
     if (!price) {
       return res.status(400).json({
-        error: 'Invalid course: ' + course
+        success: false,
+        error: 'Invalid course: ' + String(course)
       });
     }
 
@@ -44,21 +48,44 @@ module.exports = async (req, res) => {
       amount: price * 100,
       currency: 'INR',
       receipt: 'lwa_' + Date.now(),
-      notes: { course }
+      notes: {
+        course: course
+      }
     });
 
     return res.status(200).json({
+      success: true,
       keyId: keyId,
       orderId: order.id,
       amount: order.amount,
-      currency: order.currency
+      currency: order.currency,
+      course: course
     });
 
   } catch (error) {
-    console.error('Razorpay Error:', error.message);
+    const details = {
+      message: error?.message || null,
+      statusCode: error?.statusCode || error?.status || null,
+      code: error?.code || error?.error?.code || null,
+      description:
+        error?.error?.description ||
+        error?.description ||
+        error?.response?.body?.error?.description ||
+        null
+    };
 
-    return res.status(500).json({
-      error: error.message || 'Order creation failed'
+    console.error(
+      'RAZORPAY ORDER ERROR:',
+      JSON.stringify(details)
+    );
+
+    return res.status(502).json({
+      success: false,
+      error:
+        details.description ||
+        details.message ||
+        'Razorpay order creation failed. Check server logs.',
+      code: details.code
     });
   }
 };
