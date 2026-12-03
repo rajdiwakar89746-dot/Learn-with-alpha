@@ -328,9 +328,13 @@
           throw new Error('Razorpay checkout library did not load. Please refresh and try again.');
         }
 
+        const authClient = window.alphaSupabaseClient;
+        const { data: sessionData } = authClient ? await authClient.auth.getSession() : { data: { session: null } };
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) throw new Error('Please log in before purchasing a course.');
         const orderResponse = await fetch('/api/create-order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + accessToken },
           body: JSON.stringify({ course })
         });
 
@@ -358,7 +362,7 @@
             try {
               const verifyResponse = await fetch('/api/verify-payment', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + accessToken },
                 body: JSON.stringify({ ...paymentResponse, course })
               });
               const verificationText = await verifyResponse.text();
@@ -371,6 +375,7 @@
               }
               if (typeof window.alphaShowPaymentSuccess === 'function') window.alphaShowPaymentSuccess();
               else alert('Payment verified successfully.');
+              setTimeout(() => { window.location.href = '/student.html'; }, 1800);
             } catch (verifyError) {
               console.error('Payment verification error:', verifyError);
               alert(verifyError.message || 'Payment verification is pending. Please contact the academy before trying again.');
@@ -402,6 +407,7 @@
       const modal = document.getElementById("authModal");
       if (!modal || !window.supabase) return;
       const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      window.alphaSupabaseClient = client;
       let mode = "login";
       const form = document.getElementById("alphaAuthForm");
       const message = document.getElementById("authMessage");
