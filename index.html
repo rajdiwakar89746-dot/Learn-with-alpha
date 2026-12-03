@@ -644,6 +644,40 @@
       if(!widget||!mount||!priceEl||!changeEl)return;
       let started=false, chart=null, series=null;
       const money=v=>'
+      async function start(){
+        if(started)return;started=true;
+        try{
+          if(!window.LightweightCharts){
+            await new Promise((resolve,reject)=>{
+              const js=document.createElement('script');
+              js.src='https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';
+              js.onload=resolve;js.onerror=reject;document.head.appendChild(js);
+            });
+          }
+          chart=LightweightCharts.createChart(mount,{width:Math.max(280,mount.clientWidth),height:210,
+            layout:{background:{type:'solid',color:'#0b130e'},textColor:'#829086'},
+            grid:{vertLines:{color:'rgba(255,255,255,.045)'},horzLines:{color:'rgba(255,255,255,.045)'}},
+            rightPriceScale:{borderColor:'rgba(255,255,255,.10)'},
+            timeScale:{borderColor:'rgba(255,255,255,.10)',timeVisible:true,secondsVisible:false},
+            crosshair:{vertLine:{color:'rgba(182,255,59,.25)'},horzLine:{color:'rgba(182,255,59,.25)'}},
+            handleScroll:true,handleScale:true});
+          series=chart.addCandlestickSeries({upColor:'#b6ff3b',downColor:'#e26b6b',borderUpColor:'#b6ff3b',borderDownColor:'#e26b6b',wickUpColor:'#b6ff3b',wickDownColor:'#e26b6b'});
+          const res=await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=100');
+          if(!res.ok)throw new Error('Could not load BTC history');
+          const rows=await res.json(), candles=rows.map(r=>({time:Math.floor(r[0]/1000),open:+r[1],high:+r[2],low:+r[3],close:+r[4]}));
+          series.setData(candles);chart.timeScale().fitContent();
+          if(candles.length)priceEl.textContent=money(candles[candles.length-1].close);
+          const ws=new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@kline_1m');
+          ws.onmessage=e=>{const k=JSON.parse(e.data).k;if(!k)return;series.update({time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c});priceEl.textContent=money(k.c);const pct=(+k.c-+k.o)/+k.o*100;changeEl.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'% on current 1m candle';changeEl.style.color=pct>=0?'#b6ff3b':'#e26b6b';};
+          ws.onerror=()=>{changeEl.textContent='Live feed temporarily unavailable';};
+          new ResizeObserver(entries=>{if(chart&&entries[0])chart.applyOptions({width:Math.max(280,Math.floor(entries[0].contentRect.width))});}).observe(mount);
+        }catch(err){console.warn('Live BTC chart unavailable:',err);mount.innerHTML='<span class="btc-chart-loading">Live chart temporarily unavailable. Please refresh.</span>';changeEl.textContent='Could not connect to market data';}
+      }
+      if('IntersectionObserver'in window){const io=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){start();io.disconnect();}},{rootMargin:'120px'});io.observe(widget);}else start();
+    })();
+  </script>
+
+</body>
 </html>
 +Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
       async function start(){
