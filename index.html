@@ -96,6 +96,19 @@
     .auth-close{position:absolute;right:14px;top:14px;width:35px;height:35px;border-radius:50%;border:1px solid var(--line);background:none;color:white;cursor:pointer}
     .auth-success{position:fixed;inset:0;z-index:150;display:none;place-items:center;background:#050a06f2;text-align:center;padding:24px}
     .auth-success.show{display:grid;animation:alphaFade .25s ease both}.success-ring{width:86px;height:86px;border:2px solid var(--green);border-radius:50%;display:grid;place-items:center;color:var(--green);font-size:42px;margin:0 auto 20px;box-shadow:0 0 45px #b6ff3b40;animation:alphaPop .5s ease both}
+    .alpha-trade-scene{width:min(340px,82vw);height:116px;margin:0 auto 22px;position:relative;overflow:hidden;border:1px solid #b6ff3b35;border-radius:18px;background:linear-gradient(135deg,#101b12,#07100b);box-shadow:0 0 38px #b6ff3b16}
+    .alpha-trade-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#b6ff3b18 50%,transparent 65%);transform:translateX(-100%);animation:alphaScan 1.8s ease-in-out infinite}
+    .alpha-chart-grid{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 27px,#ffffff0c 28px),repeating-linear-gradient(90deg,transparent 0 42px,#ffffff09 43px)}
+    .alpha-candles{position:absolute;inset:16px 20px;display:flex;align-items:end;justify-content:space-around;gap:8px}
+    .alpha-candle{width:12px;height:var(--h);position:relative;background:#b6ff3b;border-radius:2px;box-shadow:0 0 12px #b6ff3b45;transform-origin:bottom;animation:alphaCandle .75s ease-out both;animation-delay:var(--d)}
+    .alpha-candle:before{content:"";position:absolute;width:2px;height:calc(100% + 18px);background:#b6ff3b;left:5px;top:-9px;opacity:.8}
+    .alpha-candle.down{background:#e87979;box-shadow:0 0 12px #e8797940}.alpha-candle.down:before{background:#e87979}
+    .alpha-chart-line{position:absolute;left:20px;right:18px;top:20px;width:calc(100% - 38px);height:70px;overflow:visible}
+    .alpha-chart-line path{fill:none;stroke:#e4ffad;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260;animation:alphaDraw 1.25s .2s ease forwards}
+    .auth-success h2{margin:6px 0 8px}
+    @keyframes alphaCandle{from{transform:scaleY(.08);opacity:.2}to{transform:scaleY(1);opacity:1}}
+    @keyframes alphaDraw{to{stroke-dashoffset:0}}@keyframes alphaScan{to{transform:translateX(100%)}}
+
     @keyframes alphaFade{from{opacity:0}to{opacity:1}}@keyframes alphaRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}@keyframes alphaPop{0%{transform:scale(.5);opacity:0}75%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
     @media(max-width:850px){.auth-actions{margin-left:auto}.auth-btn{padding:9px 11px;font-size:11px}.navcta{display:none}}
     @media(max-width:560px){.auth-actions{gap:6px}.auth-card,.account-card{padding:24px 18px}}
@@ -199,7 +212,7 @@
       <button class="auth-btn" id="alphaSignOut" type="button" style="margin-top:20px">Sign out</button>
     </div>
   </div>
-  <div class="auth-success" id="authSuccess" aria-live="polite"><div><div class="success-ring">✓</div><div class="kicker">LEARN WITH ALPHA</div><h2 id="successTitle">Welcome aboard.</h2><p style="color:var(--muted)">Your account experience is ready.</p></div></div>
+  <div class="auth-success" id="authSuccess" aria-live="polite"><div><div class="alpha-trade-scene" aria-hidden="true"><div class="alpha-chart-grid"></div><div class="alpha-candles"><i class="alpha-candle" style="--h:28px;--d:.05s"></i><i class="alpha-candle down" style="--h:42px;--d:.12s"></i><i class="alpha-candle" style="--h:55px;--d:.19s"></i><i class="alpha-candle" style="--h:36px;--d:.26s"></i><i class="alpha-candle down" style="--h:48px;--d:.33s"></i><i class="alpha-candle" style="--h:66px;--d:.4s"></i><i class="alpha-candle" style="--h:57px;--d:.47s"></i><i class="alpha-candle" style="--h:76px;--d:.54s"></i><i class="alpha-candle" style="--h:84px;--d:.61s"></i></div><svg class="alpha-chart-line" viewBox="0 0 300 70" preserveAspectRatio="none"><path d="M2 57 L38 48 L70 53 L104 30 L136 38 L169 23 L203 29 L238 10 L296 3"/></svg></div><div class="success-ring">✓</div><div class="kicker">LEARN WITH ALPHA · TRADING JOURNEY</div><h2 id="successTitle">Welcome aboard.</h2><p style="color:var(--muted)">Your account experience is ready.</p></div></div>
   <footer><div class="wrap foot"><div><b>LEARN WITH ALPHA</b> · Trade with knowledge.</div><div>© <span id="year"></span> Learn With Alpha. All rights reserved.</div></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -399,8 +412,8 @@
       function showMode(next) { mode = next; nameWrap.hidden = mode !== "signup"; password.autocomplete = mode === "signup" ? "new-password" : "current-password"; document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode)); document.getElementById("authSubmit").textContent = mode === "signup" ? "Create account ↗" : "Log in ↗"; document.getElementById("authTitle").textContent = mode === "signup" ? "Join the Alpha community." : "Welcome back."; message.textContent = ""; }
       function openAuth(next) { showMode(next || "login"); modal.classList.add("open"); document.body.style.overflow = "hidden"; }
       function closeAuth() { modal.classList.remove("open"); document.body.style.overflow = ""; }
-      function showSuccess(title, detail) { document.getElementById("successTitle").textContent = title; const line = success.querySelector("p"); if (line) line.textContent = detail || "Your account experience is ready."; success.classList.add("show"); setTimeout(() => success.classList.remove("show"), 1900); }
-      window.alphaShowPaymentSuccess = () => showSuccess("Payment verified!", "Your payment was verified by the server.");
+      function showSuccess(title, detail) { document.getElementById("successTitle").textContent = title; const line = success.querySelector("p"); if (line) line.textContent = detail || "Your account experience is ready."; success.classList.remove("show"); void success.offsetWidth; success.classList.add("show"); clearTimeout(window.alphaSuccessTimer); window.alphaSuccessTimer = setTimeout(() => success.classList.remove("show"), 2600); }
+      window.alphaShowPaymentSuccess = () => showSuccess("Payment verified!", "Server verification complete. Thank you for learning with Alpha.");
       async function showAccount(user) { closeAuth(); document.getElementById("accountEmail").textContent = user.email || "Signed-in student"; account.classList.add("open"); document.body.style.overflow = "hidden"; }
       document.querySelectorAll("[data-auth]").forEach(b => b.addEventListener("click", () => openAuth(b.dataset.auth)));
       document.querySelectorAll("[data-auth-tab]").forEach(b => b.addEventListener("click", () => showMode(b.dataset.authTab)));
@@ -409,8 +422,8 @@
       modal.addEventListener("click", e => { if (e.target === modal) closeAuth(); });
       form.addEventListener("submit", async e => { e.preventDefault(); const email = document.getElementById("authEmail").value.trim(); const pass = password.value; const name = document.getElementById("authName").value.trim(); const submit = document.getElementById("authSubmit"); submit.disabled = true; submit.textContent = "Please wait..."; message.textContent = "";
         try {
-          if (mode === "signup") { if (!name) throw new Error("Please enter your name."); const { data, error } = await client.auth.signUp({ email, password: pass, options: { data: { full_name: name } } }); if (error) throw error; if (data.session) { showSuccess("Account created successfully."); await showAccount(data.user); } else { message.textContent = "Account created. Check your email to confirm your address, then log in."; showSuccess("Check your email."); } }
-          else { const { data, error } = await client.auth.signInWithPassword({ email, password: pass }); if (error) throw error; showSuccess("Login successful."); await showAccount(data.user); }
+          if (mode === "signup") { if (!name) throw new Error("Please enter your name."); const { data, error } = await client.auth.signUp({ email, password: pass, options: { data: { full_name: name } } }); if (error) throw error; if (data.session) { showSuccess("Account created!", "Your trading learning journey starts here."); await showAccount(data.user); } else { message.textContent = "Account created. Check your email to confirm your address, then log in."; showSuccess("One step to go!", "Confirm your email to activate your learning account."); } }
+          else { const { data, error } = await client.auth.signInWithPassword({ email, password: pass }); if (error) throw error; showSuccess("Welcome back!", "Your trading learning space is opening."); await showAccount(data.user); }
         } catch (err) { message.textContent = err.message || "Could not complete authentication."; } finally { submit.disabled = false; submit.textContent = mode === "signup" ? "Create account ↗" : "Log in ↗"; }
       });
       document.getElementById("alphaSignOut").addEventListener("click", async () => { const { error } = await client.auth.signOut(); if (error) { alert(error.message); return; } account.classList.remove("open"); document.body.style.overflow = ""; showSuccess("Signed out."); });
