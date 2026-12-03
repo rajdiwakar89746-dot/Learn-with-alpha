@@ -142,6 +142,23 @@
     @keyframes alphaIntroSweep{to{transform:translateX(100%)}}
     @media(prefers-reduced-motion:reduce){#alphaOpening{transition:none}.alpha-intro-content,.alpha-intro-candle,.alpha-intro-line path,.alpha-intro-loading span,#alphaOpening:after{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}}
 
+
+    /* iPhone-inspired liquid glass finish — visual-only styling */
+    .mode{position:relative;isolation:isolate;background:linear-gradient(135deg,rgba(182,255,59,.045),rgba(255,255,255,.018) 45%,rgba(10,18,12,.72)),rgba(9,15,11,.62);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);border-block:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(182,255,59,.06)}
+    .mode-card{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.115),rgba(255,255,255,.035) 48%,rgba(182,255,59,.055)),rgba(12,22,15,.58);border:1px solid rgba(255,255,255,.19);backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(182,255,59,.10),0 18px 55px rgba(0,0,0,.22)}
+    .mode-card:before,.course:after,.quote:before,.contact .wrap:before{content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;background:linear-gradient(125deg,rgba(255,255,255,.18),transparent 28%,transparent 68%,rgba(182,255,59,.075));opacity:.65}
+    .mode-card>*{position:relative;z-index:1}
+    .course{isolation:isolate;background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 42%,rgba(182,255,59,.045)),rgba(10,18,12,.64);border:1px solid rgba(255,255,255,.19);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(182,255,59,.09),0 18px 48px rgba(0,0,0,.22)}
+    .course:after{z-index:-1}
+    .course:hover{border-color:rgba(182,255,59,.48);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 22px 58px rgba(0,0,0,.34),0 0 28px rgba(182,255,59,.08)}
+    .brand{position:relative;padding:7px 13px 7px 7px;border:1px solid rgba(255,255,255,.17);border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.035)),rgba(10,18,12,.42);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 28px rgba(0,0,0,.18)}
+    .brandmark{background:linear-gradient(145deg,rgba(182,255,59,.92),rgba(112,217,46,.72));border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 26px rgba(182,255,59,.28)}
+    .contact{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,rgba(182,255,59,.12),transparent 58%),linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.018)),rgba(7,13,9,.78);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border-block:1px solid rgba(255,255,255,.15)}
+    .contact .wrap{position:relative;overflow:hidden;padding:44px 28px;border:1px solid rgba(255,255,255,.18);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.025) 52%,rgba(182,255,59,.055)),rgba(10,18,12,.55);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(182,255,59,.08),0 24px 70px rgba(0,0,0,.26)}
+    .contact .wrap:before{z-index:0}
+    .contact .wrap>*{position:relative;z-index:1}
+    @media(prefers-reduced-transparency:reduce){.mode,.mode-card,.course,.brand,.contact,.contact .wrap{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#0d1510}}
+
 </style>
 </head>
 <body class="alpha-intro-active">
