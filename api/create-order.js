@@ -1,91 +1,71 @@
-
 const Razorpay = require('razorpay');
 
-const COURSES = {
-  'Market Foundations': 999,
-  'Technical Analysis': 1999,
-  'Index Trading': 2499,
-  'Risk & Trading Psychology': 1499
-};
-
+const json = (res, status, body) => res.status(status).json(body);
+async function getUser(token, url, anonKey) {
+  const r = await fetch(url + '/auth/v1/user', { headers: { apikey: anonKey, Authorization: 'Bearer ' + token } });
+  if (!r.ok) return null;
+  return r.json();
+}
+async function dbRequest(url, secret, path, options = {}) {
+  return fetch(url + '/rest/v1/' + path, {
+    ...options,
+    headers: {
+      apikey: secret,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+}
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({
-      success: false,
-      error: 'Method not allowed'
-    });
-  }
-
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
+  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-  if (!keyId || !keySecret) {
-    return res.status(500).json({
-      success: false,
-      error: 'Razorpay API keys are missing in Vercel.'
-    });
+  if (!url || !anonKey || !secretKey || !keyId || !keySecret) {
+    return json(res, 503, { error: 'Secure payment setup is incomplete. Ask the site administrator to finish server configuration.' });
   }
-
   try {
-    const body = req.body || {};
-    const course = body.course;
-    const price = COURSES[course];
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) return json(res, 401, { error: 'Please sign in before purchasing a course.' });
+    const user = await getUser(token, url, anonKey);
+    if (!user?.id) return json(res, 401, { error: 'Your session expired. Please sign in again.' });
+    const courseTitle = String((req.body || {}).course || '');
+    const courseResponse = await dbRequest(url, secretKey,
+      'courses?select=id,title,slug,fee_inr,is_published&title=eq.' + encodeURIComponent(courseTitle) + '&is_published=eq.true');
+    if (!courseResponse.ok) throw new Error('Could not load the published course price.');
+    const matches = await courseResponse.json();
+    const course = matches[0];
+    if (!course || !Number.isInteger(course.fee_inr) || course.fee_inr <= 0) return json(res, 400, { error: 'This course is not available for purchase.' });
 
-    if (!price) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid course: ' + String(course)
-      });
-    }
+    const existing = await dbRequest(url, secretKey,
+      'course_entitlements?select=id&user_id=eq.' + encodeURIComponent(user.id) + '&course_id=eq.' + encodeURIComponent(course.id) + '&status=eq.active');
+    if (!existing.ok) throw new Error('Could not check your course access.');
+    if ((await existing.json()).length) return json(res, 409, { error: 'You already have access to this course. Open My Courses.' });
 
-    const razorpay = new Razorpay({
-      key_id: keyId,
-      key_secret: keySecret
-    });
-
+    const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
     const order = await razorpay.orders.create({
-      amount: price * 100,
-      currency: 'INR',
-      receipt: 'lwa_' + Date.now(),
-      notes: {
-        course: course
-      }
+      amount: course.fee_inr * 100, currency: 'INR',
+      receipt: 'lwa_' + Date.now() + '_' + user.id.slice(0, 8),
+      notes: { course_id: course.id, course_slug: course.slug, user_id: user.id }
     });
-
-    return res.status(200).json({
-      success: true,
-      keyId: keyId,
-      orderId: order.id,
-      amount: order.amount,
-      currency: order.currency,
-      course: course
+    const save = await dbRequest(url, secretKey, 'course_payments', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        user_id: user.id, course_id: course.id, amount_paise: order.amount,
+        currency: order.currency, status: 'pending', provider: 'razorpay',
+        provider_order_id: order.id
+      })
     });
-
+    if (!save.ok) {
+      console.error('Could not persist pending payment record:', await save.text());
+      return json(res, 503, { error: 'Payment order was created but could not be safely recorded. Do not pay; contact support.' });
+    }
+    return json(res, 200, { keyId, orderId: order.id, amount: order.amount, currency: order.currency, course: course.title });
   } catch (error) {
-    const details = {
-      message: error?.message || null,
-      statusCode: error?.statusCode || error?.status || null,
-      code: error?.code || error?.error?.code || null,
-      description:
-        error?.error?.description ||
-        error?.description ||
-        error?.response?.body?.error?.description ||
-        null
-    };
-
-    console.error(
-      'RAZORPAY ORDER ERROR:',
-      JSON.stringify(details)
-    );
-
-    return res.status(502).json({
-      success: false,
-      error:
-        details.description ||
-        details.message ||
-        'Razorpay order creation failed. Check server logs.',
-      code: details.code
-    });
+    console.error('Create order failed:', error.message);
+    return json(res, 502, { error: 'Could not create a secure payment order. Please try again later.' });
   }
 };
