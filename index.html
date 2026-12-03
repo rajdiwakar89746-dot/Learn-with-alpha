@@ -159,6 +159,11 @@
     .contact .wrap>*{position:relative;z-index:1}
     @media(prefers-reduced-transparency:reduce){.mode,.mode-card,.course,.brand,.contact,.contact .wrap{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#0d1510}}
 
+    @media(max-width:700px){
+      .mode,.mode-card,.course,.brand,.contact,.contact .wrap{backdrop-filter:none;-webkit-backdrop-filter:none}
+      .mode-card,.course,.contact .wrap{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.18)}
+      #candleBackdrop{opacity:.18;mix-blend-mode:normal}
+    }
 </style>
 </head>
 <body class="alpha-intro-active">
@@ -317,30 +322,49 @@
         .finally(()=>{btn.disabled=false;btn.textContent='Submit enrollment ↗'});
     });
 
-    // Full-page candlestick backdrop: candles gently rise/fall and drift with page scrolling.
+    // Lightweight candlestick backdrop: adaptive density, throttled frames and idle-tab pause.
     (() => {
       const canvas=document.getElementById('candleBackdrop'); if(!canvas) return;
-      const ctx=canvas.getContext('2d'); let w=0,h=0,scroll=window.scrollY||0,targetScroll=scroll,phase=0;
-      const resize=()=>{const d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)};
-      addEventListener('resize',resize); addEventListener('scroll',()=>{targetScroll=window.scrollY||0},{passive:true}); resize();
-      const bars=Array.from({length:110},(_,i)=>({seed:i*1.73,body:10+(i%5)*3}));
-      function draw(){
-        scroll+=(targetScroll-scroll)*.10; phase+=.018;
+      const ctx=canvas.getContext('2d',{alpha:true}); if(!ctx) return;
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const mobile=window.matchMedia('(max-width: 700px)').matches;
+      let w=0,h=0,scroll=window.scrollY||0,targetScroll=scroll,phase=0,raf=0,lastFrame=0;
+      const bars=Array.from({length:mobile?48:82},(_,i)=>({body:10+(i%5)*3}));
+      const resize=()=>{
+        const d=Math.min(window.devicePixelRatio||1,mobile?1.25:1.5);
+        w=window.innerWidth;h=window.innerHeight;
+        canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+        ctx.setTransform(d,0,0,d,0,0);
+        if(reduced) draw(true);
+      };
+      const schedule=()=>{if(!reduced&&!document.hidden&&!raf)raf=requestAnimationFrame(draw)};
+      function draw(still=false,time=0){
+        raf=0;
+        if(document.hidden)return;
+        if(!still&&!reduced&&time-lastFrame<32){schedule();return}
+        lastFrame=time||lastFrame;
+        if(!reduced){scroll+=(targetScroll-scroll)*.14;phase+=mobile?.012:.016}
         ctx.clearRect(0,0,w,h);
-        const step=Math.max(10,w/62), drift=(scroll*.16)%step;
+        const step=Math.max(12,w/(mobile?40:58)),drift=(scroll*.12)%step;
         bars.forEach((b,i)=>{
-          const x=i*step-drift+12; if(x<0||x>w+step)return;
-          const wave=Math.sin(i*.34+phase+scroll*.0022)*h*.105 + Math.sin(i*.13-phase*.55)*h*.055;
-          const center=h*.50 + wave - ((scroll%900)/900-.5)*h*.16;
-          const impulse=Math.sin(i*.92+phase*.85)+Math.cos(i*.37-scroll*.001)*.65;
-          const body=Math.max(7,b.body+Math.abs(impulse)*7), up=impulse>=0;
-          const open=center+(up?body*.42:-body*.42), close=center-(up?body*.42:-body*.42);
-          const top=Math.min(open,close), color=up?'#b6ff3b':'#e26b6b';
-          ctx.globalAlpha=.50;ctx.strokeStyle=color;ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(x,top-13);ctx.lineTo(x,Math.max(open,close)+13);ctx.stroke();
-          ctx.globalAlpha=.43;ctx.fillStyle=color;ctx.fillRect(x-2.5,top,5,Math.max(5,Math.abs(close-open)));
+          const x=i*step-drift+10;if(x<0||x>w+step)return;
+          const wave=Math.sin(i*.34+phase+scroll*.0018)*h*.09+Math.sin(i*.13-phase*.5)*h*.045;
+          const center=h*.5+wave-((scroll%900)/900-.5)*h*.13;
+          const impulse=Math.sin(i*.92+phase*.8)+Math.cos(i*.37-scroll*.001)*.55;
+          const body=Math.max(7,b.body+Math.abs(impulse)*6),up=impulse>=0;
+          const open=center+(up?body*.42:-body*.42),close=center-(up?body*.42:-body*.42);
+          const top=Math.min(open,close),color=up?'#b6ff3b':'#e26b6b';
+          ctx.globalAlpha=.42;ctx.strokeStyle=color;ctx.lineWidth=1;
+          ctx.beginPath();ctx.moveTo(x,top-11);ctx.lineTo(x,Math.max(open,close)+11);ctx.stroke();
+          ctx.globalAlpha=.36;ctx.fillStyle=color;ctx.fillRect(x-2,top,4,Math.max(5,Math.abs(close-open)));
         });
-        ctx.globalAlpha=1;requestAnimationFrame(draw);
-      } draw();
+        ctx.globalAlpha=1;
+        if(!still&&!reduced)schedule();
+      }
+      window.addEventListener('resize',resize,{passive:true});
+      window.addEventListener('scroll',()=>{targetScroll=window.scrollY||0;schedule()},{passive:true});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else schedule()});
+      resize();if(!reduced)schedule();
     })();
 
     // Course lesson browser: 30 numbered lesson slots per course.
