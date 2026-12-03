@@ -4,7 +4,14 @@ const json = (res, status, body) => res.status(status).json(body);
 async function dbRequest(url, secret, path, options = {}) {
   return fetch(url + '/rest/v1/' + path, {
     ...options,
-    headers: { apikey: secret, 'Content-Type': 'application/json', ...(options.headers || {}) }
+    headers: {
+      // Legacy service_role JWTs need Authorization as well as apikey.
+      // New sb_secret_ keys are not JWTs and must only be sent as apikey.
+      apikey: secret,
+      ...(secret.startsWith('sb_secret_') ? {} : { Authorization: 'Bearer ' + secret }),
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
   });
 }
 async function razorpayRequest(path, keyId, keySecret, method = 'GET', body) {
