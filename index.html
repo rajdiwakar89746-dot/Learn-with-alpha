@@ -203,7 +203,9 @@
     @media(prefers-reduced-motion:reduce){.alpha-social-footer:before{animation:none}.alpha-social-card,.alpha-social-tab{transition:none}}
 
 
-    .alpha-social-tab{font-family:inherit;cursor:pointer}
+    .alpha-social-tab{font-family:inherit;cursor:pointer;background:#101812;color:#e8dce8}
+    .alpha-social-tab[data-social-tab="instagram"]{background:linear-gradient(135deg,#833ab4 0%,#fd1d1d 55%,#fcb045 100%);border-color:transparent;color:#fff;box-shadow:0 7px 22px rgba(193,53,132,.22)}
+    .alpha-social-tab[data-social-tab="instagram"].active{background:linear-gradient(135deg,#833ab4 0%,#fd1d1d 55%,#fcb045 100%);border-color:rgba(255,255,255,.22);color:#fff;box-shadow:0 8px 26px rgba(193,53,132,.3)}
     .alpha-social-card[hidden]{display:none!important}
 
 </style>
