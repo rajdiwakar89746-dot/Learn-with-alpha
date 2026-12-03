@@ -114,9 +114,62 @@
     @keyframes alphaFade{from{opacity:0}to{opacity:1}}@keyframes alphaRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}@keyframes alphaPop{0%{transform:scale(.5);opacity:0}75%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
     @media(max-width:850px){.auth-actions{margin-left:auto}.auth-btn{padding:9px 11px;font-size:11px}.navcta{display:none}}
     @media(max-width:560px){.auth-actions{gap:6px}.auth-card,.account-card{padding:24px 18px}}
+
+    /* Learn With Alpha — cinematic trading opening intro */
+    #alphaOpening{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#142419 0%,#09110c 42%,#050806 78%);color:#f4f8f2;opacity:1;visibility:visible;transition:opacity .48s ease,visibility .48s ease}
+    #alphaOpening.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+    #alphaOpening:before,#alphaOpening:after{content:"";position:absolute;inset:0;pointer-events:none}
+    #alphaOpening:before{background-image:linear-gradient(#b6ff3b0b 1px,transparent 1px),linear-gradient(90deg,#b6ff3b0b 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse at center,#000 5%,transparent 78%)}
+    #alphaOpening:after{background:linear-gradient(115deg,transparent 20%,#b6ff3b0a 48%,transparent 72%);transform:translateX(-100%);animation:alphaIntroSweep 1.25s ease-out .12s forwards}
+    .alpha-intro-content{position:relative;z-index:1;width:min(520px,88vw);text-align:center;animation:alphaIntroRise .7s cubic-bezier(.2,.8,.2,1) both}
+    .alpha-intro-mark{width:58px;height:58px;margin:0 auto 16px;border-radius:17px;display:grid;place-items:center;background:var(--green);color:#081006;font-size:34px;font-weight:1000;box-shadow:0 0 46px #b6ff3b55}
+    .alpha-intro-brand{font-size:clamp(22px,4vw,30px);font-weight:950;letter-spacing:.13em}
+    .alpha-intro-brand span{color:var(--green)}
+    .alpha-intro-tag{margin-top:9px;color:#9eaa9f;font-size:10px;letter-spacing:.28em;text-transform:uppercase}
+    .alpha-intro-chart{position:relative;width:min(390px,100%);height:142px;margin:27px auto 22px;border:1px solid #b6ff3b25;border-radius:17px;background:linear-gradient(145deg,#0e1a12dd,#07100bdc);box-shadow:0 18px 70px #0008,inset 0 0 35px #b6ff3b08;overflow:hidden}
+    .alpha-intro-chart:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 34px,#ffffff0c 35px),repeating-linear-gradient(to right,transparent 0 48px,#ffffff0a 49px)}
+    .alpha-intro-candles{position:absolute;inset:17px 22px 15px;display:flex;align-items:flex-end;justify-content:space-around;gap:13px}
+    .alpha-intro-candle{position:relative;width:9px;height:var(--c-h);border-radius:2px;background:var(--c);transform:scaleY(0);transform-origin:bottom;animation:alphaCandleRise .48s cubic-bezier(.2,.8,.2,1) var(--c-delay) forwards;box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)}
+    .alpha-intro-candle:before{content:"";position:absolute;left:3px;top:-13px;bottom:-13px;width:2px;background:var(--c);opacity:.8}
+    .alpha-intro-line{position:absolute;inset:12px 8px;width:calc(100% - 16px);height:calc(100% - 24px);overflow:visible}
+    .alpha-intro-line path{fill:none;stroke:#d5ff8c;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;filter:drop-shadow(0 0 5px #b6ff3b);animation:alphaIntroDraw .8s ease-out .48s forwards}
+    .alpha-intro-loading{width:150px;height:2px;margin:0 auto;background:#ffffff20;border-radius:9px;overflow:hidden}
+    .alpha-intro-loading span{display:block;height:100%;width:100%;background:var(--green);transform:scaleX(0);transform-origin:left;animation:alphaIntroProgress 1.28s ease-out .05s forwards;box-shadow:0 0 12px var(--green)}
+    @keyframes alphaIntroRise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+    @keyframes alphaCandleRise{to{transform:scaleY(1)}}
+    @keyframes alphaIntroDraw{to{stroke-dashoffset:0}}
+    @keyframes alphaIntroProgress{to{transform:scaleX(1)}}
+    @keyframes alphaIntroSweep{to{transform:translateX(100%)}}
+    @media(prefers-reduced-motion:reduce){#alphaOpening{transition:none}.alpha-intro-content,.alpha-intro-candle,.alpha-intro-line path,.alpha-intro-loading span,#alphaOpening:after{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}}
+
 </style>
 </head>
-<body>
+<body class="alpha-intro-active">
+
+  <div id="alphaOpening" aria-hidden="true">
+    <div class="alpha-intro-content">
+      <div class="alpha-intro-mark">α</div>
+      <div class="alpha-intro-brand">LEARN WITH <span>ALPHA</span></div>
+      <div class="alpha-intro-tag">Trade with knowledge · Learn with discipline</div>
+      <div class="alpha-intro-chart">
+        <div class="alpha-intro-candles">
+          <i class="alpha-intro-candle" style="--c-h:28px;--c:#b6ff3b;--c-delay:.08s;--c:#b6ff3b"></i>
+          <i class="alpha-intro-candle" style="--c-h:42px;--c:#e27676;--c-delay:.14s"></i>
+          <i class="alpha-intro-candle" style="--c-h:56px;--c:#b6ff3b;--c-delay:.20s"></i>
+          <i class="alpha-intro-candle" style="--c-h:35px;--c:#e27676;--c-delay:.26s"></i>
+          <i class="alpha-intro-candle" style="--c-h:65px;--c:#b6ff3b;--c-delay:.32s"></i>
+          <i class="alpha-intro-candle" style="--c-h:49px;--c:#e27676;--c-delay:.38s"></i>
+          <i class="alpha-intro-candle" style="--c-h:77px;--c:#b6ff3b;--c-delay:.44s"></i>
+          <i class="alpha-intro-candle" style="--c-h:62px;--c:#b6ff3b;--c-delay:.50s"></i>
+          <i class="alpha-intro-candle" style="--c-h:91px;--c:#b6ff3b;--c-delay:.56s"></i>
+          <i class="alpha-intro-candle" style="--c-h:74px;--c:#e27676;--c-delay:.62s"></i>
+          <i class="alpha-intro-candle" style="--c-h:103px;--c:#b6ff3b;--c-delay:.68s"></i>
+        </div>
+        <svg class="alpha-intro-line" viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true"><path d="M4 91 L38 78 L70 84 L104 54 L136 64 L170 38 L204 48 L238 25 L270 34 L310 12 L354 5"/></svg>
+      </div>
+      <div class="alpha-intro-loading"><span></span></div>
+    </div>
+  </div>
   <div class="topline">Learn smarter · Trade disciplined · Grow consistently</div>
   <header><div class="wrap"><nav>
     <a class="brand" href="#home"><span class="brandmark">α</span><span>LEARN WITH <em>ALPHA</em></span></a>
@@ -438,5 +491,19 @@
       client.auth.getSession().then(({ data }) => { if (data.session) { const user = data.session.user; const link = document.createElement("button"); link.className = "auth-btn"; link.type = "button"; link.textContent = "My Account"; link.addEventListener("click", () => showAccount(user)); document.querySelector(".auth-actions").prepend(link); document.querySelectorAll("[data-auth]").forEach(b => b.hidden = true); } });
     })();
   </script>
+
+  <script>
+    (() => {
+      const intro = document.getElementById('alphaOpening');
+      if (!intro) return;
+      const finish = () => {
+        intro.classList.add('is-leaving');
+        document.body.classList.remove('alpha-intro-active');
+        window.setTimeout(() => intro.remove(), 520);
+      };
+      window.setTimeout(finish, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 1480);
+    })();
+  </script>
+
 </body>
 </html>
