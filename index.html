@@ -76,6 +76,29 @@
     .buy-now:hover{transform:translateY(-2px);filter:brightness(1.08)}
 
   .payment-demo-note{color:#aab7aa;font-size:12px;margin:12px 0}
+    .auth-actions{display:flex;align-items:center;gap:9px}
+    .auth-btn{border:1px solid var(--line);background:#101812;color:var(--white);padding:11px 15px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;transition:.25s}
+    .auth-btn:hover{border-color:var(--green);color:var(--green);transform:translateY(-2px)}
+    .auth-btn.primary{background:var(--green);color:#081006;border-color:var(--green)}
+    .auth-modal,.account-panel{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;padding:16px;background:#020503ef;backdrop-filter:blur(12px)}
+    .auth-modal.open,.account-panel.open{display:flex;animation:alphaFade .25s ease both}
+    .auth-card,.account-card{position:relative;width:min(460px,100%);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:24px;padding:30px;background:radial-gradient(circle at 100% 0,#b6ff3b18,transparent 48%),#0d1510;box-shadow:0 30px 100px #000c;animation:alphaRise .45s cubic-bezier(.2,.8,.2,1) both}
+    .auth-card h3,.account-card h3{font-size:27px;letter-spacing:-.04em;margin:8px 0}
+    .auth-card .sub,.account-card .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 22px}
+    .auth-tabs{display:flex;gap:8px;margin:18px 0}
+    .auth-tab{flex:1;border:1px solid #ffffff20;border-radius:12px;background:#101812;color:#aeb9af;padding:11px;cursor:pointer;font-weight:800}
+    .auth-tab.active{background:#b6ff3b18;border-color:var(--green);color:var(--green)}
+    .auth-card .field{margin-bottom:13px}.auth-submit{width:100%;margin-top:5px}
+    .auth-message{font-size:12px;line-height:1.6;color:var(--green);min-height:18px;margin:12px 0 0}
+    .account-welcome{padding:18px;border:1px solid var(--line);border-radius:16px;background:#101a13;margin:18px 0}
+    .account-course{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #ffffff14;font-size:13px}
+    .account-course:last-child{border:0}.account-course span{color:var(--muted)}
+    .auth-close{position:absolute;right:14px;top:14px;width:35px;height:35px;border-radius:50%;border:1px solid var(--line);background:none;color:white;cursor:pointer}
+    .auth-success{position:fixed;inset:0;z-index:150;display:none;place-items:center;background:#050a06f2;text-align:center;padding:24px}
+    .auth-success.show{display:grid;animation:alphaFade .25s ease both}.success-ring{width:86px;height:86px;border:2px solid var(--green);border-radius:50%;display:grid;place-items:center;color:var(--green);font-size:42px;margin:0 auto 20px;box-shadow:0 0 45px #b6ff3b40;animation:alphaPop .5s ease both}
+    @keyframes alphaFade{from{opacity:0}to{opacity:1}}@keyframes alphaRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}@keyframes alphaPop{0%{transform:scale(.5);opacity:0}75%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+    @media(max-width:850px){.auth-actions{margin-left:auto}.auth-btn{padding:9px 11px;font-size:11px}.navcta{display:none}}
+    @media(max-width:560px){.auth-actions{gap:6px}.auth-card,.account-card{padding:24px 18px}}
 </style>
 </head>
 <body>
@@ -83,7 +106,7 @@
   <header><div class="wrap"><nav>
     <a class="brand" href="#home"><span class="brandmark">α</span><span>LEARN WITH <em>ALPHA</em></span></a>
     <div class="links" id="navlinks"><a href="#about">About</a><a href="#academy">Academy</a><a href="#courses">Courses</a><a href="#topics">What you'll learn</a><a href="#contact">Contact</a></div>
-    <a class="navcta" href="#enroll" data-open="enroll">Join the Academy ↗</a><button class="menu" id="menu" aria-label="Open menu">☰</button>
+    <div class="auth-actions"><button class="auth-btn" type="button" data-auth="login">Log in</button><button class="auth-btn primary" type="button" data-auth="signup">Sign up ↗</button></div><a class="navcta" href="#enroll" data-open="enroll">Join the Academy ↗</a><button class="menu" id="menu" aria-label="Open menu">☰</button>
   </nav></div></header>
   <canvas id="candleBackdrop" aria-hidden="true"></canvas>
   <main>
@@ -154,7 +177,31 @@
       <p class="lesson-note">This is the lesson-library interface. Video links and an authenticated admin panel require a shared database and video hosting before all students can see your updates.</p>
     </div>
   </div>
+  <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card"><button class="auth-close" type="button" data-auth-close aria-label="Close">✕</button>
+      <div class="kicker">LEARN WITH ALPHA · STUDENT ACCESS</div><h3 id="authTitle">Welcome to Alpha.</h3>
+      <p class="sub">Create your learning account or sign in to view your student area.</p>
+      <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-tab="login">Log in</button><button class="auth-tab" type="button" data-auth-tab="signup">Sign up</button></div>
+      <form id="alphaAuthForm"><div class="field" id="authNameWrap" hidden><label for="authName">Full name</label><input id="authName" type="text" autocomplete="name" placeholder="Your name"></div>
+      <div class="field"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
+      <div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" minlength="6" autocomplete="current-password" required placeholder="At least 6 characters"></div>
+      <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button><p class="auth-message" id="authMessage" role="status"></p></form>
+    </div>
+  </div>
+  <div class="account-panel" id="accountPanel" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="account-card"><button class="auth-close" type="button" data-account-close aria-label="Close">✕</button>
+      <div class="kicker">STUDENT DASHBOARD</div><h3 id="accountTitle">My Alpha</h3><p class="sub" id="accountEmail"></p>
+      <div class="account-welcome"><b style="color:var(--green)">Your learning space</b><p class="sub" style="margin:8px 0 0">Your account is connected. Course access will appear here after the academy securely verifies enrollment.</p></div>
+      <div class="account-course"><b>Market Foundations</b><span>Access status: Not verified</span></div>
+      <div class="account-course"><b>Technical Analysis</b><span>Access status: Not verified</span></div>
+      <div class="account-course"><b>Index Trading</b><span>Access status: Not verified</span></div>
+      <div class="account-course"><b>Risk &amp; Trading Psychology</b><span>Access status: Not verified</span></div>
+      <button class="auth-btn" id="alphaSignOut" type="button" style="margin-top:20px">Sign out</button>
+    </div>
+  </div>
+  <div class="auth-success" id="authSuccess" aria-live="polite"><div><div class="success-ring">✓</div><div class="kicker">LEARN WITH ALPHA</div><h2 id="successTitle">Welcome aboard.</h2><p style="color:var(--muted)">Your account experience is ready.</p></div></div>
   <footer><div class="wrap foot"><div><b>LEARN WITH ALPHA</b> · Trade with knowledge.</div><div>© <span id="year"></span> Learn With Alpha. All rights reserved.</div></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script>
     const menu=document.getElementById('menu'),links=document.getElementById('navlinks');
@@ -334,6 +381,39 @@
       }
     });
 
+    // Supabase student authentication for Learn With Alpha
+    (() => {
+      const SUPABASE_URL = "https://ipfovjhslrquheuyabsg.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
+      const modal = document.getElementById("authModal");
+      if (!modal || !window.supabase) return;
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      let mode = "login";
+      const form = document.getElementById("alphaAuthForm");
+      const message = document.getElementById("authMessage");
+      const nameWrap = document.getElementById("authNameWrap");
+      const password = document.getElementById("authPassword");
+      const success = document.getElementById("authSuccess");
+      const account = document.getElementById("accountPanel");
+      function showMode(next) { mode = next; nameWrap.hidden = mode !== "signup"; password.autocomplete = mode === "signup" ? "new-password" : "current-password"; document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode)); document.getElementById("authSubmit").textContent = mode === "signup" ? "Create account ↗" : "Log in ↗"; document.getElementById("authTitle").textContent = mode === "signup" ? "Join the Alpha community." : "Welcome back."; message.textContent = ""; }
+      function openAuth(next) { showMode(next || "login"); modal.classList.add("open"); document.body.style.overflow = "hidden"; }
+      function closeAuth() { modal.classList.remove("open"); document.body.style.overflow = ""; }
+      function showSuccess(title) { document.getElementById("successTitle").textContent = title; success.classList.add("show"); setTimeout(() => success.classList.remove("show"), 1450); }
+      async function showAccount(user) { closeAuth(); document.getElementById("accountEmail").textContent = user.email || "Signed-in student"; account.classList.add("open"); document.body.style.overflow = "hidden"; }
+      document.querySelectorAll("[data-auth]").forEach(b => b.addEventListener("click", () => openAuth(b.dataset.auth)));
+      document.querySelectorAll("[data-auth-tab]").forEach(b => b.addEventListener("click", () => showMode(b.dataset.authTab)));
+      document.querySelectorAll("[data-auth-close]").forEach(b => b.addEventListener("click", closeAuth));
+      document.querySelector("[data-account-close]").addEventListener("click", () => { account.classList.remove("open"); document.body.style.overflow = ""; });
+      modal.addEventListener("click", e => { if (e.target === modal) closeAuth(); });
+      form.addEventListener("submit", async e => { e.preventDefault(); const email = document.getElementById("authEmail").value.trim(); const pass = password.value; const name = document.getElementById("authName").value.trim(); const submit = document.getElementById("authSubmit"); submit.disabled = true; submit.textContent = "Please wait..."; message.textContent = "";
+        try {
+          if (mode === "signup") { if (!name) throw new Error("Please enter your name."); const { data, error } = await client.auth.signUp({ email, password: pass, options: { data: { full_name: name } } }); if (error) throw error; if (data.session) { showSuccess("Account created successfully."); await showAccount(data.user); } else { message.textContent = "Account created. Check your email to confirm your address, then log in."; showSuccess("Check your email."); } }
+          else { const { data, error } = await client.auth.signInWithPassword({ email, password: pass }); if (error) throw error; showSuccess("Login successful."); await showAccount(data.user); }
+        } catch (err) { message.textContent = err.message || "Could not complete authentication."; } finally { submit.disabled = false; submit.textContent = mode === "signup" ? "Create account ↗" : "Log in ↗"; }
+      });
+      document.getElementById("alphaSignOut").addEventListener("click", async () => { const { error } = await client.auth.signOut(); if (error) { alert(error.message); return; } account.classList.remove("open"); document.body.style.overflow = ""; showSuccess("Signed out."); });
+      client.auth.getSession().then(({ data }) => { if (data.session) { const user = data.session.user; const link = document.createElement("button"); link.className = "auth-btn"; link.type = "button"; link.textContent = "My Account"; link.addEventListener("click", () => showAccount(user)); document.querySelector(".auth-actions").prepend(link); document.querySelectorAll("[data-auth]").forEach(b => b.hidden = true); } });
+    })();
   </script>
 </body>
 </html>
