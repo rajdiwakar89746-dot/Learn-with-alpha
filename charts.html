@@ -225,28 +225,21 @@ function paperPnl(p){let now=p.symbol===symbolEl.value?paperPrice():(lastPrices[
 function renderTradingViewWidget(kind){
  const el=document.getElementById('terminalContent');if(!el)return;
  const isNews=kind==='News';
- const pageHeight=Math.max(1800,Math.min(2400,Math.round((window.innerHeight||800)*2.2)));
  el.replaceChildren();
- Object.assign(el.style,{display:'block',width:'100%',maxHeight:'none',height:'auto',overflow:'visible',background:'#000',color:'#fff'});
+ Object.assign(el.style,{display:'block',width:'100%',maxHeight:'none',height:'auto',overflow:'visible',background:'#000',color:'#fff',padding:'18px'});
  el.setAttribute('aria-live','polite');
- const heading=document.createElement('div');heading.className='tv-feed-heading';heading.textContent=isNews?'Market News':'Economic Calendar';el.appendChild(heading);
- const status=document.createElement('div');status.className='tv-feed-status';status.textContent='Loading TradingView '+(isNews?'market news':'economic calendar')+'…';status.setAttribute('role','status');el.appendChild(status);
- const host=document.createElement('div');host.className='tv-feed-host';host.style.minHeight=pageHeight+'px';host.style.height='auto';host.style.width='100%';el.appendChild(host);
- const wrap=document.createElement('div');wrap.className='tradingview-widget-container';wrap.style.cssText='display:block;width:100%;min-height:'+pageHeight+'px;height:auto;background:#000;overflow:visible';
- const widget=document.createElement('div');widget.className='tradingview-widget-container__widget';widget.style.cssText='display:block;width:100%;min-height:'+pageHeight+'px;height:auto;background:#000';wrap.appendChild(widget);
- const credit=document.createElement('div');credit.className='tv-feed-credit';credit.textContent='Source: TradingView · Third-party market information';wrap.appendChild(credit);host.appendChild(wrap);
- const retry=()=>{if(status.querySelector('button'))return;status.textContent='TradingView feed did not finish loading. Check your connection and retry.';const button=document.createElement('button');button.type='button';button.className='tv-feed-retry';button.textContent='Retry loading';button.addEventListener('click',()=>renderTradingViewWidget(kind));status.appendChild(button)};
- let settled=false;
- const markLoaded=frame=>{if(settled)return;settled=true;clearTimeout(loadTimeout);frame.title=isNews?'TradingView Market News':'TradingView Economic Calendar';frame.setAttribute('scrolling','yes');frame.style.setProperty('display','block','important');frame.style.setProperty('width','100%','important');frame.style.setProperty('height',pageHeight+'px','important');frame.style.setProperty('min-height',pageHeight+'px','important');frame.style.setProperty('border','0','important');status.textContent='Feed loaded · Scroll down to view more';frame.addEventListener('error',retry,{once:true})};
- const observer=new MutationObserver(()=>{const frame=wrap.querySelector('iframe');if(frame){observer.disconnect();frame.addEventListener('load',()=>markLoaded(frame),{once:true});if(frame.contentWindow){setTimeout(()=>{if(!settled)markLoaded(frame)},1200)}}});
- observer.observe(wrap,{childList:true,subtree:true});
- const loadTimeout=setTimeout(()=>{observer.disconnect();if(!wrap.querySelector('iframe'))retry()},15000);
- const script=document.createElement('script');script.async=true;
- script.src=isNews?'https://s3.tradingview.com/external-embedding/embed-widget-timeline.js':'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
- const config=isNews?{feedMode:'all',isTransparent:false,displayMode:'regular',width:'100%',height:pageHeight,colorTheme:'dark',backgroundColor:'#000000',locale:'en'}:{colorTheme:'dark',isTransparent:false,width:'100%',height:pageHeight,backgroundColor:'#000000',locale:'en',importanceFilter:'-1,0,1',countryFilter:'us,eu,gb,jp,cn,in'};
- script.textContent=JSON.stringify(config);
- script.onerror=()=>{observer.disconnect();clearTimeout(loadTimeout);retry()};
- wrap.appendChild(script);
+ const heading=document.createElement('div');heading.textContent=isNews?'Market News':'Economic Calendar';
+ heading.style.cssText='font-size:16px;font-weight:800;color:#fff;margin:0 0 12px';
+ el.appendChild(heading);
+ const panel=document.createElement('div');
+ panel.style.cssText='min-height:220px;padding:20px;border:1px solid #292929;border-radius:10px;background:#050505;color:#ddd;display:flex;flex-direction:column;justify-content:center;gap:10px';
+ const title=document.createElement('strong');title.textContent='TradingView disconnected';
+ title.style.cssText='font-size:14px;color:#fff';
+ const message=document.createElement('p');message.textContent=isNews?'Live market news is currently disabled. Connect a different news provider to restore this feed.':'Live economic calendar is currently disabled. Connect a different calendar provider to restore this feed.';
+ message.style.cssText='margin:0;line-height:1.6;color:#aaa;font-size:12px';
+ const note=document.createElement('small');note.textContent='No TradingView widget or TradingView embed script is loaded in this section.';
+ note.style.cssText='color:#777;font-size:11px;line-height:1.5';
+ panel.append(title,message,note);el.appendChild(panel);
 }
 function renderAdvancedStrategyBuilder(el){
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
