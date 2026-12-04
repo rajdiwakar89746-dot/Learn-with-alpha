@@ -442,8 +442,37 @@
     </div>
   </div>
 </footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(() => {
+  const pending = new Map();
+  window.alphaLoadScript = (src) => {
+    if (pending.has(src)) return pending.get(src);
+    const promise = new Promise((resolve, reject) => {
+      const script = document.createElement("script"); script.src = src; script.async = true;
+      script.onload = resolve;
+      script.onerror = () => { pending.delete(src); script.remove(); reject(new Error("Could not load required service. Check your connection and retry.")); };
+      document.head.appendChild(script);
+    }); pending.set(src, promise); return promise;
+  };
+  window.alphaGetSupabaseClient = async () => {
+    if (window.alphaSupabaseClient) return window.alphaSupabaseClient;
+    if (!window.alphaSupabasePromise) {
+      window.alphaSupabasePromise = window.alphaLoadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").then(() => {
+        if (!window.supabase) throw new Error("Supabase library did not initialize.");
+        const client = window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co", "sb_publishable_3kw2YZfBZ41KmopL-H0HqA_-Y50M4rL");
+        window.alphaSupabaseClient = client; return client;
+      }).catch(error => { window.alphaSupabasePromise = null; throw error; });
+    }
+    return window.alphaSupabasePromise;
+  };
+  window.alphaLoadRazorpay = async () => {
+    if (typeof window.Razorpay === "function") return window.Razorpay;
+    await window.alphaLoadScript("https://checkout.razorpay.com/v1/checkout.js");
+    if (typeof window.Razorpay !== "function") throw new Error("Razorpay checkout library did not initialize.");
+    return window.Razorpay;
+  };
+})();
+</script>
   <script>
     const menu=document.getElementById('menu'),links=document.getElementById('navlinks');
     menu.addEventListener('click',()=>links.classList.toggle('open'));
@@ -571,14 +600,12 @@
       };
 
       try {
-        if (typeof window.Razorpay !== 'function') {
-          throw new Error('Razorpay checkout library did not load. Please refresh and try again.');
-        }
-
-        const authClient = window.alphaSupabaseClient;
-        const { data: sessionData } = authClient ? await authClient.auth.getSession() : { data: { session: null } };
+        const authClient = await window.alphaGetSupabaseClient();
+        const { data: sessionData } = await authClient.auth.getSession();
         const accessToken = sessionData?.session?.access_token;
         if (!accessToken) throw new Error('Please log in before purchasing a course.');
+
+        await window.alphaLoadRazorpay();
         const orderResponse = await fetch('/api/create-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + accessToken },
@@ -648,13 +675,10 @@
     });
 
     // Supabase student authentication for Learn With Alpha
-    (() => {
-      const SUPABASE_URL = "https://ipfovjhslrquheuyabsg.supabase.co";
-      const SUPABASE_KEY = "sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
+    (async () => {
       const modal = document.getElementById("authModal");
-      if (!modal || !window.supabase) return;
-      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      window.alphaSupabaseClient = client;
+      if (!modal) return;
+      const client = await window.alphaGetSupabaseClient();
       let mode = "login";
       const form = document.getElementById("alphaAuthForm");
       const message = document.getElementById("authMessage");
@@ -681,7 +705,7 @@
       });
       document.getElementById("alphaSignOut").addEventListener("click", async () => { const { error } = await client.auth.signOut(); if (error) { alert(error.message); return; } account.classList.remove("open"); document.body.style.overflow = ""; showSuccess("Signed out."); });
       client.auth.getSession().then(({ data }) => { if (data.session) { const user = data.session.user; const link = document.createElement("button"); link.className = "auth-btn"; link.type = "button"; link.textContent = "My Account"; link.addEventListener("click", () => showAccount(user)); document.querySelector(".auth-actions").prepend(link); document.querySelectorAll("[data-auth]").forEach(b => b.hidden = true); } });
-    })();
+    })().catch(error => { console.error("Supabase initialization error:", error); const message = document.getElementById("authMessage"); if (message) message.textContent = "Login service is temporarily unavailable. Please refresh and try again."; });
   </script>
 
   <script>
