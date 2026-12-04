@@ -26,8 +26,13 @@
 <div class="eyebrow">PRIVATE OWNER ACCESS</div><h1>Admin Console</h1><p>Sign in with the existing owner account. Admin access is also enforced by Supabase Row Level Security; this page does not create or grant administrator privileges.</p>
 <div class="field"><label for="email">Owner email</label><input id="email" type="email" autocomplete="username" required placeholder="Owner email"></div>
 <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Your account password"></div>
-<button id="loginBtn" class="btn primary" style="width:100%">Secure sign in</button><div id="loginMessage" class="message" role="status"></div>
-<p class="muted" style="font-size:10px;margin-top:18px">If sign-in fails, use the normal website account recovery process. Never share your password or one-time codes.</p>
+<button id="loginBtn" class="btn primary" style="width:100%">Secure sign in</button><button id="forgotBtn" class="btn" type="button" style="width:100%;margin-top:9px">Forgot password?</button><div id="loginMessage" class="message" role="status"></div>
+<p class="muted" style="font-size:10px;margin-top:18px">Password reset link will be sent to the owner email. Never share your password or one-time codes.</p>
+</form><form id="recoveryForm" class="login hidden">
+<div class="eyebrow">ACCOUNT RECOVERY</div><h1>Set new password</h1><p>Choose a new password for your existing owner account.</p>
+<div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></div>
+<div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Enter it again"></div>
+<button id="savePasswordBtn" class="btn primary" style="width:100%">Update password</button><div id="recoveryMessage" class="message" role="status"></div>
 </form></section>
 <main id="appView" class="app hidden"><div class="wrap">
 <div class="heading"><div><div class="eyebrow">LEARN · PRACTICE · IMPROVE</div><h1>Admin Dashboard</h1><p id="signedInAs">Owner workspace</p></div><button class="btn" id="refreshBtn">↻ Refresh data</button></div>
@@ -74,6 +79,37 @@
   function msg(id,text){$(id).textContent=text||''}
   function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginMessage',message)}
   function showApp(user){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('logoutTop').classList.remove('hidden');$('signedInAs').textContent='Signed in as '+(user.email||'owner');$('accessCheck').textContent='Owner identity verified';$('accessCheck').className='tag';refreshAll()}
+  function showRecovery(message=''){ $('appView').classList.add('hidden');$('loginForm').classList.add('hidden');$('recoveryForm').classList.remove('hidden');msg('recoveryMessage',message); }
+  $('forgotBtn').addEventListener('click',async()=>{
+    const btn=$('forgotBtn');btn.disabled=true;btn.textContent='Sending reset link…';msg('loginMessage','');
+    try{
+      const email=$('email').value.trim().toLowerCase()||OWNER_EMAIL;
+      if(email!==OWNER_EMAIL) throw new Error('Enter the registered owner email address.');
+      const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/admin.html'});
+      if(error) throw error;
+      msg('loginMessage','If this owner account exists, a password reset link has been sent. Check your inbox and spam folder.');
+    }catch(err){msg('loginMessage',err.message||'Could not send reset email.');}
+    finally{btn.disabled=false;btn.textContent='Forgot password?';}
+  });
+  $('recoveryForm').addEventListener('submit',async e=>{
+    e.preventDefault();const btn=$('savePasswordBtn');btn.disabled=true;btn.textContent='Updating…';msg('recoveryMessage','');
+    try{
+      const p=$('newPassword').value,confirm=$('confirmPassword').value;
+      if(p.length<8) throw new Error('Use at least 8 characters.');
+      if(p!==confirm) throw new Error('The passwords do not match.');
+      const {data,error}=await client.auth.updateUser({password:p});if(error)throw error;
+      if((data.user?.email||'').toLowerCase()!==OWNER_EMAIL) throw new Error('This account is not authorized for the owner console.');
+      history.replaceState({},document.title,window.location.pathname);
+      $('recoveryForm').classList.add('hidden');$('loginForm').classList.remove('hidden');
+      $('email').value=OWNER_EMAIL;$('password').value='';
+      msg('loginMessage','Password updated. Sign in with your new password.');
+    }catch(err){msg('recoveryMessage',err.message||'Could not update password.');}
+    finally{btn.disabled=false;btn.textContent='Update password';}
+  });
+  client.auth.onAuthStateChange((event,session)=>{
+    if(event==='PASSWORD_RECOVERY'){showRecovery();}
+    else if(event==='SIGNED_IN'&&session?.user&&window.location.hash.includes('type=recovery')){showRecovery();}
+  });
   async function verifySession(){
     const {data,error}=await client.auth.getUser();
     if(error||!data.user){showLogin();return}
