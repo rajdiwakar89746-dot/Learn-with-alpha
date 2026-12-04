@@ -343,13 +343,16 @@ document.getElementById('terminalContent').addEventListener('click',e=>{const el
 
 /* Multi-chart compare workspace */
 const compareLayout=document.getElementById('compareLayout'),comparePanel=document.getElementById('comparePanel');
-let miniCharts=[],miniRefreshTimer=null,depthRefreshTimer=null;
+let miniCharts=[],miniRefreshTimer=null,depthRefreshTimer=null,miniLoadGeneration=0;
 const miniDefs=[['BTCUSDT','miniBTC'],['ETHUSDT','miniETH'],['BNBUSDT','miniBNB'],['SOLUSDT','miniSOL']];
 function miniInterval(){return intervalEl.value==='D'?'1d':intervalEl.value==='240'?'4h':intervalEl.value==='60'?'1h':intervalEl.value+'m'}
 async function loadMiniCharts(){
-  miniCharts.forEach(item=>{try{item.chart.remove()}catch(e){}});miniCharts=[];
+  const generation=++miniLoadGeneration;
   const count=Number(compareLayout.value)||1;
+  /* Hide the compare hosts before disposing charts so pending resize callbacks
+     cannot target a chart after Lightweight Charts has removed it. */
   comparePanel.style.display=count>1?'block':'none';
+  miniCharts.forEach(item=>{try{item.resizeObserver?.disconnect();item.chart.remove()}catch(e){}});miniCharts=[];
   if(count<=1){if(miniRefreshTimer){clearInterval(miniRefreshTimer);miniRefreshTimer=null}return}
   if(!window.LightweightCharts)return;
   for(const [symbol,id] of miniDefs.slice(0,count)){
@@ -359,13 +362,17 @@ async function loadMiniCharts(){
       const response=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval='+miniInterval()+'&limit=120');
       if(!response.ok)throw new Error('Feed unavailable');
       const rows=await response.json();
+      if(generation!==miniLoadGeneration||count!==Number(compareLayout.value))return;
       const data=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]})).filter(k=>Number.isFinite(k.time)&&k.open>0&&k.high>0&&k.low>0&&k.close>0);if(data.length<30)throw new Error('Insufficient candle data');
       const chart=LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{type:'solid',color:'#070b09'},textColor:'#aab7ac',fontSize:10},grid:{vertLines:{color:'#18231b'},horzLines:{color:'#18231b'}},rightPriceScale:{borderColor:'#29382d'},timeScale:{borderColor:'#29382d',timeVisible:true},handleScroll:true,handleScale:true});
       chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#b6ff3b',downColor:'#ef7777',borderVisible:false,wickUpColor:'#b6ff3b',wickDownColor:'#ef7777'}).setData(data);
-      chart.timeScale().fitContent();miniCharts.push({chart,host});status.textContent='Snapshot · '+data.length+' bars';
-      new ResizeObserver(()=>chart.resize(host.clientWidth,host.clientHeight)).observe(host);
-    }catch(e){status.textContent='Market data unavailable';host.innerHTML='<div style="padding:18px;color:#9eaaa1;font-size:11px">Could not load '+symbol+' data. Main chart remains available.</div>'}
+      chart.timeScale().fitContent();
+      const resizeObserver=new ResizeObserver(()=>{if(generation===miniLoadGeneration)chart.resize(host.clientWidth,host.clientHeight)});
+      resizeObserver.observe(host);
+      miniCharts.push({chart,host,resizeObserver});status.textContent='Snapshot · '+data.length+' bars';
+    }catch(e){if(generation!==miniLoadGeneration)return;status.textContent='Market data unavailable';host.innerHTML='<div style="padding:18px;color:#9eaaa1;font-size:11px">Could not load '+symbol+' data. Main chart remains available.</div>'}
   }
+  if(generation!==miniLoadGeneration)return;
   if(miniRefreshTimer)clearInterval(miniRefreshTimer);
   miniRefreshTimer=setInterval(()=>{if(Number(compareLayout.value)>1)loadMiniCharts()},30000);
 }
