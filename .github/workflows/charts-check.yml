@@ -1,0 +1,68 @@
+name: Charts page checks
+
+on:
+  push:
+    paths:
+      - "charts.html"
+      - ".github/workflows/charts-check.yml"
+  pull_request:
+    paths:
+      - "charts.html"
+      - ".github/workflows/charts-check.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate inline JavaScript and required chart controls
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class PageParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.scripts = []
+                  self.current = None
+                  self.ids = set()
+                  self.required = {
+                      "symbol", "interval", "indicator", "chartType", "exportChart",
+                      "saveLayout", "saveCloudLayout", "loadCloudLayout",
+                      "removeWatch", "addWatch", "layoutPreset", "applyPreset",
+                      "ohlcReadout", "terminalContent", "liveDrawLayer"
+                  }
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if "id" in attrs:
+                      self.ids.add(attrs["id"])
+                  if tag == "script":
+                      self.current = [] if not attrs.get("src") else None
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.scripts.append("".join(self.current))
+                      self.current = None
+
+          source = Path("charts.html").read_text(encoding="utf-8")
+          parser = PageParser()
+          parser.feed(source)
+          missing = sorted(parser.required - parser.ids)
+          if missing:
+              raise SystemExit("Missing required chart controls: " + ", ".join(missing))
+          if not parser.scripts:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/charts-inline.js").write_text("\n;\n".join(parser.scripts), encoding="utf-8")
+          print(f"Found {len(parser.scripts)} inline script block(s); required controls present.")
+          PY
+          node --check /tmp/charts-inline.js
