@@ -35,7 +35,7 @@ jobs:
                   self.current = None
                   self.ids = set()
                   self.required = {
-                      "symbol", "interval", "indicator", "chartType", "exportChart",
+                      "symbol", "interval", "indicators", "overlayIndicators", "chartType", "exportChart",
                       "saveLayout", "saveCloudLayout", "loadCloudLayout",
                       "removeWatch", "addWatch", "layoutPreset", "applyPreset",
                       "ohlcReadout", "terminalContent", "liveDrawLayer"
