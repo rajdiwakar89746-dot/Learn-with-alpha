@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b09">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin Console | Learn With Alpha</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{color-scheme:dark;--bg:#070b09;--panel:#0d1511;--panel2:#111c14;--line:rgba(182,255,59,.18);--green:#b6ff3b;--muted:#9eaaa1;--white:#f4f8f2;--red:#ff8585;--amber:#f5c66b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#b6ff3b12,transparent 42%),var(--bg);color:var(--white);font:14px Inter,system-ui,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+.wrap{width:min(1440px,calc(100% - 32px));margin:auto}.top{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:950;letter-spacing:-.04em}.brand span{color:var(--green)}.top-right{display:flex;align-items:center;gap:10px}.muted{color:var(--muted)}.pill{border:1px solid var(--line);padding:7px 10px;border-radius:99px;font-size:11px;color:var(--green)}
+.btn{border:1px solid #ffffff20;background:#121b15;color:var(--white);border-radius:9px;padding:10px 13px;font-weight:750;font-size:12px}.btn.primary{background:var(--green);border-color:var(--green);color:#081006}.btn.danger{color:var(--red);border-color:#ff858544}.btn:disabled{opacity:.55;cursor:wait}
+.login-wrap{min-height:calc(100vh - 72px);display:grid;place-items:center;padding:24px}.login{width:min(440px,100%);padding:30px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#111c14,#0a100c);box-shadow:0 24px 80px #0008}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--green);font-weight:900}.login h1{font-size:29px;letter-spacing:-.05em;margin:12px 0 8px}.login p{color:var(--muted);font-size:12px;line-height:1.7}.field{display:grid;gap:7px;margin:15px 0}.field label{font-size:11px;color:#c6d1c7;font-weight:750}.field input,.field textarea,.field select{width:100%;border:1px solid #ffffff24;background:#070d09;color:var(--white);border-radius:9px;padding:12px;outline:none}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--green)}.field textarea{min-height:76px;resize:vertical}.message{font-size:12px;line-height:1.5;min-height:18px;margin-top:12px;color:var(--amber)}.hidden{display:none!important}
+.app{padding:24px 0 50px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin:10px 0 22px}.heading h1{font-size:32px;letter-spacing:-.05em;margin:0 0 7px}.heading p{color:var(--muted);margin:0;font-size:12px}.tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 14px}.tab{white-space:nowrap;border:1px solid #ffffff19;border-radius:9px;padding:9px 12px;background:#0d1511;color:#aeb9af;font-size:11px;font-weight:800}.tab.active{background:var(--green);color:#071006;border-color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.stat,.panel{border:1px solid #ffffff16;background:linear-gradient(145deg,#101912,#0a100c);border-radius:14px;padding:17px;min-width:0}.stat small{color:var(--muted);font-size:10px}.stat strong{display:block;color:var(--green);font-size:27px;margin-top:7px}.stat p{color:#758277;font-size:10px;margin:5px 0 0}.panel h2{font-size:16px;margin:0 0 14px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.panel-head h2{margin:0}.grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.table-wrap{overflow:auto;border:1px solid #ffffff12;border-radius:10px}table{border-collapse:collapse;width:100%;min-width:650px;font-size:11px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #ffffff10;vertical-align:top}th{color:#a9b7aa;background:#111b14;font-size:10px;letter-spacing:.04em}td{color:#e0e8df}tr:last-child td{border-bottom:0}.tag{display:inline-block;padding:4px 7px;border-radius:99px;background:#b6ff3b13;color:var(--green);font-size:10px}.tag.off{background:#f5c66b12;color:var(--amber)}.tag.red{background:#ff85851a;color:var(--red)}.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.full{grid-column:1/-1}.row-actions{display:flex;gap:6px;flex-wrap:wrap}.small-btn{padding:6px 8px;font-size:10px}.check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin:10px 0}.check input{accent-color:var(--green)}.notice{border:1px solid #f5c66b44;background:#f5c66b0b;color:#e7cc91;padding:11px 13px;border-radius:10px;font-size:11px;line-height:1.6;margin:12px 0}.toast{position:fixed;right:16px;bottom:16px;z-index:10;padding:12px 16px;border-radius:10px;background:#172519;border:1px solid var(--line);color:var(--green);font-size:12px;box-shadow:0 12px 35px #0008;max-width:min(420px,calc(100vw - 32px))}
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{width:calc(100% - 22px)}.top{height:62px}.login-wrap{min-height:calc(100vh - 62px);padding:12px}.login{padding:23px 18px}.heading h1{font-size:27px}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:23px}.panel{padding:13px}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.app{padding-top:14px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="top"><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:min(1440px,calc(100% - 32px))"><a class="brand" href="/">LEARN WITH <span>ALPHA</span> · ADMIN</a><div class="top-right"><a class="pill" href="/">View website ↗</a><button id="logoutTop" class="btn hidden">Sign out</button></div></div></header>
+<section id="loginView" class="login-wrap"><form id="loginForm" class="login">
+<div class="eyebrow">PRIVATE OWNER ACCESS</div><h1>Admin Console</h1><p>Sign in with the existing owner account. Admin access is also enforced by Supabase Row Level Security; this page does not create or grant administrator privileges.</p>
+<div class="field"><label for="email">Owner email</label><input id="email" type="email" autocomplete="username" required placeholder="Owner email"></div>
+<div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Your account password"></div>
+<button id="loginBtn" class="btn primary" style="width:100%">Secure sign in</button><div id="loginMessage" class="message" role="status"></div>
+<p class="muted" style="font-size:10px;margin-top:18px">If sign-in fails, use the normal website account recovery process. Never share your password or one-time codes.</p>
+</form></section>
+<main id="appView" class="app hidden"><div class="wrap">
+<div class="heading"><div><div class="eyebrow">LEARN · PRACTICE · IMPROVE</div><h1>Admin Dashboard</h1><p id="signedInAs">Owner workspace</p></div><button class="btn" id="refreshBtn">↻ Refresh data</button></div>
+<div class="stats">
+<div class="stat"><small>Courses</small><strong id="statCourses">—</strong><p>All catalogue entries</p></div>
+<div class="stat"><small>Lessons</small><strong id="statLessons">—</strong><p>Course video slots</p></div>
+<div class="stat"><small>Bookings</small><strong id="statBookings">—</strong><p>Student booking requests</p></div>
+<div class="stat"><small>Payments</small><strong id="statPayments">—</strong><p>Payment records (read-only)</p></div>
+</div>
+<nav class="tabs" aria-label="Admin sections">
+<button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="courses">Courses</button><button class="tab" data-tab="lessons">Lessons</button><button class="tab" data-tab="bookings">Bookings</button><button class="tab" data-tab="enquiries">Enquiries</button><button class="tab" data-tab="payments">Payments</button><button class="tab" data-tab="students">Progress</button>
+</nav>
+<section id="section-overview" class="tab-section">
+<div class="grid2"><div class="panel"><div class="panel-head"><h2>Recent bookings</h2><button class="btn small-btn" data-goto="bookings">View all</button></div><div id="recentBookings" class="empty">Loading…</div></div>
+<div class="panel"><h2>Admin access</h2><p class="muted" style="font-size:12px;line-height:1.7">This console uses the existing owner email policy in Supabase. Course and lesson changes are restricted by database policies. Payment and student records are view-only here.</p><div class="notice">Do not share this page as a public admin link. The URL alone grants no access; sign-in and database policies are required.</div><div id="accessCheck" class="tag">Checking owner session…</div></div></div>
+</section>
+<section id="section-courses" class="tab-section hidden">
+<div class="grid2"><div class="panel"><div class="panel-head"><h2>Course catalogue</h2><button class="btn small-btn" id="loadCourses">↻ Reload</button></div><div id="courseTable" class="empty">Loading…</div></div>
+<div class="panel"><h2 id="courseFormTitle">Add a course</h2><form id="courseForm"><input type="hidden" id="courseId"><div class="field"><label>Course title</label><input id="courseTitle" required maxlength="140"></div><div class="field"><label>Slug (URL key)</label><input id="courseSlug" required maxlength="140" pattern="[a-z0-9-]+" placeholder="technical-analysis"></div><div class="field"><label>Fee (INR)</label><input id="courseFee" type="number" min="0" step="1" value="0" required></div><div class="field"><label>Short description</label><textarea id="courseDescription" maxlength="600"></textarea></div><label class="check"><input id="coursePublished" type="checkbox"> Published and visible in catalogue</label><div class="row-actions"><button class="btn primary" type="submit" id="saveCourse">Save course</button><button class="btn" type="button" id="resetCourse">Clear</button></div><div id="courseMessage" class="message"></div></form></div></div>
+</section>
+<section id="section-lessons" class="tab-section hidden">
+<div class="grid2"><div class="panel"><div class="panel-head"><h2>Lessons</h2><button class="btn small-btn" id="loadLessons">↻ Reload</button></div><div class="field"><label>Choose course</label><select id="lessonCourse"></select></div><div id="lessonTable" class="empty">Choose a course to view lessons.</div></div>
+<div class="panel"><h2 id="lessonFormTitle">Add lesson</h2><form id="lessonForm"><input type="hidden" id="lessonId"><div class="field"><label>Course</label><select id="lessonCourseForm" required></select></div><div class="field"><label>Lesson slot (1–30)</label><input id="lessonSlot" type="number" min="1" max="30" required value="1"></div><div class="field"><label>Lesson title</label><input id="lessonTitle" required maxlength="180"></div><div class="field"><label>Description</label><textarea id="lessonDescription" maxlength="1000"></textarea></div><div class="field"><label>Video URL</label><input id="lessonUrl" type="url" placeholder="https://…"></div><div class="field"><label>Thumbnail URL</label><input id="lessonThumbnail" type="url" placeholder="https://…"></div><label class="check"><input id="lessonPublished" type="checkbox"> Published</label><div class="row-actions"><button class="btn primary" type="submit">Save lesson</button><button class="btn" type="button" id="resetLesson">Clear</button></div><div id="lessonMessage" class="message"></div></form><div class="notice">Only publish videos you own or are licensed to use. Purchased-course access is still controlled by the existing entitlement policies.</div></div></div>
+</section>
+<section id="section-bookings" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Booking requests</h2><button class="btn small-btn" id="loadBookings">↻ Reload</button></div><div id="bookingTable" class="empty">Loading…</div></div></section>
+<section id="section-enquiries" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Course enquiries</h2><button class="btn small-btn" id="loadEnquiries">↻ Reload</button></div><div id="enquiryTable" class="empty">Loading…</div></div></section>
+<section id="section-payments" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Payments</h2><button class="btn small-btn" id="loadPayments">↻ Reload</button></div><div class="notice">Read-only payment history. This page does not capture, refund, or alter payment records.</div><div id="paymentTable" class="empty">Loading…</div></div></section>
+<section id="section-students" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Lesson progress</h2><button class="btn small-btn" id="loadProgress">↻ Reload</button></div><div class="notice">Progress records are shown by account ID. Student passwords and private authentication credentials are never displayed.</div><div id="progressTable" class="empty">Loading…</div></div></section>
+</div></main><div id="toast" class="toast hidden" role="status"></div>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL='https://ipfovjhslrquheuyabsg.supabase.co';
+  const SUPABASE_KEY='sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL';
+  const OWNER_EMAIL='rajdiwakar89746@gmail.com';
+  const $=id=>document.getElementById(id);
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  let courses=[];
+  let toastTimer;
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt=v=>Number(v||0).toLocaleString('en-IN');
+  const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
+  function notify(message){$('toast').textContent=message;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3200)}
+  function msg(id,text){$(id).textContent=text||''}
+  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginMessage',message)}
+  function showApp(user){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('logoutTop').classList.remove('hidden');$('signedInAs').textContent='Signed in as '+(user.email||'owner');$('accessCheck').textContent='Owner identity verified';$('accessCheck').className='tag';refreshAll()}
+  async function verifySession(){
+    const {data,error}=await client.auth.getUser();
+    if(error||!data.user){showLogin();return}
+    if((data.user.email||'').toLowerCase()!==OWNER_EMAIL){await client.auth.signOut();showLogin('This account is not authorized for the owner console.');return}
+    showApp(data.user);
+  }
+  $('loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();const btn=$('loginBtn');btn.disabled=true;btn.textContent='Signing in…';msg('loginMessage','');
+    try{const email=$('email').value.trim().toLowerCase(),password=$('password').value;
+      const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
+      if((data.user?.email||'').toLowerCase()!==OWNER_EMAIL){await client.auth.signOut();throw new Error('This account is not authorized for the owner console.')}
+      showApp(data.user);
+    }catch(err){msg('loginMessage',err.message||'Sign-in failed.')}
+    finally{btn.disabled=false;btn.textContent='Secure sign in'}
+  });
+  async function logout(){await client.auth.signOut();showLogin('You have signed out.')}
+  $('logoutTop').onclick=logout;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+  document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.goto)));
+  function activateTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.tab-section').forEach(s=>s.classList.toggle('hidden',s.id!=='section-'+name));}
+  async function query(table,columns='*',order='created_at'){let q=client.from(table).select(columns);if(order)q=q.order(order,{ascending:false}).limit(100);const {data,error}=await q;if(error)throw error;return data||[]}
+  function table(headers,rows){if(!rows.length)return '<div class="empty">No records found.</div>';return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+  async function loadCourses(){
+    const {data,error}=await client.from('courses').select('id,slug,title,short_description,fee_inr,is_published,sort_order').order('sort_order').limit(100);if(error)throw error;courses=data||[];
+    $('statCourses').textContent=courses.length;
+    $('courseTable').innerHTML=table(['Course','Fee','Visibility','Actions'],courses.map(c=>'<tr><td><b>'+esc(c.title)+'</b><br><span class="muted">'+esc(c.slug)+'</span></td><td>₹'+fmt(c.fee_inr)+'</td><td><span class="tag '+(c.is_published?'':'off')+'">'+(c.is_published?'Published':'Draft')+'</span></td><td><div class="row-actions"><button class="btn small-btn" data-edit-course="'+c.id+'">Edit</button><button class="btn small-btn" data-toggle-course="'+c.id+'">'+(c.is_published?'Unpublish':'Publish')+'</button></div></td></tr>'));
+    const options=courses.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('');
+    $('lessonCourse').innerHTML=options||'<option value="">No courses</option>';$('lessonCourseForm').innerHTML=options||'<option value="">No courses</option>';
+    $('lessonCourse').onchange=loadLessons;
+    $('courseTable').querySelectorAll('[data-edit-course]').forEach(b=>b.onclick=()=>editCourse(b.dataset.editCourse));
+    $('courseTable').querySelectorAll('[data-toggle-course]').forEach(b=>b.onclick=()=>toggleCourse(b.dataset.toggleCourse));
+  }
+  function clearCourse(){ $('courseForm').reset();$('courseId').value='';$('courseFee').value='0';$('courseFormTitle').textContent='Add a course';msg('courseMessage','') }
+  function editCourse(id){const c=courses.find(x=>x.id===id);if(!c)return;$('courseId').value=c.id;$('courseTitle').value=c.title;$('courseSlug').value=c.slug;$('courseFee').value=c.fee_inr;$('courseDescription').value=c.short_description||'';$('coursePublished').checked=!!c.is_published;$('courseFormTitle').textContent='Edit course';activateTab('courses');window.scrollTo({top:0,behavior:'smooth'})}
+  async function toggleCourse(id){const c=courses.find(x=>x.id===id);if(!c)return;const {error}=await client.from('courses').update({is_published:!c.is_published,updated_at:new Date().toISOString()}).eq('id',id);if(error){notify(error.message);return}notify('Course visibility updated');await loadCourses()}
+  $('courseForm').onsubmit=async e=>{e.preventDefault();const id=$('courseId').value;const payload={title:$('courseTitle').value.trim(),slug:$('courseSlug').value.trim().toLowerCase(),fee_inr:Number($('courseFee').value),short_description:$('courseDescription').value.trim(),is_published:$('coursePublished').checked,updated_at:new Date().toISOString()};
+    const {error}=id?await client.from('courses').update(payload).eq('id',id):await client.from('courses').insert(payload);if(error){msg('courseMessage',error.message);return}notify('Course saved');clearCourse();await loadCourses()};
+  $('resetCourse').onclick=clearCourse;
+  async function loadLessons(){const id=$('lessonCourse').value;if(!id){$('lessonTable').innerHTML='<div class="empty">Choose a course to view lessons.</div>';return}
+    const {data,error}=await client.from('course_videos').select('id,course_id,slot_number,title,description,video_url,thumbnail_url,is_published').eq('course_id',id).order('slot_number').limit(100);if(error)throw error;
+    $('statLessons').textContent=String((Number($('statLessons').textContent)||0)+0);
+    $('lessonTable').innerHTML=table(['Slot','Lesson','Status','Actions'],(data||[]).map(v=>'<tr><td>'+v.slot_number+'</td><td><b>'+esc(v.title)+'</b><br><span class="muted">'+esc(v.description||'')+'</span></td><td><span class="tag '+(v.is_published?'':'off')+'">'+(v.is_published?'Published':'Draft')+'</span></td><td><button class="btn small-btn" data-edit-lesson="'+v.id+'">Edit</button></td></tr>'));
+    $('lessonTable').querySelectorAll('[data-edit-lesson]').forEach(b=>b.onclick=()=>editLesson(data.find(v=>v.id===b.dataset.editLesson)));
+  }
+  function clearLesson(){ $('lessonForm').reset();$('lessonId').value='';$('lessonSlot').value='1';$('lessonPublished').checked=false;$('lessonFormTitle').textContent='Add lesson';msg('lessonMessage','') }
+  function editLesson(v){if(!v)return;$('lessonId').value=v.id;$('lessonCourseForm').value=v.course_id;$('lessonSlot').value=v.slot_number;$('lessonTitle').value=v.title;$('lessonDescription').value=v.description||'';$('lessonUrl').value=v.video_url||'';$('lessonThumbnail').value=v.thumbnail_url||'';$('lessonPublished').checked=!!v.is_published;$('lessonFormTitle').textContent='Edit lesson';activateTab('lessons');window.scrollTo({top:0,behavior:'smooth'})}
+  $('lessonForm').onsubmit=async e=>{e.preventDefault();const id=$('lessonId').value;const payload={course_id:$('lessonCourseForm').value,slot_number:Number($('lessonSlot').value),title:$('lessonTitle').value.trim(),description:$('lessonDescription').value.trim(),video_url:$('lessonUrl').value.trim()||null,thumbnail_url:$('lessonThumbnail').value.trim()||null,is_published:$('lessonPublished').checked,updated_at:new Date().toISOString()};
+    const {error}=id?await client.from('course_videos').update(payload).eq('id',id):await client.from('course_videos').insert(payload);if(error){msg('lessonMessage',error.message);return}notify('Lesson saved');clearLesson();$('lessonCourse').value=payload.course_id;await loadLessons()};
+  $('resetLesson').onclick=clearLesson;
+  async function loadBookings(){const data=await query('bookings','id,course_title,student_name,mobile,email,message,status,created_at');$('statBookings').textContent=data.length;$('recentBookings').innerHTML=data.length?table(['Student','Course','Status'],data.slice(0,5).map(x=>'<tr><td>'+esc(x.student_name)+'<br><span class="muted">'+esc(x.email)+'</span></td><td>'+esc(x.course_title)+'</td><td>'+esc(x.status)+'</td></tr>')):'<div class="empty">No booking requests yet.</div>';
+    $('bookingTable').innerHTML=table(['Student','Contact','Course / Message','Status','Update'],data.map(x=>'<tr><td><b>'+esc(x.student_name)+'</b><br><span class="muted">'+date(x.created_at)+'</span></td><td>'+esc(x.email)+'<br>'+esc(x.mobile)+'</td><td>'+esc(x.course_title)+'<br><span class="muted">'+esc(x.message||'')+'</span></td><td><span class="tag">'+esc(x.status)+'</span></td><td><select data-booking-status="'+x.id+'" aria-label="Booking status"><option '+(x.status==='new'?'selected':'')+'>new</option><option '+(x.status==='contacted'?'selected':'')+'>contacted</option><option '+(x.status==='confirmed'?'selected':'')+'>confirmed</option><option '+(x.status==='cancelled'?'selected':'')+'>cancelled</option></select></td></tr>'));
+    $('bookingTable').querySelectorAll('[data-booking-status]').forEach(sel=>sel.onchange=async()=>{const {error}=await client.from('bookings').update({status:sel.value}).eq('id',sel.dataset.bookingStatus);if(error){notify(error.message);return}notify('Booking status updated')});
+  }
+  async function loadEnquiries(){const data=await query('course_enquiries','id,name,email,phone,course,city,level,message,created_at');$('enquiryTable').innerHTML=table(['Name / Date','Contact','Course','Details'],data.map(x=>'<tr><td><b>'+esc(x.name)+'</b><br><span class="muted">'+date(x.created_at)+'</span></td><td>'+esc(x.email)+'<br>'+esc(x.phone)+'</td><td>'+esc(x.course)+'</td><td>'+esc([x.city,x.level,x.message].filter(Boolean).join(' · '))+'</td></tr>'))}
+  async function loadPayments(){const data=await query('course_payments','id,user_id,course_id,amount_paise,currency,status,provider,provider_order_id,provider_payment_id,created_at');$('statPayments').textContent=data.length;$('paymentTable').innerHTML=table(['Date','Account ID','Course ID','Amount','Status','Provider'],data.map(x=>'<tr><td>'+date(x.created_at)+'</td><td>'+esc(x.user_id)+'</td><td>'+esc(x.course_id)+'</td><td>₹'+fmt(Number(x.amount_paise)/100)+'</td><td><span class="tag '+(x.status==='captured'?'': 'off')+'">'+esc(x.status)+'</span></td><td>'+esc(x.provider)+'</td></tr>'))}
+  async function loadProgress(){const data=await query('lesson_progress','id,user_id,course_id,lesson_id,completed_at');$('progressTable').innerHTML=table(['Account ID','Course ID','Lesson ID','Completed'],data.map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.course_id)+'</td><td>'+esc(x.lesson_id)+'</td><td>'+date(x.completed_at)+'</td></tr>'))}
+  async function refreshAll(){try{await Promise.all([loadCourses(),loadBookings(),loadPayments()]);await loadEnquiries();await loadProgress();if($('lessonCourse').value)await loadLessons()}catch(err){notify('Some records could not load: '+(err.message||'permission or network issue'))}}
+  $('refreshBtn').onclick=()=>refreshAll().then(()=>notify('Dashboard refreshed'));
+  $('loadCourses').onclick=()=>loadCourses().catch(e=>notify(e.message));
+  $('loadLessons').onclick=()=>loadLessons().catch(e=>notify(e.message));
+  $('loadBookings').onclick=()=>loadBookings().catch(e=>notify(e.message));
+  $('loadEnquiries').onclick=()=>loadEnquiries().catch(e=>notify(e.message));
+  $('loadPayments').onclick=()=>loadPayments().catch(e=>notify(e.message));
+  $('loadProgress').onclick=()=>loadProgress().catch(e=>notify(e.message));
+  client.auth.onAuthStateChange((_event,session)=>{if(!session)showLogin()});
+  verifySession();
+})();
+</script>
+</body>
+</html>
