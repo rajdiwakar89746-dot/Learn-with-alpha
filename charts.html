@@ -261,16 +261,28 @@ function renderTradingViewWidget(kind){
  const card=(title,meta,url,description)=>{const item=document.createElement('article');item.className='alpha-feed-card';const h=document.createElement('a');h.className='alpha-feed-link';h.textContent=title;h.href=url;h.target='_blank';h.rel='noopener noreferrer';const m=document.createElement('div');m.className='alpha-feed-meta';m.textContent=meta;item.append(h,m);if(description){const p=document.createElement('p');p.textContent=description;item.appendChild(p)}return item};
  const fail=message=>{if(window.__alphaFeedRequest!==requestId)return;status.textContent=message;const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';retry.addEventListener('click',()=>renderTradingViewWidget(kind));list.appendChild(retry)};
  if(isNews){
-  const query='("stock market" OR stocks OR shares OR bitcoin OR cryptocurrency OR inflation OR "Federal Reserve" OR "central bank" OR "crude oil" OR gold OR forex)';
-  const url='https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent(query)+'&mode=ArtList&format=json&maxrecords=40&timespan=24h&sort=DateDesc';
-  fetch(url,{headers:{Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error('News service returned HTTP '+r.status);return r.json()}).then(data=>{
+  const loadGdelt=async()=>{
+   const query='(stocks OR bitcoin OR economy OR inflation OR forex OR gold OR markets)';
+   const url='https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent(query)+'&mode=ArtList&format=json&maxrecords=40&timespan=7d&sort=DateDesc';
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
+   try{const response=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});const raw=await response.text();if(!response.ok)throw new Error('GDELT HTTP '+response.status);let data;try{data=JSON.parse(raw)}catch(e){throw new Error('GDELT returned an invalid response')}return(Array.isArray(data.articles)?data.articles:[]).map(a=>({title:a.title,url:a.url,domain:a.domain,date:a.seendate}));}finally{clearTimeout(timer)}
+  };
+  const loadFallback=async()=>{
+   const rss='https://news.google.com/rss/search?q='+encodeURIComponent('(stock market OR bitcoin OR economy OR inflation OR forex OR gold)')+'&hl=en-IN&gl=IN&ceid=IN:en';
+   const proxy='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   try{const response=await fetch(proxy,{headers:{Accept:'application/json'},signal:controller.signal});if(!response.ok)throw new Error('Backup news HTTP '+response.status);const data=await response.json();if(data.status!=='ok'||!Array.isArray(data.items))throw new Error('Backup news unavailable');return data.items.map(a=>({title:a.title,url:a.link,domain:(()=>{try{return new URL(a.link).hostname.replace(/^www\\./,'')}catch(e){return 'News source'}})(),date:a.pubDate}));}finally{clearTimeout(timer)}
+  };
+  (async()=>{
+   let articles=[],provider='GDELT';
+   try{articles=await loadGdelt()}catch(error){provider='Google News backup'}
    if(window.__alphaFeedRequest!==requestId)return;
-   const articles=Array.isArray(data.articles)?data.articles:[];
-   if(!articles.length){status.textContent='No matching headlines found in the last 24 hours.';return}
-   const cards=[];articles.forEach(article=>{if(!article||!article.url||!/^https?:\/\//i.test(article.url))return;const date=article.seendate?new Date(article.seendate.slice(0,4)+'-'+article.seendate.slice(4,6)+'-'+article.seendate.slice(6,8)+'T'+article.seendate.slice(9,11)+':'+article.seendate.slice(11,13)+':'+article.seendate.slice(13,15)+'Z'):null;const meta=[article.domain||article.sourcecountry||'News source',date&&!isNaN(date)?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'Recent'].join(' · ');cards.push(card(article.title||'Untitled news article',meta,article.url))});appendBatch(cards);
-   status.textContent=list.children.length+' headlines · Last 24 hours · GDELT';
-   if(!list.children.length)status.textContent='The news service returned no usable article links.';
-  }).catch(error=>fail(error.message.includes('429')?'News provider is rate-limiting requests. Please wait a little and refresh.':'Could not load news right now. Check your connection and try again.'));
+   if(!articles.length){articles=await loadFallback();provider='Google News backup'}
+   if(window.__alphaFeedRequest!==requestId)return;
+   const cards=[];articles.forEach(article=>{if(!article||!article.url||!/^https?:\\/\\//i.test(article.url))return;const date=article.date?new Date(article.date):null;const meta=[article.domain||'News source',date&&!isNaN(date)?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'Recent'].join(' · ');cards.push(card(article.title||'Untitled news article',meta,article.url))});appendBatch(cards);
+   status.textContent=list.children.length+' headlines · '+provider;
+   if(!list.children.length)status.textContent='No usable headlines returned. Tap Refresh to try again.';
+  })().catch(error=>fail(error.message||'Could not load news right now. Check your connection and try again.'));
  }else{
   const url='https://showmytrades.com/api/public/calendar/v1?impact=all&days=7&format=json';
   fetch(url,{headers:{Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error('Calendar service returned HTTP '+r.status);return r.json()}).then(data=>{
