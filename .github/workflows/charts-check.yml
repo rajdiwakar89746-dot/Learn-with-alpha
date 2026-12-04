@@ -65,7 +65,7 @@ jobs:
           duplicate_ids = sorted({value for value in parser.id_list if parser.id_list.count(value) > 1})
           if duplicate_ids:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicate_ids))
-          all_ids = parser.ids | set(re.findall(r'\\bid=[\'\"]([^\'\"]+)[\'\"]', source))
+          all_ids = parser.ids | set(re.findall(r'\bid=[\'\"]([^\'\"]+)[\'\"]', source))
           missing_refs = sorted(set(re.findall(r'getElementById\([\'\"]([^\'\"]+)[\'\"]\)', source)) - all_ids)
           if missing_refs:
               raise SystemExit("JavaScript references missing HTML IDs: " + ", ".join(missing_refs))
