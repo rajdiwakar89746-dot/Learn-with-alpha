@@ -279,7 +279,7 @@ function renderTradingViewWidget(kind){
    if(window.__alphaFeedRequest!==requestId)return;
    if(!articles.length){articles=await loadFallback();provider='Google News backup'}
    if(window.__alphaFeedRequest!==requestId)return;
-   const cards=[];articles.forEach(article=>{if(!article||!article.url||!/^https?:\\/\\//i.test(article.url))return;const date=article.date?new Date(article.date):null;const meta=[article.domain||'News source',date&&!isNaN(date)?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'Recent'].join(' · ');cards.push(card(article.title||'Untitled news article',meta,article.url))});appendBatch(cards);
+   const cards=[];articles.forEach(article=>{if(!article||!article.url||!/^https?:\/\//i.test(article.url))return;const date=article.date?new Date(article.date):null;const meta=[article.domain||'News source',date&&!isNaN(date)?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'Recent'].join(' · ');cards.push(card(article.title||'Untitled news article',meta,article.url))});appendBatch(cards);
    status.textContent=list.children.length+' headlines · '+provider;
    if(!list.children.length)status.textContent='No usable headlines returned. Tap Refresh to try again.';
   })().catch(error=>fail(error.message||'Could not load news right now. Check your connection and try again.'));
