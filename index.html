@@ -459,7 +459,7 @@
     if (!window.alphaSupabasePromise) {
       window.alphaSupabasePromise = window.alphaLoadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").then(() => {
         if (!window.supabase) throw new Error("Supabase library did not initialize.");
-        const client = window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co", "sb_publishable_3kw2YZfBZ41KmopL-H0H0qA_-Y50M4rL");
+        const client = window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co", "sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL");
         window.alphaSupabaseClient = client; return client;
       }).catch(error => { window.alphaSupabasePromise = null; throw error; });
     }
