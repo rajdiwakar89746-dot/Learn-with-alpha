@@ -718,13 +718,18 @@
 (() => {
   const canvas=document.getElementById('btcDemoCanvas'),priceEl=document.getElementById('btcDemoPrice'),moveEl=document.getElementById('btcDemoMove');
   if(!canvas||!priceEl||!moveEl)return;
-  const ctx=canvas.getContext('2d');let bars=[],last=59300,base=59300,frame=0,resizeTimer;
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  let bars=[],last=59300,base=59300,resizeTimer=null,tickTimer=null,inView=true;
   const fmt=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   function randomBar(prev){const open=prev,close=open*(1+(Math.random()-.49)*.0028),high=Math.max(open,close)*(1+Math.random()*.0011),low=Math.min(open,close)*(1-Math.random()*.0011);return{open,close,high,low}}
-  function reset(){bars=[];let p=base;for(let i=0;i<90;i++){const b=randomBar(p);bars.push(b);p=b.close}last=p;draw()}
+  function resizeCanvas(){
+    const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.5);
+    const width=Math.max(320,Math.round(rect.width*dpr)),height=Math.max(260,Math.round(rect.height*dpr));
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+  }
   function draw(){
-    const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(320,rect.width),h=Math.max(260,rect.height);
-    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+    const rect=canvas.getBoundingClientRect(),w=Math.max(320,rect.width),h=Math.max(260,rect.height);
+    ctx.clearRect(0,0,w,h);
     for(let y=24;y<h;y+=48){ctx.strokeStyle='rgba(225,240,228,.075)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
     for(let x=25;x<w;x+=75){ctx.strokeStyle='rgba(225,240,228,.045)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
     const visible=bars.slice(-Math.max(30,Math.floor(w/9))),vals=visible.flatMap(b=>[b.high,b.low]),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min)*.14||base*.01,lo=min-pad,hi=max+pad;
@@ -732,10 +737,22 @@
     visible.forEach((b,i)=>{const x=(i+1)*step,up=b.close>=b.open,col=up?'#b6ff3b':'#ed7777';ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y(b.high));ctx.lineTo(x,y(b.low));ctx.stroke();ctx.fillStyle=col;ctx.fillRect(x-body/2,y(Math.max(b.open,b.close)),body,Math.max(2,Math.abs(y(b.open)-y(b.close))))});
     const current=visible[visible.length-1];if(current){const yy=y(current.close);ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(182,255,59,.6)';ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke();ctx.setLineDash([])}
   }
-  function tick(){const next=randomBar(last);bars.push(next);if(bars.length>180)bars.shift();last=next.close;const pct=(last/base-1)*100;priceEl.textContent=fmt(last);moveEl.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'% · Simulated movement';moveEl.style.color=pct>=0?'#b6ff3b':'#ed8585';draw()}
-  reset();priceEl.textContent=fmt(last);moveEl.textContent='SIMULATED PRICE · NOT EXCHANGE DATA';
-  window.setInterval(tick,1100);
-  window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(draw,100)},{passive:true});
+  function tick(){
+    if(document.hidden||!inView)return;
+    const next=randomBar(last);bars.push(next);if(bars.length>180)bars.shift();last=next.close;
+    const pct=(last/base-1)*100;priceEl.textContent=fmt(last);moveEl.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'% · Simulated movement';moveEl.style.color=pct>=0?'#b6ff3b':'#ed8585';draw();
+  }
+  function updateTimer(){
+    if(tickTimer){clearInterval(tickTimer);tickTimer=null}
+    if(!document.hidden&&inView)tickTimer=setInterval(tick,1800);
+  }
+  bars=Array.from({length:90},()=>null).reduce((acc)=>{const b=randomBar(acc.length?acc[acc.length-1].close:base);acc.push(b);return acc},[]);
+  last=bars[bars.length-1].close;priceEl.textContent=fmt(last);moveEl.textContent='SIMULATED PRICE · NOT EXCHANGE DATA';
+  resizeCanvas();
+  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{inView=!!entries[0]?.isIntersecting;updateTimer();if(inView)draw()},{rootMargin:'100px'});observer.observe(canvas)}
+  document.addEventListener('visibilitychange',updateTimer);
+  window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{resizeCanvas();draw()},160)},{passive:true});
+  updateTimer();
 })();
 </script></body>
 </html>
