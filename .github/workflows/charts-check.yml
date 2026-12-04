@@ -34,6 +34,7 @@ jobs:
                   self.scripts = []
                   self.current = None
                   self.ids = set()
+                  self.id_list = []
                   self.required = {
                       "symbol", "interval", "indicators", "overlayIndicators", "chartType", "exportChart",
                       "saveLayout", "saveCloudLayout", "loadCloudLayout",
@@ -44,6 +45,7 @@ jobs:
                   attrs = dict(attrs)
                   if "id" in attrs:
                       self.ids.add(attrs["id"])
+                      self.id_list.append(attrs["id"])
                   if tag == "script":
                       self.current = [] if not attrs.get("src") else None
               def handle_data(self, data):
@@ -60,6 +62,12 @@ jobs:
           source = Path("charts.html").read_text(encoding="utf-8")
           parser = PageParser()
           parser.feed(source)
+          duplicate_ids = sorted({value for value in parser.id_list if parser.id_list.count(value) > 1})
+          if duplicate_ids:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicate_ids))
+          missing_refs = sorted(set(re.findall(r'getElementById\\([\'\"]([^\'\"]+)[\'\"]\\)', source)) - parser.ids)
+          if missing_refs:
+              raise SystemExit("JavaScript references missing HTML IDs: " + ", ".join(missing_refs))
           missing = sorted(parser.required - parser.ids)
           if missing:
               raise SystemExit("Missing required chart controls: " + ", ".join(missing))
