@@ -72,12 +72,13 @@
   const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   let courses=[];
   let toastTimer;
+  let recoveryMode=window.location.hash.includes('type=recovery');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=v=>Number(v||0).toLocaleString('en-IN');
   const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
   function notify(message){$('toast').textContent=message;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3200)}
   function msg(id,text){$(id).textContent=text||''}
-  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('loginMessage',message)}
+  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');if(!recoveryMode){$('loginForm').classList.remove('hidden');$('recoveryForm').classList.add('hidden')}msg('loginMessage',message)}
   function showApp(user){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('logoutTop').classList.remove('hidden');$('signedInAs').textContent='Signed in as '+(user.email||'owner');$('accessCheck').textContent='Owner identity verified';$('accessCheck').className='tag';refreshAll()}
   function showRecovery(message=''){ $('appView').classList.add('hidden');$('loginForm').classList.add('hidden');$('recoveryForm').classList.remove('hidden');msg('recoveryMessage',message); }
   $('forgotBtn').addEventListener('click',async()=>{
@@ -99,7 +100,7 @@
       if(p!==confirm) throw new Error('The passwords do not match.');
       const {data,error}=await client.auth.updateUser({password:p});if(error)throw error;
       if((data.user?.email||'').toLowerCase()!==OWNER_EMAIL) throw new Error('This account is not authorized for the owner console.');
-      history.replaceState({},document.title,window.location.pathname);
+      recoveryMode=false;history.replaceState({},document.title,window.location.pathname);
       $('recoveryForm').classList.add('hidden');$('loginForm').classList.remove('hidden');
       $('email').value=OWNER_EMAIL;$('password').value='';
       msg('loginMessage','Password updated. Sign in with your new password.');
@@ -111,6 +112,7 @@
     else if(event==='SIGNED_IN'&&session?.user&&window.location.hash.includes('type=recovery')){showRecovery();}
   });
   async function verifySession(){
+    if(recoveryMode)return;
     const {data,error}=await client.auth.getUser();
     if(error||!data.user){showLogin();return}
     if((data.user.email||'').toLowerCase()!==OWNER_EMAIL){await client.auth.signOut();showLogin('This account is not authorized for the owner console.');return}
