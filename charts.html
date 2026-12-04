@@ -241,59 +241,38 @@ function savePaper(){saved={...saved,paperPositions,paperOrders,paperHistory,pri
 function paperPnl(p){let now=p.symbol===symbolEl.value?paperPrice():(lastPrices[p.symbol]??p.entry);return now==null?0:(now-p.entry)*(p.side==='BUY'?1:-1)*p.qty}
 function renderTradingViewWidget(kind){
  const el=document.getElementById('terminalContent');if(!el)return;
- const isNews=kind==='News',requestId=String(Date.now());
+ const isNews=kind==='News',requestId=String(Date.now())+'-'+Math.random().toString(36).slice(2);
  window.__alphaFeedRequest=requestId;
  el.replaceChildren();
  Object.assign(el.style,{display:'block',width:'100%',maxHeight:'none',height:'auto',overflow:'visible',background:'#000',color:'#fff',padding:'14px'});
- el.setAttribute('aria-live','off');
- el.style.overflowAnchor='none';
+ el.setAttribute('aria-live','off');el.style.overflowAnchor='none';
  const heading=document.createElement('div');heading.className='alpha-feed-heading';heading.textContent=isNews?'Market News':'Economic Calendar';el.appendChild(heading);
  const toolbar=document.createElement('div');toolbar.className='alpha-feed-toolbar';
- const source=document.createElement('span');source.textContent=isNews?'Source: GDELT Project · Global news search':'Source: ShowMyTrades · Economic calendar';
+ const source=document.createElement('span');source.textContent=isNews?'Source: Yahoo Finance · Global market headlines':'Source: Economic calendar · Upcoming events in IST';
  const refresh=document.createElement('button');refresh.type='button';refresh.textContent='↻ Refresh';refresh.addEventListener('click',()=>renderTradingViewWidget(kind));
  toolbar.append(source,refresh);el.appendChild(toolbar);
- const status=document.createElement('div');status.className='alpha-feed-status';status.textContent='Loading '+(isNews?'market news':'economic events')+'…';el.appendChild(status);
+ const status=document.createElement('div');status.className='alpha-feed-status';status.textContent=isNews?'Loading market headlines…':'Loading upcoming economic events…';el.appendChild(status);
  const list=document.createElement('div');list.className='alpha-feed-list';list.style.overflowAnchor='none';el.appendChild(list);
  const appendBatch=items=>{const y=window.scrollY,fragment=document.createDocumentFragment();items.forEach(item=>fragment.appendChild(item));list.appendChild(fragment);requestAnimationFrame(()=>{if(Math.abs(window.scrollY-y)>2)window.scrollTo({top:y,left:0,behavior:'instant'})})};
- const footer=document.createElement('div');footer.className='alpha-feed-footer';
- footer.textContent=isNews?'News is provided by GDELT and opens at the original publisher. Headlines may be delayed or incomplete.':'Event times are converted to India Standard Time (IST). Schedules may change; verify important releases with the official publisher.';
- el.appendChild(footer);
+ const footer=document.createElement('div');footer.className='alpha-feed-footer';footer.textContent=isNews?'Headlines are sourced from Yahoo Finance and open at the publisher. News is informational, not a recommendation to buy or sell.':'Times are shown in India Standard Time (IST). Event schedules and figures can change; check the original source for confirmation.';el.appendChild(footer);
  const card=(title,meta,url,description)=>{const item=document.createElement('article');item.className='alpha-feed-card';const h=document.createElement('a');h.className='alpha-feed-link';h.textContent=title;h.href=url;h.target='_blank';h.rel='noopener noreferrer';const m=document.createElement('div');m.className='alpha-feed-meta';m.textContent=meta;item.append(h,m);if(description){const p=document.createElement('p');p.textContent=description;item.appendChild(p)}return item};
  const fail=message=>{if(window.__alphaFeedRequest!==requestId)return;status.textContent=message;const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';retry.addEventListener('click',()=>renderTradingViewWidget(kind));list.appendChild(retry)};
- if(isNews){
-  const loadGdelt=async()=>{
-   const query='(stocks OR bitcoin OR economy OR inflation OR forex OR gold OR markets)';
-   const url='https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent(query)+'&mode=ArtList&format=json&maxrecords=40&timespan=7d&sort=DateDesc';
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
-   try{const response=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});const raw=await response.text();if(!response.ok)throw new Error('GDELT HTTP '+response.status);let data;try{data=JSON.parse(raw)}catch(e){throw new Error('GDELT returned an invalid response')}return(Array.isArray(data.articles)?data.articles:[]).map(a=>({title:a.title,url:a.url,domain:a.domain,date:a.seendate}));}finally{clearTimeout(timer)}
-  };
-  const loadFallback=async()=>{
-   const rss='https://news.google.com/rss/search?q='+encodeURIComponent('(stock market OR bitcoin OR economy OR inflation OR forex OR gold)')+'&hl=en-IN&gl=IN&ceid=IN:en';
-   const proxy='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss);
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-   try{const response=await fetch(proxy,{headers:{Accept:'application/json'},signal:controller.signal});if(!response.ok)throw new Error('Backup news HTTP '+response.status);const data=await response.json();if(data.status!=='ok'||!Array.isArray(data.items))throw new Error('Backup news unavailable');return data.items.map(a=>({title:a.title,url:a.link,domain:(()=>{try{return new URL(a.link).hostname.replace(/^www\\./,'')}catch(e){return 'News source'}})(),date:a.pubDate}));}finally{clearTimeout(timer)}
-  };
-  (async()=>{
-   let articles=[],provider='GDELT';
-   try{articles=await loadGdelt()}catch(error){provider='Google News backup'}
-   if(window.__alphaFeedRequest!==requestId)return;
-   if(!articles.length){articles=await loadFallback();provider='Google News backup'}
-   if(window.__alphaFeedRequest!==requestId)return;
-   const cards=[];articles.forEach(article=>{if(!article||!article.url||!/^https?:\/\//i.test(article.url))return;const date=article.date?new Date(article.date):null;const meta=[article.domain||'News source',date&&!isNaN(date)?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'Recent'].join(' · ');cards.push(card(article.title||'Untitled news article',meta,article.url))});appendBatch(cards);
-   status.textContent=list.children.length+' headlines · '+provider;
-   if(!list.children.length)status.textContent='No usable headlines returned. Tap Refresh to try again.';
-  })().catch(error=>fail(error.message||'Could not load news right now. Check your connection and try again.'));
- }else{
-  const url='https://showmytrades.com/api/public/calendar/v1?impact=all&days=7&format=json';
-  fetch(url,{headers:{Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error('Calendar service returned HTTP '+r.status);return r.json()}).then(data=>{
-   if(window.__alphaFeedRequest!==requestId)return;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
+ const endpoint=isNews?'/api/market-news':'/api/economic-calendar';
+ fetch(endpoint,{headers:{Accept:'application/json'},signal:controller.signal}).then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Feed service returned HTTP '+response.status);return data}).then(data=>{
+  if(window.__alphaFeedRequest!==requestId)return;
+  if(isNews){
+   const articles=Array.isArray(data.articles)?data.articles:[];
+   const cards=[];articles.forEach(article=>{if(!article||!article.title||!article.url||!/^https?:\/\//i.test(article.url))return;const date=article.publishedAt?new Date(Number(article.publishedAt)*1000):null;const meta=[article.publisher||'Yahoo Finance',date&&!isNaN(date)?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'Recently published'].join(' · ');cards.push(card(article.title,meta,article.url))});
+   if(!cards.length){status.textContent='No market headlines are available right now. Please refresh in a little while.';return}
+   appendBatch(cards);status.textContent=cards.length+' headlines · '+(data.source||'Yahoo Finance');
+  }else{
    const events=Array.isArray(data.events)?data.events:[];
-   events.sort((x,y)=>(Number(x.ts)||0)-(Number(y.ts)||0));
-   if(!events.length){status.textContent='No scheduled events were returned for the next seven days.';return}
-   const cards=[];events.forEach(event=>{const date=event.time?new Date(event.time):new Date((Number(event.ts)||0)*1000);const when=!isNaN(date)?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST':'Time not available';const impact=String(event.impact||'').toUpperCase();const meta=[when,event.currency||'—',impact||'IMPACT N/A',event.status||'scheduled'].join(' · ');const details=['Previous: '+(event.previous||'—'),'Forecast: '+(event.forecast||'—'),'Actual: '+(event.actual||'Pending')].join('  |  ');cards.push(card(event.title||'Economic release',meta,'https://showmytrades.com/tools/economic-calendar',details))});appendBatch(cards);
-   status.textContent=events.length+' events · Next 7 days · Times shown in IST';
-  }).catch(error=>fail('Could not load the economic calendar. Check your connection and try again.'));
- }
+   const cards=[];events.forEach(event=>{const date=event.time?new Date(event.time):new Date(Number(event.ts)*1000);if(isNaN(date))return;const when=date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST';const impact=String(event.impact||'').toUpperCase();const meta=[when,event.currency||'—',impact||'IMPACT N/A',event.status||'scheduled'].join(' · ');const details=['Previous: '+(event.previous||'—'),'Forecast: '+(event.forecast||'—'),'Actual: '+(event.actual||'Pending')].join('  |  ');cards.push(card(event.title||'Economic release',meta,'https://showmytrades.com/tools/economic-calendar',details))});
+   if(!cards.length){status.textContent='No upcoming economic events were returned for the next seven days.';return}
+   appendBatch(cards);status.textContent=cards.length+' upcoming events · Next 7 days · Times shown in IST';
+  }
+ }).catch(error=>{if(error.name==='AbortError')fail('The feed took too long to respond. Please try again.');else fail(error.message||'Could not load this feed right now.')}).finally(()=>clearTimeout(timer));
 }
 function renderAdvancedStrategyBuilder(el){
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
