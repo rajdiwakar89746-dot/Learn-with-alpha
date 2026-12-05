@@ -293,30 +293,40 @@ R.sw.forEach(s=>{if(s.i<a||s.i>b)return;const up=s.t=='H',col=(s.lb=='HH'||s.lb=
 if(AI.pt)R.pats.forEach(p=>{if(p.i<R.n-25||p.i<a||p.i>b)return;const k2=D[p.i],col=aiCol(p.d),x=X(p.i),below=p.d>0,y=below?Y(k2.l)+(AI.st?24:12):Y(k2.h)-(AI.st?24:12),w=g.measureText(p.n).width+8;
 g.fillStyle=col+'dd';g.beginPath();g.roundRect(x-w/2,y-7,w,14,4);g.fill();g.fillStyle='#fff';g.fillText(p.n,x,y+.5)});
 g.restore()}
-// ---- AI voice (speechSynthesis) ----
-function aiVoice(text){
-const vs=window.speechSynthesis?speechSynthesis.getVoices():[];
-const english=/[A-Za-z]/.test(text)&&!/[\\u0900-\\u097F]/.test(text);
-const re=english?/^en([-_]IN)?/i:/^hi([-_]IN)?/i;
-const ranked=vs.filter(v=>re.test(v.lang)).sort((a,b)=>{
-const score=v=>(/^hi[-_]IN|^en[-_]IN/i.test(v.lang)?4:0)+(/google|microsoft|neural|natural|lekha|heera|swara|madhur/i.test(v.name)?3:0)+(!v.localService?1:0);
-return score(b)-score(a)
-});
-return ranked[0]||vs.find(v=>english?/^en/i.test(v.lang):/^hi/i.test(v.lang))||null
+// ---- Alpha AI voice controls: language, device voice, speed and pitch ----
+let alphaVoices=[];
+function aiVoiceScore(v){let s=0,n=(v.name||'').toLowerCase();if(/natural|neural/.test(n))s+=10;if(/online/.test(n))s+=5;if(/google/.test(n))s+=4;if(/swara|madhur|neerja|prabhat/.test(n))s+=6;if(!v.localService)s+=2;return s}
+function aiLoadVoices(){
+ if(!window.speechSynthesis)return;
+ alphaVoices=speechSynthesis.getVoices();
+ const sel=$('#aivvoice');if(!sel)return;
+ const old=sel.value;sel.innerHTML='<option value="auto">Auto · Best voice</option>';
+ alphaVoices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
+ if([...sel.options].some(o=>o.value===old))sel.value=old;
+}
+function aiIsHindi(t){return /[\u0900-\u097F]/.test(t)}
+function aiPickVoice(text){
+ const selected=$('#aivvoice')?.value||'auto';
+ if(selected!=='auto'&&alphaVoices[Number(selected)])return alphaVoices[Number(selected)];
+ let lang=$('#aivlang')?.value||'auto';
+ if(lang==='auto')lang=aiIsHindi(text)?'hi-IN':'en-IN';
+ let list=alphaVoices.filter(v=>(v.lang||'').replace('_','-').toLowerCase().startsWith(lang.toLowerCase()));
+ if(!list.length)list=alphaVoices.filter(v=>(v.lang||'').toLowerCase().startsWith(lang.split('-')[0].toLowerCase()));
+ list.sort((a,b)=>aiVoiceScore(b)-aiVoiceScore(a));return list[0]||null;
 }
 function aiSay(t,flush){
-if(!AI.vo||!window.speechSynthesis)return;
-if(flush)speechSynthesis.cancel();
-AIW.mute=1;const pn=$('#aip');
-const parts=t.split(/(?<=[।.!?])\\s*/).map(s=>s.trim()).filter(Boolean);
-parts.forEach(s=>{
-const u=new SpeechSynthesisUtterance(s),v=aiVoice(s);
-if(v){u.voice=v;u.lang=v.lang}else u.lang=/[\\u0900-\\u097F]/.test(s)?'hi-IN':'en-IN';
-u.rate=.96;u.pitch=1.02;u.volume=1;
-u.onstart=()=>pn&&pn.classList.add('sp');
-u.onend=u.onerror=()=>setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){AIW.mute=0;pn&&pn.classList.remove('sp')}},700);
-speechSynthesis.speak(u)
-})
+ if(!AI.vo||!window.speechSynthesis)return;
+ if(flush)speechSynthesis.cancel();
+ AIW.mute=1;const pn=$('#aip');
+ const chunks=(String(t).match(/[\u0900-\u097F\s।,!?]+|[^\u0900-\u097F]+/g)||[String(t)]).map(x=>x.trim()).filter(Boolean);
+ chunks.forEach(chunk=>{
+  const u=new SpeechSynthesisUtterance(chunk),v=aiPickVoice(chunk);
+  if(v){u.voice=v;u.lang=v.lang}else{let l=$('#aivlang')?.value||'auto';u.lang=l==='auto'?(aiIsHindi(chunk)?'hi-IN':'en-IN'):l}
+  u.rate=Number($('#aivrate')?.value||.95);u.pitch=Number($('#aivpitch')?.value||1);
+  u.onstart=()=>pn&&pn.classList.add('sp');
+  u.onend=u.onerror=()=>setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){AIW.mute=0;pn&&pn.classList.remove('sp')}},500);
+  speechSynthesis.speak(u);
+ });
 }
 function aiSpeech(){
 const R=AI.res;if(!R)return'अभी विश्लेषण के लिए पर्याप्त कैंडल नहीं हैं।';
@@ -341,6 +351,51 @@ r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){aiWakeS
 r.onend=()=>{if(AIW.on&&AIW.r===r)setTimeout(go,AIW.fail>2?3000:300)};
 try{r.start()}catch(_){setTimeout(go,800)}};
 go();if(user){toast('🎤 Mic chalu. "Hey Alpha" bolein.');aiSay('ठीक है। अब "हे अल्फा" बोलिए, मैं खुल जाऊँगा।',1)}}
+function aiAddMessage(text,who){
+const box=$('#aichat');if(!box)return;
+const m=document.createElement('div');m.className='ai-msg '+(who==='user'?'user':'bot');m.textContent=text;box.appendChild(m);
+const sc=$('#aiscroll');if(sc)sc.scrollTop=sc.scrollHeight;
+}
+function aiAnswer(q){
+const R=AI.res||aiAn(),s=(q||'').toLowerCase(),sym=sy.replace('USDT',''),name=AISY[sym]||sym;
+if(!R)return 'अभी चार्ट में पर्याप्त candles उपलब्ध नहीं हैं। डेटा लोड होने के बाद फिर पूछिए।';
+const price=aiF(R.c),trend=R.trend>0?'bullish structure (HH-HL)':R.trend<0?'bearish structure (LH-LL)':'sideways/range structure';
+const dataNote=live?'चार्ट Binance live data से जुड़ा है।':'ध्यान दें: अभी चार्ट पर sample data दिख रहा है, live Binance data नहीं।';
+if(/buy|sell|खरीद|बेच|entry|एंट्री|target|टारगेट|signal|सिग्नल/.test(s))
+ return 'मैं buy/sell, entry या target की सलाह नहीं देता। मैं चार्ट की स्थिति, levels और pattern को समझा सकता हूँ। '+dataNote;
+if(/अभी|market|मार्केट|trend|ट्रेंड|कहाँ चल|क्या चल/.test(s))
+ return `${name} ${tf} चार्ट पर अभी ${trend} दिख रहा है। मौजूदा दिखाई गई आखिरी कीमत ${price} है। ${R.last?'आखिरी structure event '+R.last.n+' था। ':'हाल में कोई नया BOS/CHoCH event नहीं मिला। '}${R.latest?'आखिरी बंद candle पर '+(AIPH[R.latest.n]||R.latest.n)+' pattern मिला।':'आखिरी बंद candle पर कोई खास candle pattern detect नहीं हुआ।'} ${dataNote} यह मौजूदा chart का description है, prediction नहीं।`;
+if(/price|कीमत|भाव|कितना/.test(s))
+ return `इस चार्ट की आखिरी candle का close ${price} है। Symbol ${sy} और timeframe ${tf} है। ${dataNote}`;
+if(/bos|choch|ब्रेक|स्ट्रक्चर|structure/.test(s))
+ return `BOS यानी Break of Structure: जब price पिछला महत्वपूर्ण swing high या swing low तोड़ता है। CHoCH यानी Change of Character: जब मौजूदा structure के उलट पहली बार महत्वपूर्ण swing टूटता है। आपके ${tf} चार्ट में structure ${trend} है। ${R.last?'आखिरी event '+R.last.n+' था, '+(R.n-1-R.last.i1)+' candles पहले।':'अभी हाल के scan में कोई नया BOS/CHoCH event नहीं मिला।'}`;
+if(/support|resistance|सपोर्ट|रेजिस्ट|रेज़िस्ट|level|लेवल/.test(s)){
+ const nearD=R.dz?`नज़दीकी demand zone ${aiF(Math.min(R.dz.top,R.dz.bot))} से ${aiF(Math.max(R.dz.top,R.dz.bot))}`:'कोई नज़दीकी demand zone detect नहीं हुआ';
+ const nearS=R.sz?`नज़दीकी supply zone ${aiF(Math.min(R.sz.top,R.sz.bot))} से ${aiF(Math.max(R.sz.top,R.sz.bot))}`:'कोई नज़दीकी supply zone detect नहीं हुआ';
+ return `चार्ट में ${nearD} है और ${nearS} है। Swing high ${R.lastH?aiF(R.lastH.p):'उपलब्ध नहीं'} और swing low ${R.lastL?aiF(R.lastL.p):'उपलब्ध नहीं'} है। ये detected zones हैं; इन्हें guaranteed support/resistance न मानें। ${dataNote}`;
+}
+if(/candle|कैंडल|pattern|पैटर्न|doji|hammer|engulf/.test(s))
+ return R.latest?`आखिरी बंद candle पर ${AIPH[R.latest.n]||R.latest.n} pattern detect हुआ है। इसका मतलब context के साथ समझना चाहिए: अकेला pattern आगे की दिशा तय नहीं करता।`:`आखिरी बंद candle पर कोई खास pattern detect नहीं हुआ। Candle का open ${aiF(D[N-1].o)}, high ${aiF(D[N-1].h)}, low ${aiF(D[N-1].l)} और close ${aiF(D[N-1].c)} है।`;
+if(/rsi|macd|vwap|bollinger|indicator|इंडिकेटर/.test(s))
+ return 'RSI momentum और overbought/oversold स्थिति समझने में मदद करता है; MACD momentum और trend changes दिखाता है; VWAP volume के हिसाब से औसत कीमत दिखाता है; Bollinger Bands volatility दिखाते हैं। इस chart में जिस indicator का नाम बताओगे, मैं उसका मतलब और उपयोग आसान भाषा में समझाऊँगा।';
+if(/hello|hi|नमस्ते|हेलो|hey/.test(s))
+ return 'नमस्ते! बताइए, चार्ट में क्या समझना है? मैं आसान हिंदी या English में समझा सकता हूँ।';
+return `आपने पूछा: “${q}”। मैं इस chart में ${sy}, ${tf}, price ${price} और ${trend} देख पा रहा हूँ। इस सवाल का सही जवाब देने के लिए थोड़ा और साफ बताइए कि आप किस चीज़ के बारे में जानना चाहते हैं—candle, trend, structure, zones या indicator? ${dataNote}`;
+}
+function aiSend(){
+const input=$('#aiq'),q=input&&input.value.trim();if(!q)return;
+aiAddMessage(q,'user');input.value='';input.style.height='38px';
+const reply=aiAnswer(q);setTimeout(()=>{if(!AI.on)return;aiAddMessage(reply,'bot');aiSay(reply,1)},180);
+}
+function aiAskVoice(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){toast('इस browser में voice input उपलब्ध नहीं है।');return}
+const r=new SR();r.lang='hi-IN';r.continuous=false;r.interimResults=false;
+const b=$('#aiqm');if(b)b.classList.add('on');
+r.onresult=e=>{const q=e.results&&e.results[0]&&e.results[0][0]&&e.results[0][0].transcript;if(q){$('#aiq').value=q;aiSend()}};
+r.onerror=()=>toast('Voice input नहीं चल पाया।');r.onend=()=>b&&b.classList.remove('on');
+try{r.start()}catch(_){b&&b.classList.remove('on')}
+}
 (function(){
 const css=document.createElement('style');css.textContent=`#aib,#aimic{position:relative;width:34px;height:34px;flex:none}
 #aib{overflow:hidden;border-radius:10px}
@@ -352,8 +407,36 @@ const css=document.createElement('style');css.textContent=`#aib,#aimic{position:
 #aimic.on{color:#ff5272;background:rgba(255,23,68,.15)}#aimic.on svg{animation:aipulse 1.4s infinite;border-radius:50%}
 #aisc{position:absolute;top:0;bottom:0;left:-120px;width:120px;display:none;pointer-events:none;z-index:5;background:linear-gradient(90deg,transparent,rgba(255,23,68,.45),rgba(255,120,140,.75),rgba(255,23,68,.45),transparent)}
 @keyframes aisweep{from{left:-120px}to{left:100%}}
-#aip{position:absolute;left:8px;top:62px;width:300px;max-height:calc(100% - 72px);overflow:auto;z-index:8;display:none;font-size:12px;border-radius:16px;border:1px solid rgba(255,23,68,.5);background:linear-gradient(160deg,rgba(60,8,16,.82),rgba(14,14,18,.88) 55%);color:#e9e9ee;backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 14px 44px rgba(0,0,0,.6),0 0 26px rgba(255,23,68,.28),inset 0 1px 0 rgba(255,255,255,.14);animation:pop .18s ease}
-:root[data-theme=light] #aip{background:linear-gradient(160deg,rgba(255,235,238,.92),rgba(255,255,255,.94) 55%);color:#131722}
+#aip{position:absolute;left:10px;top:62px;width:min(370px,calc(100% - 20px));max-height:calc(100% - 74px);overflow:hidden;z-index:8;display:none;font-size:12px;border-radius:20px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(145deg,rgba(35,42,62,.78),rgba(10,13,22,.88) 52%,rgba(40,18,42,.78));color:#f4f6ff;backdrop-filter:blur(24px) saturate(1.65);-webkit-backdrop-filter:blur(24px) saturate(1.65);box-shadow:0 22px 60px rgba(0,0,0,.62),0 0 34px rgba(106,92,255,.20),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.06);animation:aiFloatIn .28s cubic-bezier(.2,.8,.2,1)}
+#aip{flex-direction:column}#aip:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);pointer-events:none;z-index:2}
+@keyframes aiFloatIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+:root[data-theme=light] #aip{background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(235,240,255,.91) 52%,rgba(255,239,248,.88));color:#131722;border-color:rgba(90,100,150,.25)}
+#aip .aih{background:linear-gradient(100deg,rgba(112,103,255,.22),rgba(255,255,255,.035),rgba(255,74,145,.12));border-bottom:1px solid rgba(255,255,255,.12);padding:12px 14px}
+#aip .aiav{width:36px;height:36px;box-shadow:0 0 18px rgba(139,125,255,.45)}
+#aip .aih b{font-size:15px}
+#aip .ai-status{font-size:10px;color:#aeb8d4;margin-top:2px}
+#aip .ai-scroll{max-height:min(54vh,430px);overflow:auto;padding:10px 12px 6px;overscroll-behavior:contain}
+#aip .ai-welcome{padding:11px 12px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.035));box-shadow:inset 0 1px rgba(255,255,255,.12)}
+#aip .ai-welcome strong{display:block;font-size:14px;margin-bottom:4px}
+#aip .ai-welcome p{margin:0;color:#c4cbe0;line-height:1.5}
+#aip .ai-chat{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+#aip .ai-msg{max-width:92%;padding:9px 11px;border-radius:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#aip .ai-msg.bot{align-self:flex-start;background:rgba(255,255,255,.085);border:1px solid rgba(255,255,255,.10);border-top-left-radius:5px}
+#aip .ai-msg.user{align-self:flex-end;background:linear-gradient(135deg,rgba(105,95,255,.78),rgba(143,79,211,.78));border:1px solid rgba(255,255,255,.20);border-top-right-radius:5px;color:#fff}
+#aip .ai-suggestions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 5px}
+#aip .ai-suggestions button{width:auto;height:28px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.07);font-size:10px;color:inherit;white-space:nowrap}
+#aip .ai-compose{display:flex;align-items:flex-end;gap:7px;padding:10px;border-top:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.14)}
+#aip #aiq{flex:1;min-width:0;min-height:38px;max-height:92px;resize:none;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.22);color:inherit;padding:10px 11px;font:12px system-ui;outline:none}
+#aip #aiq:focus{border-color:rgba(151,140,255,.8);box-shadow:0 0 0 3px rgba(123,108,255,.14)}
+#aip .ai-send{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#776cff,#a45de8);color:white;box-shadow:0 5px 16px rgba(111,91,255,.35)}
+#aip .ai-micro{width:34px;height:38px;border:1px solid rgba(255,255,255,.14);border-radius:11px}
+#aip .ai-foot{font-size:9px;color:#aab2c9;padding:0 12px 9px}
+#aip .ai-analysis{border-top:1px solid rgba(255,255,255,.10);padding:7px 12px 10px}
+#aip .ai-analysis summary{cursor:pointer;color:#c8c5ff;font-size:10px;font-weight:700;letter-spacing:.4px}
+#aip .aic{padding:7px 0;border:0}
+#aip #aib2{padding:4px 0 0}
+#aip .ait{color:#b9b2ff}
+@media(max-width:640px){#aip{left:4px;right:4px;top:8px;bottom:8px;width:auto;max-height:none;display:none;border-radius:18px}#aip .ai-scroll{max-height:none;flex:1;min-height:0}#aip{flex-direction:column}#aip[style*="display: block"]{display:flex!important}#aip .ai-compose{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
 .aih{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);background:linear-gradient(90deg,rgba(255,23,68,.3),transparent)}
 .aiav{position:relative;width:32px;height:32px;border-radius:50%;padding:2px;background:conic-gradient(#ff1744,#ff8a9b,#ff1744);animation:aipulse 2s ease-in-out infinite}
 .aiav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
@@ -366,20 +449,102 @@ const css=document.createElement('style');css.textContent=`#aib,#aimic{position:
 #aib2{padding:10px 12px}.air{padding:3px 0;line-height:1.55}.ait{margin:10px 0 3px;font-size:10.5px;font-weight:700;color:#ff5272;letter-spacing:.8px;text-transform:uppercase}
 .aibd{border:1px solid;border-radius:8px;padding:6px 8px;font-weight:700;text-align:center;margin-bottom:6px;letter-spacing:.3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .aiscn{color:#ff5272;font-weight:600;padding:12px 0}.aiscn span{animation:aidot 1s infinite}.aiscn span:nth-child(2){animation-delay:.2s}.aiscn span:nth-child(3){animation-delay:.4s}@keyframes aidot{50%{opacity:.1}}
-@media(max-width:640px){#aip{left:4px;right:4px;width:auto;top:auto;bottom:34px;max-height:55%}}`;document.head.appendChild(css);
+@media(max-width:640px){#aip{left:4px;right:4px;width:auto;top:auto;bottom:34px;max-height:55%}}
+css.textContent+=`
+/* Alpha AI cinematic full-screen launch */
+#alphalaunch{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#17264b 0%,#080d1b 42%,#02040b 100%);color:#f4f7ff;perspective:1200px;isolation:isolate}
+#alphalaunch.show{display:flex;animation:alphaBgIn .45s ease both}
+#alphalaunch:before,#alphalaunch:after{content:"";position:absolute;inset:-40%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 28%,rgba(69,117,255,.13) 34%,transparent 43% 65%,rgba(0,229,255,.10) 72%,transparent 80%);animation:alphaNebula 12s linear infinite}
+#alphalaunch:after{filter:blur(45px);opacity:.65;animation-direction:reverse;animation-duration:18s}
+.alpha-scene{position:absolute;width:min(72vw,560px);height:min(72vw,560px);max-height:60vh;transform-style:preserve-3d;animation:alphaSceneIn 1.2s cubic-bezier(.15,.8,.2,1) both}
+.alpha-grid{position:absolute;inset:-35%;border-radius:50%;background:repeating-radial-gradient(ellipse at center,rgba(85,153,255,.14) 0 1px,transparent 1px 28px);transform:rotateX(72deg) translateZ(-100px);mask-image:radial-gradient(circle,black,transparent 68%);animation:alphaGrid 9s linear infinite}
+.alpha-orbit{position:absolute;inset:13%;border:1px solid rgba(126,180,255,.6);border-radius:50%;box-shadow:0 0 24px rgba(65,132,255,.22),inset 0 0 22px rgba(65,132,255,.12);transform-style:preserve-3d}
+.orbit-a{transform:rotateX(70deg) rotateY(12deg);animation:alphaOrbitA 5s linear infinite}
+.orbit-b{inset:5%;transform:rotateY(70deg) rotateX(22deg);border-color:rgba(0,229,255,.58);animation:alphaOrbitB 7s linear infinite}
+.orbit-c{inset:22%;transform:rotateX(18deg) rotateY(65deg);border-color:rgba(172,112,255,.72);animation:alphaOrbitC 4s linear infinite}
+.alpha-orbit:before{content:"";position:absolute;width:13px;height:13px;left:50%;top:-6px;border-radius:50%;background:#dffaff;box-shadow:0 0 12px #48dfff,0 0 35px #347cff}
+.alpha-core{position:absolute;inset:29%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.65),rgba(93,151,255,.2) 17%,rgba(14,30,73,.9) 55%,#030816 75%);box-shadow:0 0 35px rgba(63,142,255,.75),0 0 100px rgba(56,111,255,.4),inset 0 0 35px rgba(115,208,255,.5);transform:translateZ(55px);animation:alphaCorePulse 2.5s ease-in-out infinite}
+.alpha-core:before{content:"";position:absolute;inset:-12%;border-radius:50%;border:1px solid rgba(159,215,255,.8);box-shadow:0 0 28px rgba(68,166,255,.6);animation:alphaCoreRing 2.2s ease-out infinite}
+.alpha-core-inner{width:72%;height:72%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#9beaff,#3159c7 30%,#101b43 72%);box-shadow:inset -12px -18px 28px rgba(0,0,0,.65),inset 8px 8px 22px rgba(255,255,255,.35),0 0 45px #428dff}
+.alpha-core-inner span{font:900 clamp(65px,12vw,120px)/1 Georgia,serif;color:#f7fdff;text-shadow:0 3px 0 #4876cb,0 0 24px #fff;transform:translateY(-3px)}
+.alpha-scan{position:absolute;inset:0;border-radius:50%;background:linear-gradient(transparent 46%,rgba(78,219,255,.35) 50%,transparent 54%);filter:blur(5px);animation:alphaScan 2.6s ease-in-out infinite}
+.alpha-launch-copy{position:absolute;bottom:9%;text-align:center;z-index:2;padding:0 18px}
+.alpha-kicker{font:600 10px/1.5 system-ui;letter-spacing:4px;color:#7edfff}
+.alpha-launch-title{font:900 clamp(32px,7vw,58px)/1.05 system-ui;letter-spacing:8px;margin:8px 0;text-shadow:0 0 28px rgba(87,166,255,.55)}
+.alpha-launch-title span{color:#71dfff}
+.alpha-launch-sub{font:500 9px system-ui;letter-spacing:3px;color:#a9b8d8}
+.alpha-loading{display:flex;justify-content:center;gap:6px;margin:18px auto 10px}
+.alpha-loading i{width:4px;height:15px;border-radius:5px;background:#6de5ff;box-shadow:0 0 12px #48cfff;animation:alphaLoad .8s ease-in-out infinite alternate}
+.alpha-loading i:nth-child(2){animation-delay:.12s}.alpha-loading i:nth-child(3){animation-delay:.24s}.alpha-loading i:nth-child(4){animation-delay:.36s}.alpha-loading i:nth-child(5){animation-delay:.48s}
+.alpha-launch-status{font:600 8px system-ui;letter-spacing:3px;color:#728bb8}
+@keyframes alphaBgIn{from{opacity:0}to{opacity:1}}@keyframes alphaNebula{to{transform:rotate(360deg)}}
+@keyframes alphaSceneIn{from{opacity:0;transform:translateY(35px) rotateX(25deg) scale(.55)}to{opacity:1;transform:translateY(-5vh) rotateX(0) scale(1)}}
+@keyframes alphaOrbitA{to{transform:rotateX(70deg) rotateY(372deg) rotateZ(360deg)}}
+@keyframes alphaOrbitB{to{transform:rotateY(430deg) rotateX(22deg) rotateZ(-360deg)}}
+@keyframes alphaOrbitC{to{transform:rotateX(378deg) rotateY(425deg)}}
+@keyframes alphaCorePulse{0%,100%{transform:translateZ(55px) scale(.96)}50%{transform:translateZ(75px) scale(1.05)}}
+@keyframes alphaCoreRing{0%{transform:scale(.82);opacity:.9}100%{transform:scale(1.45);opacity:0}}
+@keyframes alphaScan{0%,100%{transform:rotate(0deg);opacity:.35}50%{transform:rotate(180deg);opacity:.8}}
+@keyframes alphaGrid{to{transform:rotateX(72deg) rotateZ(360deg) translateZ(-100px)}}
+@keyframes alphaLoad{to{height:5px;opacity:.4}}
+/* Voice preferences drawer */
+#aivoicesettings{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;border-radius:9px;padding:5px 8px;cursor:pointer}
+#aivoicepanel{display:none;position:absolute;right:12px;top:58px;z-index:20;width:min(270px,calc(100% - 24px));padding:12px;border:1px solid rgba(129,163,255,.32);border-radius:14px;background:rgba(8,13,29,.96);box-shadow:0 18px 50px rgba(0,0,0,.55);backdrop-filter:blur(20px);color:#eef3ff}
+#aivoicepanel.show{display:block}
+#aivoicepanel label{display:block;font-size:10px;color:#b9c7e6;margin:0 0 9px}
+#aivoicepanel select{display:block;width:100%;margin-top:4px;padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:#101a32;color:#fff;font-size:11px}
+#aivoicepanel input{width:100%;display:block;margin:5px 0 0;accent-color:#65dfff}
+#aivoicepanel span{float:right;color:#73dcff}
+#aip{position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;height:100dvh!important;max-height:none!important;z-index:999990!important;border-radius:0!important;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,rgba(31,57,113,.42),transparent 55%),linear-gradient(145deg,#070b16,#10182c 55%,#080d19)!important;backdrop-filter:blur(24px);box-shadow:none!important}
+#aip .ai-scroll{flex:1;max-height:none!important;min-height:0;padding:clamp(14px,3vw,30px);width:min(100%,1000px);margin:0 auto;box-sizing:border-box}
+#aip .aih{padding:14px clamp(14px,3vw,30px);min-height:62px}
+#aip .ai-compose{padding:14px max(14px,calc((100vw - 960px)/2));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#aip .ai-foot{padding:0 18px 12px;text-align:center}
+#aip .ai-welcome{max-width:960px;margin:12px auto 18px;padding:20px;background:linear-gradient(135deg,rgba(92,130,255,.16),rgba(255,255,255,.035));box-shadow:0 20px 55px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.16)}
+#aip .ai-chat{max-width:960px;margin:0 auto;gap:14px}
+#aip .ai-msg{font-size:14px;padding:13px 16px;box-shadow:0 12px 30px rgba(0,0,0,.16)}
+#aip .ai-suggestions{max-width:960px;margin:18px auto}
+@media(prefers-reduced-motion:reduce){#alphalaunch *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+`;
+`;document.head.appendChild(css);
 const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Hey Alpha voice';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
-const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><b>Alpha AI</b><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div>';$('#cv').appendChild(p);
-aiOff=()=>{AI.on=0;AI.busy=0;p.style.display='none';p.classList.remove('sp');bt.classList.remove('on');if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;req()};
+const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><div style="flex:1;min-width:0"><b>Alpha AI</b><div class="ai-status">Chart companion · Ready to explain</div></div><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="ai-scroll" id="aiscroll"><div class="ai-welcome"><strong>नमस्ते! मैं Alpha हूँ 👋</strong><p>चार्ट, कैंडल, ट्रेंड, BOS/CHoCH, सपोर्ट-रेज़िस्टेंस या किसी इंडिकेटर के बारे में पूछिए। मैं आसान भाषा में समझाऊँगा।</p></div><div class="ai-chat" id="aichat"><div class="ai-msg bot">आपके चार्ट का डेटा देखकर समझाने के लिए तैयार हूँ। मैं buy/sell signal या ट्रेड लेने की सलाह नहीं देता।</div></div><div class="ai-suggestions"><button type="button">अभी मार्केट में क्या चल रहा है?</button><button type="button">BOS और CHoCH समझाओ</button><button type="button">आखिरी candle बताओ</button></div><details class="ai-analysis"><summary>चार्ट का technical snapshot</summary><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div></details></div><div class="ai-compose"><textarea id="aiq" rows="1" placeholder="Alpha से कुछ भी पूछें..."></textarea><button class="ai-micro" id="aiqm" title="Voice input">🎙</button><button class="ai-send" id="aiqs" title="Send">➤</button></div><div class="ai-foot">Alpha AI जानकारी देता है, trading recommendation नहीं।</div>';$('#cv').appendChild(p);
+// Voice settings are local to Alpha AI; voices come from the user's browser/device.
+const voiceSettings=document.createElement('div');voiceSettings.id='aivoicepanel';voiceSettings.innerHTML=
+ '<label>Language <select id="aivlang"><option value="auto">Auto detect</option><option value="hi-IN">Hindi</option><option value="en-IN">English (India)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option></select></label>'+
+ '<label>Voice <select id="aivvoice"><option value="auto">Auto · Best voice</option></select></label>'+
+ '<label>Speed <span id="aivrval">0.95</span><input id="aivrate" type="range" min="0.6" max="1.4" step="0.05" value="0.95"></label>'+
+ '<label>Pitch <span id="aipvval">1.00</span><input id="aivpitch" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>';
+p.querySelector('.aih').appendChild(voiceSettings);
+const voiceToggle=document.createElement('button');voiceToggle.id='aivoicesettings';voiceToggle.type='button';voiceToggle.title='Voice settings';voiceToggle.textContent='⚙';
+p.querySelector('.aih').insertBefore(voiceToggle,$('#aivo'));
+voiceToggle.onclick=()=>voiceSettings.classList.toggle('show');
+$('#aivrate').oninput=e=>$('#aivrval').textContent=Number(e.target.value).toFixed(2);
+$('#aivpitch').oninput=e=>$('#aipvval').textContent=Number(e.target.value).toFixed(2);
+if(window.speechSynthesis){aiLoadVoices();speechSynthesis.onvoiceschanged=aiLoadVoices}
+const launch=document.createElement('div');launch.id='alphalaunch';launch.innerHTML=
+ '<div class="alpha-scene"><div class="alpha-grid"></div><div class="alpha-orbit orbit-a"></div><div class="alpha-orbit orbit-b"></div><div class="alpha-orbit orbit-c"></div><div class="alpha-core"><div class="alpha-core-inner"><span>α</span></div></div><div class="alpha-scan"></div></div>'+
+ '<div class="alpha-launch-copy"><div class="alpha-kicker">LEARN WITH ALPHA · INTELLIGENCE SYSTEM</div><div class="alpha-launch-title">ALPHA <span>AI</span></div><div class="alpha-launch-sub">MARKET INTELLIGENCE · CHART COMPANION</div><div class="alpha-loading"><i></i><i></i><i></i><i></i><i></i></div><div class="alpha-launch-status">INITIALIZING EXPERIENCE</div></div>';
+document.body.appendChild(launch);
+aiOff=()=>{AI.on=0;AI.busy=0;launch.classList.remove('show');p.style.display='none';voiceSettings.classList.remove('show');p.classList.remove('sp');bt.classList.remove('on');if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;req()};
 aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
-AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
+AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');
+launch.classList.remove('show');void launch.offsetWidth;launch.classList.add('show');
+$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
 aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
 sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';
-setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}},1200)};
+setTimeout(()=>{launch.classList.remove('show');p.style.display='flex';sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}},1900)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AI.on)aiOff()});
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
 $('#aix').onclick=()=>aiOff();
+$('#aiqs').onclick=aiSend;
+$('#aiq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend()}});
+$('#aiq').addEventListener('input',e=>{e.target.style.height='38px';e.target.style.height=Math.min(92,e.target.scrollHeight)+'px'});
+$('#aiqm').onclick=aiAskVoice;
+$('#aip .ai-suggestions').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#aiq').value=b.textContent;aiSend()}});
 $('#aivo').onclick=e=>{AI.vo=AI.vo?0:1;e.target.textContent=AI.vo?'🔊':'🔇';try{localStorage.setItem('ai_vo',AI.vo)}catch(_){}if(!AI.vo&&window.speechSynthesis)speechSynthesis.cancel()};
 $('#ai1').onchange=e=>{AI.st=e.target.checked?1:0;req()};$('#ai2').onchange=e=>{AI.bs=e.target.checked?1:0;req()};$('#ai3').onchange=e=>{AI.pt=e.target.checked?1:0;req()};
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
