@@ -137,16 +137,50 @@ html,body{background:#000!important}
 @media(max-width:850px){.alpha-nav{display:none}.hero-centered{grid-template-columns:1fr;gap:0}.hero-centered .hero-copy{max-width:680px;text-align:center;margin:auto}.hero-centered .hero-copy p{margin-inline:auto}.hero-actions,.hero-proof{justify-content:center}.hero-visual{height:590px}.hero-visual .alpha-globe{width:clamp(330px,78vw,480px);height:clamp(330px,78vw,480px)}}
 @media(max-width:560px){.top{padding:0 14px}.top-actions{gap:10px}.top-cta{padding:10px 13px;font-size:11px}.back{font-size:11px}.hero{padding-top:36px;min-height:0}.hero-visual{height:500px}.hero-visual .alpha-globe{width:min(92vw,390px);height:min(92vw,390px)}.earth-insight-card{bottom:12px;padding:14px;border-radius:18px}.insight-status strong{font-size:18px;padding:8px 14px}.insight-metrics div{padding:9px 7px}.insight-metrics b{font-size:10px}.insight-foot{font-size:7px}.globe-controls{bottom:-2px}.hero-visual .globe-controls{bottom:-2px}}
 
+
+/* Real interactive 3D Earth globes */
+.alpha-globe{position:relative;overflow:hidden;border-radius:50%;background:#02060d;isolation:isolate;touch-action:none;cursor:grab}
+.alpha-globe.is-dragging{cursor:grabbing}
+.alpha-globe .globe-map,.alpha-globe .globe-shine{display:none!important}
+.alpha-globe canvas.earth-webgl{display:block;width:100%;height:100%;border-radius:50%;outline:none}
+.alpha-globe:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset -30px -10px 45px #020611a8,inset 8px 4px 24px #d6f0ff22,0 0 0 1px #a9d9ff33}
+.earth-section{background:#000}
+.news-section{padding:56px 0 68px;border-bottom:1px solid #ffffff12}
+.news-filter{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.news-filter button{border:1px solid #333;background:#090909;color:#aaa;border-radius:30px;padding:8px 13px;font-size:10px;cursor:pointer}
+.news-filter button[aria-pressed="true"]{background:#12352e;border-color:#287e69;color:#57dcb8}
+.news-list{border:1px solid #252525;border-radius:16px;overflow:hidden;background:#080808}
+.news-item{display:grid;grid-template-columns:100px 1fr auto;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid #202020}
+.news-item:last-child{border-bottom:0}
+.news-tag{font-size:9px;letter-spacing:.12em;font-weight:800}
+.news-tag.bullish{color:#50d6ad}.news-tag.bearish{color:#ff7777}.news-tag.neutral{color:#9aa0aa}
+.news-item b{display:block;font-size:12px;color:#eee;font-weight:650}
+.news-item small{display:block;margin-top:5px;color:#777;font-size:10px}
+.news-item time{font-size:9px;color:#777;white-space:nowrap}
+@media(max-width:620px){.news-item{grid-template-columns:1fr auto;gap:8px;padding:14px}.news-tag{grid-column:1/-1}.news-item b{font-size:11px}}
+
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="/">LEARN WITH <em>ALPHA</em></a><nav class="alpha-nav"><a href="#overview">Overview</a><a href="#chart-room">Chart Room</a><a href="#workflow">Workflow</a><a href="#earth-radar">Earth Radar</a><a href="#markets">Markets</a></nav><div class="top-actions"><a class="back" href="/charts.html">Chart Studio</a><a class="top-cta" href="#chart-room">Start Learning <span>↗</span></a></div></header>
+<header class="top"><a class="brand" href="/">LEARN WITH <em>ALPHA</em></a><nav class="alpha-nav"><a href="#overview">Overview</a><a href="#chart-room">Chart Room</a><a href="#workflow">Workflow</a><a href="#earth-radar">Earth Radar</a><a href="#news-feed">News Feed</a><a href="#markets">Markets</a></nav><div class="top-actions"><a class="back" href="/charts.html">Chart Studio</a><a class="top-cta" href="#chart-room">Start Learning <span>↗</span></a></div></header>
 <main class="wrap">
 <section class="hero hero-centered" id="overview"><div class="hero-copy"><div class="eyebrow"><i></i> LEARN WITH ALPHA · STRATEGY INTELLIGENCE</div><h1>Trade on reasons.<br><span>Not rumours.</span></h1><p>One focused workspace for structure, liquidity, candle confirmation and disciplined chart study. Read the context first. Let the checklist keep you patient.</p><div class="hero-actions"><a class="btn" href="#chart-room">Explore the workspace <span>↗</span></a><a class="hero-link" href="#workflow">See the workflow ↓</a></div><div class="hero-proof"><span><i></i> EDUCATION MODE</span><span>MONTHLY → WEEKLY → 4H</span><span>WAIT IS A VALID RESULT</span></div></div><div class="hero-visual"><div class="hero-visual-glow"></div><div class="globe-orbit orbit-one"></div><div class="globe-orbit orbit-two"></div><div class="alpha-globe" data-earth><div class="globe-map"></div><div class="globe-shine"></div></div><div class="earth-insight-card"><div class="insight-top"><span class="coin-mark">α</span><div><b>ALPHA / MARKET STUDY</b><small>ILLUSTRATIVE · NOT LIVE DATA</small></div><span class="insight-demo">DEMO VIEW</span></div><div class="insight-status"><strong>WAIT</strong><span>CONFIRMATION PENDING</span></div><p>Study structure, liquidity and candle close before forming a view.</p><div class="insight-metrics"><div><small>STRUCTURE</small><b>REVIEW</b></div><div><small>LIQUIDITY</small><b>CHECK</b></div><div><small>CONFIRMATION</small><b>WAIT</b></div></div><div class="insight-foot"><span>EDUCATION MODE</span><span>RISK FIRST · ALWAYS</span></div></div><div class="globe-controls" aria-label="Earth controls"><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="in" aria-label="Zoom in">+</button><span>DRAG TO ROTATE</span></div><span class="globe-caption"><i></i> ALPHA GLOBAL VIEW</span><div class="float-chip chip-top"><b>01</b> STRUCTURE FIRST</div><div class="float-chip chip-bottom"><b>02</b> CONFIRM AFTER CLOSE</div></div></section>
 <section class="signal-strip"><div><small>WORKSPACE STATUS</small><b><i></i> EDUCATIONAL MODE</b></div><div><small>TIMEFRAME FLOW</small><b>1M <span>→</span> 1W <span>→</span> 4H</b></div><div><small>CORE PRINCIPLE</small><b>CONTEXT OVER PREDICTION</b></div></section>
 <section class="showcase-section" id="chart-room"><div class="section-heading"><div><div class="eyebrow">01 · THE CHART ROOM</div><h2>The chart, the levels<br>and the reasons. <span>One screen.</span></h2></div><p>A visual study area for mapping structure and reviewing price zones. This illustrative chart is not connected to live market data.</p></div><div class="chart-showcase"><div class="chart-topline"><div><b>ALPHA / MARKET STUDY</b><small>ILLUSTRATIVE PRICE ACTION · NOT LIVE</small></div><span class="chart-pill">● DEMO VIEW</span></div><svg class="study-chart" viewBox="0 0 1000 330" role="img" aria-label="Illustrative market chart"><g class="chart-gridlines"><path d="M0 50H1000M0 105H1000M0 160H1000M0 215H1000M0 270H1000M100 0V330M250 0V330M400 0V330M550 0V330M700 0V330M850 0V330"/></g><path class="zone-line" d="M0 90H1000"/><path class="zone-line zone-lower" d="M0 230H1000"/><path class="trend-path" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260"/><path class="chart-area" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260 L980 330 L20 330Z"/><g class="candles"><path d="M80 62V118M70 78H90V104H70Z M145 70V135M135 88H155V119H135Z M210 90V148M200 104H220V132H200Z M275 95V166M265 116H285V148H265Z M340 122V184M330 139H350V170H330Z M405 128V202M395 151H415V184H395Z M470 145V218M460 168H480V199H460Z M535 164V235M525 180H545V218H525Z M600 175V248M590 193H610V229H590Z M665 195V266M655 213H675V248H655Z M730 205V280M720 222H740V259H720Z M795 220V294M785 238H805V274H785Z M860 230V305M850 247H870V284H850Z"/></g><text x="16" y="78">WATCH ZONE</text><text x="16" y="218">STRUCTURE LEVEL</text><text x="820" y="25">PRICE ACTION STUDY</text></svg><div class="chart-legend"><span><i class="legend-trend"></i> Trend structure</span><span><i class="legend-zone"></i> Review zone</span><span><i class="legend-candle"></i> Illustrative candles</span></div></div></section>
 <section class="feature-band" id="workflow"><div class="feature-copy"><div class="eyebrow">02 · THE REVIEW PROCESS</div><h2>Ask it. Review it.<br><span>Know when to wait.</span></h2><p>Use the structured checklist below to record what you have actually reviewed. No automatic BUY or SELL calls—only a clearer process.</p></div><div class="feature-cards"><article><b>01</b><h3>Structure</h3><p>Start with the bigger timeframe. Mark the levels that matter.</p></article><article><b>02</b><h3>Interaction</h3><p>Classify the approach, touch, rejection or breakout.</p></article><article><b>03</b><h3>Confirmation</h3><p>Wait for the candle close and review the surrounding context.</p></article></div></section>
-<section class="earth-section" id="earth-radar"><div class="earth-copy"><div class="eyebrow">03 · EARTH RADAR</div><h2>See where the<br><span>context lands.</span></h2><p>The rotating Earth is a visual element inspired by the reference video. It does not plot live news or geographic market events.</p><div class="earth-tags"><span>GLOBAL PERSPECTIVE</span><span>VISUAL CONTEXT</span><span>EDUCATIONAL</span></div></div><div class="earth-stage"><div class="earth-halo"></div><div class="globe-orbit orbit-one"></div><div class="globe-orbit orbit-two"></div><div class="alpha-globe earth-large" data-earth><div class="globe-map"></div><div class="globe-shine"></div></div><div class="globe-controls" aria-label="Earth controls"><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="in" aria-label="Zoom in">+</button><span>DRAG TO ROTATE</span></div><div class="earth-pin pin-a"></div><div class="earth-pin pin-b"></div><div class="earth-pin pin-c"></div></div></section>
+<section class="earth-section" id="earth-radar"><div class="earth-copy"><div class="eyebrow">03 · EARTH RADAR</div><h2>See where the<br><span>context lands.</span></h2><p>Explore a detailed 3D Earth. Drag to rotate it freely, use the controls to zoom, and inspect highlighted global regions. The markers are illustrative, not live event locations.</p><div class="earth-tags"><span>GLOBAL PERSPECTIVE</span><span>VISUAL CONTEXT</span><span>EDUCATIONAL</span></div></div><div class="earth-stage"><div class="earth-halo"></div><div class="globe-orbit orbit-one"></div><div class="globe-orbit orbit-two"></div><div class="alpha-globe earth-large" data-earth><div class="globe-map"></div><div class="globe-shine"></div></div><div class="globe-controls" aria-label="Earth controls"><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="in" aria-label="Zoom in">+</button><span>DRAG TO ROTATE</span></div><div class="earth-pin pin-a"></div><div class="earth-pin pin-b"></div><div class="earth-pin pin-c"></div></div></section>
+<section class="news-section" id="news-feed">
+  <div class="section-heading"><div><div class="eyebrow">04 · GLOBAL NEWS FEED</div><h2>Signals from<br><span>around the world.</span></h2></div><p>Sample headlines for interface preview only. This feed is not connected to live news.</p></div>
+  <div class="news-filter" role="group" aria-label="Filter sample news">
+    <button type="button" data-news-filter="all" aria-pressed="true">ALL</button><button type="button" data-news-filter="bullish" aria-pressed="false">BULLISH</button><button type="button" data-news-filter="bearish" aria-pressed="false">BEARISH</button><button type="button" data-news-filter="neutral" aria-pressed="false">NEUTRAL</button>
+  </div>
+  <div class="news-list">
+    <article class="news-item" data-news-kind="bullish"><span class="news-tag bullish">● BULLISH</span><div><b>ETF flow headline — sample market update</b><small>Markets · Example headline, not a live report</small></div><time>DEMO</time></article>
+    <article class="news-item" data-news-kind="bearish"><span class="news-tag bearish">● BEARISH</span><div><b>Exchange outage report — sample market update</b><small>Digital assets · Example headline, not a live report</small></div><time>DEMO</time></article>
+    <article class="news-item" data-news-kind="neutral"><span class="news-tag neutral">● NEUTRAL</span><div><b>Rate decision preview — sample market update</b><small>Macro · Example headline, not a live report</small></div><time>DEMO</time></article>
+    <article class="news-item" data-news-kind="bullish"><span class="news-tag bullish">● BULLISH</span><div><b>Institutional desk launch — sample market update</b><small>Business · Example headline, not a live report</small></div><time>DEMO</time></article>
+  </div>
+</section>
 <section class="markets-section" id="markets"><div class="section-heading"><div><div class="eyebrow">04 · MARKET BOARD</div><h2>Markets, moving<br><span>in real time.</span></h2></div><p>This board is a preview placeholder, not a live feed. No current prices or market changes are being claimed.</p></div><div class="market-board"><div class="market-head"><span>MARKET</span><span>STUDY STATUS</span><span>DATA</span></div><div><b>BTC / USD</b><span class="market-neutral">Awaiting verified feed</span><small>Not connected</small></div><div><b>ETH / USD</b><span class="market-neutral">Awaiting verified feed</span><small>Not connected</small></div><div><b>NIFTY 50</b><span class="market-neutral">Awaiting verified feed</span><small>Not connected</small></div><div><b>GOLD</b><span class="market-neutral">Awaiting verified feed</span><small>Not connected</small></div></div></section>
 <div class="notice"><b>Paper-trading / learning mode only.</b> This page is a strategy checklist and risk/reward study tool. It does not provide live trade instructions, execute orders, or guarantee results. Confirm every chart observation yourself.</div>
 <div class="grid">
@@ -178,47 +212,51 @@ document.getElementById('calculate').onclick=()=>{const e=Number(document.getEle
 document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>document.getElementById(id).value='');['risk','target','reward'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('calcMessage').textContent='Targets are mathematical scenarios only. Fees, spread, slippage and nearby support/resistance are not included.'};
 </script>
 
-<script>
-(() => {
-  document.querySelectorAll('[data-earth]').forEach((globe) => {
-    const map = globe.querySelector('.globe-map');
-    let dragStart = null;
-    let offset = 0;
-    let zoom = globe.classList.contains('earth-large') ? 320 : 350;
-    const applyZoom = () => {
-      globe.style.width = zoom + 'px';
-      globe.style.height = zoom + 'px';
-    };
-    applyZoom();
-    globe.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      dragStart = {x:event.clientX, offset};
-      globe.setPointerCapture(event.pointerId);
-      globe.classList.add('is-dragging');
-    });
-    globe.addEventListener('pointermove', (event) => {
-      if (!dragStart) return;
-      offset = dragStart.offset + (event.clientX - dragStart.x);
-      map.style.setProperty('--drag-x', offset + 'px');
-    });
-    const finish = () => { dragStart = null; globe.classList.remove('is-dragging'); };
-    globe.addEventListener('pointerup', finish);
-    globe.addEventListener('pointercancel', finish);
-    globe.addEventListener('lostpointercapture', finish);
-    globe.addEventListener('wheel', (event) => {
-      event.preventDefault();
-      zoom = Math.max(190, Math.min(470, zoom + (event.deltaY < 0 ? 18 : -18)));
-      applyZoom();
-    }, {passive:false});
-    const controls = globe.parentElement.querySelector('.globe-controls');
-    controls?.querySelectorAll('[data-zoom]').forEach((button) => {
-      button.addEventListener('click', () => {
-        zoom = Math.max(190, Math.min(470, zoom + (button.dataset.zoom === 'in' ? 24 : -24)));
-        applyZoom();
-      });
-    });
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const EARTH_TEXTURE='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x5400x2700.jpg';
+document.querySelectorAll('[data-earth]').forEach((globe,index)=>{
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.domElement.className='earth-webgl';
+  renderer.domElement.setAttribute('aria-label','Interactive rotating 3D Earth');
+  globe.replaceChildren(renderer.domElement);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(34,1,.1,100);
+  camera.position.set(0,0,3.15);
+  const sphere=new THREE.Mesh(new THREE.SphereGeometry(1,96,96),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0}));
+  scene.add(sphere);
+  scene.add(new THREE.AmbientLight(0xffffff,1.05));
+  const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-2,1.5,3);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x5daeff,1.15);rim.position.set(2,-1,-2);scene.add(rim);
+  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.025,64,64),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,vertexShader:'varying vec3 vNormal; void main(){vNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vNormal; void main(){float rim=pow(0.72-max(dot(normalize(vNormal),vec3(0.0,0.0,1.0)),0.0),3.0);gl_FragColor=vec4(0.22,0.55,1.0,rim*0.52);}' }));
+  scene.add(atmosphere);
+  const markerMaterial=new THREE.MeshBasicMaterial({color:0x63e5c0});
+  const markerGeo=new THREE.SphereGeometry(.018,12,12);
+  const markerPoints=[{lat:28,lon:78},{lat:40,lon:-74},{lat: -23,lon: -46}];
+  markerPoints.forEach(({lat,lon})=>{
+    const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;
+    const point=new THREE.Vector3(-Math.sin(phi)*Math.cos(theta),Math.cos(phi),Math.sin(phi)*Math.sin(theta)).multiplyScalar(1.012);
+    const marker=new THREE.Mesh(markerGeo,markerMaterial);marker.position.copy(point);sphere.add(marker);
   });
-})();
+  new THREE.TextureLoader().load(EARTH_TEXTURE,(texture)=>{texture.colorSpace=THREE.SRGBColorSpace;sphere.material.map=texture;sphere.material.needsUpdate=true;},undefined,()=>{globe.classList.add('texture-fallback');});
+  let targetX=0,targetY=0,drag=null,zoom=3.15,autoRotate=true;
+  const resize=()=>{const w=Math.max(1,globe.clientWidth),h=Math.max(1,globe.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  new ResizeObserver(resize).observe(globe);resize();
+  globe.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rx:targetX,ry:targetY};globe.setPointerCapture(e.pointerId);globe.classList.add('is-dragging');autoRotate=false;});
+  globe.addEventListener('pointermove',e=>{if(!drag)return;targetY=drag.ry+(e.clientX-drag.x)*.006;targetX=Math.max(-1.35,Math.min(1.35,drag.rx+(e.clientY-drag.y)*.006));});
+  const stop=()=>{drag=null;globe.classList.remove('is-dragging');};globe.addEventListener('pointerup',stop);globe.addEventListener('pointercancel',stop);
+  const setZoom=delta=>{zoom=Math.max(1.8,Math.min(5.5,zoom+delta));camera.position.z=zoom;};
+  globe.addEventListener('wheel',e=>{e.preventDefault();setZoom(e.deltaY<0?-.18:.18);},{passive:false});
+  globe.parentElement.querySelectorAll('[data-zoom]').forEach(btn=>btn.addEventListener('click',()=>setZoom(btn.dataset.zoom==='in'?-.25:.25)));
+  const animate=()=>{requestAnimationFrame(animate);if(autoRotate)targetY+=.0015;sphere.rotation.x+= (targetX-sphere.rotation.x)*.08;sphere.rotation.y+=(targetY-sphere.rotation.y)*.08;atmosphere.rotation.copy(sphere.rotation);renderer.render(scene,camera);};animate();
+});
+document.querySelectorAll('[data-news-filter]').forEach(button=>button.addEventListener('click',()=>{
+  const filter=button.dataset.newsFilter;
+  document.querySelectorAll('[data-news-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  document.querySelectorAll('[data-news-kind]').forEach(item=>item.hidden=filter!=='all'&&item.dataset.newsKind!==filter);
+}));
 </script>
 
 </body></html>
