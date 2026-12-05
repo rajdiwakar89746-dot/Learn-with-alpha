@@ -212,13 +212,34 @@ body,.wrap,main,.hero,.signal-strip,.showcase-section,.earth-section,.markets-se
 @media(max-width:900px){.hero-visual.bitcoin-visual{height:390px;flex-basis:40%;min-height:390px}}
 @media(max-width:680px){.hero-visual.bitcoin-visual{width:100%;flex-basis:auto;height:330px;min-height:330px}.bitcoin-coin{width:clamp(225px,66vw,290px)}.bitcoin-caption{bottom:7px}.hero-centered{overflow:hidden}}
 @media(prefers-reduced-motion:reduce){.bitcoin-orbit{display:none}}
-</style></head>
+</style>
+<style>
+/* Learn With Alpha: shared interactive 3D Bull & Bear scenes */
+.alpha-beasts-wrap{position:relative;flex:0 0 min(54%,620px);width:100%;height:600px;min-height:500px;display:grid;place-items:center;isolation:isolate;overflow:visible}
+.alpha-beast-scene{position:relative;width:100%;height:100%;min-height:340px;cursor:grab;touch-action:pan-y;z-index:2}
+.alpha-beast-scene:active{cursor:grabbing}
+.alpha-beast-scene canvas{display:block;width:100%;height:100%;outline:none}
+.alpha-beast-glow{position:absolute;width:90%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#b47b2638,#6688a522 42%,transparent 72%);filter:blur(24px);z-index:-2}
+.alpha-beast-ring{position:absolute;width:94%;height:36%;border:1px solid #d5b36b45;border-radius:50%;transform:rotate(-18deg);z-index:-1}
+.alpha-beast-ring.ring-b{width:105%;height:48%;transform:rotate(24deg);border-color:#9ebbd02e}
+.alpha-beast-caption{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#d9c28e;font-size:9px;letter-spacing:.18em}
+.alpha-beast-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#f0d28a;font-weight:700;letter-spacing:.14em}
+.alpha-beast-fallback span{padding:0 14px;color:#9eb7c9}
+.alpha-beast-inline{margin:28px 0 34px;padding:22px 18px 12px;border:1px solid #ffffff1b;border-radius:22px;background:radial-gradient(ellipse at 50% 40%,#172233,#080c12 72%);overflow:hidden}
+.alpha-beast-inline-head{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#9aabba;font-size:9px;letter-spacing:.14em}
+.alpha-beast-inline-head b{color:#e8d09c}
+.alpha-beast-inline .alpha-beast-scene{height:360px;min-height:300px}
+.alpha-beast-inline p{text-align:center;color:#8190a2;font-size:10px;margin:0 0 8px}
+@media(max-width:900px){.alpha-beasts-wrap{height:440px;min-height:400px;flex-basis:48%}}
+@media(max-width:680px){.alpha-beasts-wrap{width:100%;height:390px;min-height:360px;flex-basis:auto}.alpha-beast-caption{font-size:8px;bottom:5px}.alpha-beast-inline{padding:15px 10px 8px}.alpha-beast-inline .alpha-beast-scene{height:300px;min-height:270px}.alpha-beast-inline-head{font-size:8px}}
+</style>
+</head>
 <body>
 <header class="top"><a class="brand" href="/">LEARN WITH <em>ALPHA</em></a><nav class="alpha-nav"><a href="#overview">Overview</a><a href="#chart-room">Chart Room</a><a href="#earth-radar">Earth Radar</a><a href="#news-feed">News Feed</a><a href="#markets">Markets</a></nav><div class="top-actions"><a class="back" href="/charts.html">Chart Studio</a><a class="top-cta" href="/">Start Learning <span>↗</span></a></div></header>
 <main class="wrap">
-<section class="hero hero-centered" id="overview"><div class="hero-copy"><div class="eyebrow"><i></i> LEARN WITH ALPHA · STRATEGY INTELLIGENCE</div><h1>Trade on reasons.<br><span>Not rumours.</span></h1><p>One focused workspace for structure, liquidity, candle confirmation and disciplined chart study. Read the context first. Let the checklist keep you patient.</p><div class="hero-proof"><span><i></i> EDUCATION MODE</span><span>MONTHLY → WEEKLY → 4H</span><span>WAIT IS A VALID RESULT</span></div></div><div class="hero-visual bitcoin-visual"><div class="bitcoin-glow"></div><div class="bitcoin-orbit orbit-one"></div><div class="bitcoin-orbit orbit-two"></div><div class="bitcoin-scene" data-bitcoin role="img" aria-label="Interactive rotating 3D Bitcoin coin"><div class="bitcoin-coin"><div class="bitcoin-face"><span>₿</span><small>BITCOIN • DECENTRALIZED</small></div><div class="bitcoin-face back"><span>₿</span><small>DIGITAL CURRENCY</small></div></div></div><div class="bitcoin-caption"><i></i> BITCOIN · 360° INTERACTIVE</div><div class="float-chip chip-top"><b>01</b> DIGITAL ASSET</div><div class="float-chip chip-bottom"><b>02</b> ROTATE TO EXPLORE</div></div>
+<section class="hero hero-centered" id="overview"><div class="hero-copy"><div class="eyebrow"><i></i> LEARN WITH ALPHA · STRATEGY INTELLIGENCE</div><h1>Trade on reasons.<br><span>Not rumours.</span></h1><p>One focused workspace for structure, liquidity, candle confirmation and disciplined chart study. Read the context first. Let the checklist keep you patient.</p><div class="hero-proof"><span><i></i> EDUCATION MODE</span><span>MONTHLY → WEEKLY → 4H</span><span>WAIT IS A VALID RESULT</span></div></div><div class="hero-visual alpha-beasts-wrap"><div class="alpha-beast-glow"></div><div class="alpha-beast-ring ring-a"></div><div class="alpha-beast-ring ring-b"></div><div class="alpha-beast-scene" data-alpha-beasts aria-label="Interactive 3D golden bull and silver bear"><div class="alpha-beast-fallback">GOLD BULL <span>×</span> SILVER BEAR</div></div><div class="alpha-beast-caption">LEARN WITH ALPHA · 360° BULL &amp; BEAR</div><div class="float-chip chip-top"><b>01</b> MARKET STRUCTURE</div><div class="float-chip chip-bottom"><b>02</b> ROTATE TO EXPLORE</div></div>
 <section class="signal-strip"><div><small>WORKSPACE STATUS</small><b><i></i> EDUCATIONAL MODE</b></div><div><small>TIMEFRAME FLOW</small><b>1M <span>→</span> 1W <span>→</span> 4H</b></div><div><small>CORE PRINCIPLE</small><b>CONTEXT OVER PREDICTION</b></div></section>
-<section class="showcase-section" id="chart-room"><div class="section-heading"><div><div class="eyebrow">01 · THE CHART ROOM</div><h2>The chart, the levels<br>and the reasons. <span>One screen.</span></h2></div><p>A visual study area for mapping structure and reviewing price zones. This illustrative chart is not connected to live market data.</p></div><div class="chart-showcase"><div class="chart-topline"><div><b>ALPHA / MARKET STUDY</b><small>ILLUSTRATIVE PRICE ACTION · NOT LIVE</small></div><span class="chart-pill">● DEMO VIEW</span></div><svg class="study-chart" viewBox="0 0 1000 330" role="img" aria-label="Illustrative market chart"><g class="chart-gridlines"><path d="M0 50H1000M0 105H1000M0 160H1000M0 215H1000M0 270H1000M100 0V330M250 0V330M400 0V330M550 0V330M700 0V330M850 0V330"/></g><path class="zone-line" d="M0 90H1000"/><path class="zone-line zone-lower" d="M0 230H1000"/><path class="trend-path" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260"/><path class="chart-area" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260 L980 330 L20 330Z"/><g class="candles"><path d="M80 62V118M70 78H90V104H70Z M145 70V135M135 88H155V119H135Z M210 90V148M200 104H220V132H200Z M275 95V166M265 116H285V148H265Z M340 122V184M330 139H350V170H330Z M405 128V202M395 151H415V184H395Z M470 145V218M460 168H480V199H460Z M535 164V235M525 180H545V218H525Z M600 175V248M590 193H610V229H590Z M665 195V266M655 213H675V248H655Z M730 205V280M720 222H740V259H720Z M795 220V294M785 238H805V274H785Z M860 230V305M850 247H870V284H850Z"/></g><text x="16" y="78">WATCH ZONE</text><text x="16" y="218">STRUCTURE LEVEL</text><text x="820" y="25">PRICE ACTION STUDY</text></svg><div class="chart-legend"><span><i class="legend-trend"></i> Trend structure</span><span><i class="legend-zone"></i> Review zone</span><span><i class="legend-candle"></i> Illustrative candles</span></div></div></section>
+<section class="showcase-section" id="chart-room"><div class="section-heading"><div><div class="eyebrow">01 · THE CHART ROOM</div><h2>The chart, the levels<br>and the reasons. <span>One screen.</span></h2></div><p>A visual study area for mapping structure and reviewing price zones. This illustrative chart is not connected to live market data.</p></div><div class="alpha-beast-inline"><div class="alpha-beast-inline-head"><span>ALPHA MARKET SYMBOLS</span><b>THE BULL · THE BEAR</b></div><div class="alpha-beast-scene" data-alpha-beasts aria-label="Interactive 3D golden bull and silver bear"></div><p>Drag to rotate the 3D scene · The animation is illustrative, not a market signal.</p></div><div class="chart-showcase"><div class="chart-topline"><div><b>ALPHA / MARKET STUDY</b><small>ILLUSTRATIVE PRICE ACTION · NOT LIVE</small></div><span class="chart-pill">● DEMO VIEW</span></div><svg class="study-chart" viewBox="0 0 1000 330" role="img" aria-label="Illustrative market chart"><g class="chart-gridlines"><path d="M0 50H1000M0 105H1000M0 160H1000M0 215H1000M0 270H1000M100 0V330M250 0V330M400 0V330M550 0V330M700 0V330M850 0V330"/></g><path class="zone-line" d="M0 90H1000"/><path class="zone-line zone-lower" d="M0 230H1000"/><path class="trend-path" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260"/><path class="chart-area" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260 L980 330 L20 330Z"/><g class="candles"><path d="M80 62V118M70 78H90V104H70Z M145 70V135M135 88H155V119H135Z M210 90V148M200 104H220V132H200Z M275 95V166M265 116H285V148H265Z M340 122V184M330 139H350V170H330Z M405 128V202M395 151H415V184H395Z M470 145V218M460 168H480V199H460Z M535 164V235M525 180H545V218H525Z M600 175V248M590 193H610V229H590Z M665 195V266M655 213H675V248H655Z M730 205V280M720 222H740V259H720Z M795 220V294M785 238H805V274H785Z M860 230V305M850 247H870V284H850Z"/></g><text x="16" y="78">WATCH ZONE</text><text x="16" y="218">STRUCTURE LEVEL</text><text x="820" y="25">PRICE ACTION STUDY</text></svg><div class="chart-legend"><span><i class="legend-trend"></i> Trend structure</span><span><i class="legend-zone"></i> Review zone</span><span><i class="legend-candle"></i> Illustrative candles</span></div></div></section>
 
 
 
@@ -252,55 +273,58 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-document.querySelectorAll('[data-bitcoin]').forEach((host)=>{
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.22;
-  host.appendChild(renderer.domElement);
-  const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(34,1,.1,100);
-  camera.position.set(0,0,4.15);
-  scene.add(new THREE.AmbientLight(0xffdf9b,.8));
-  const key=new THREE.DirectionalLight(0xfff0c8,3.4);key.position.set(-3,4,5);scene.add(key);
-  const rimLight=new THREE.PointLight(0xff9d28,35,9);rimLight.position.set(3,-1,2);scene.add(rimLight);
-  const coin=new THREE.Group();scene.add(coin);
-  const gold=new THREE.MeshStandardMaterial({color:0xe5a928,metalness:.92,roughness:.23});
-  const darkGold=new THREE.MeshStandardMaterial({color:0x6c3908,metalness:.85,roughness:.3});
-  const faceCanvas=document.createElement('canvas');faceCanvas.width=1024;faceCanvas.height=1024;
-  const ctx=faceCanvas.getContext('2d');
-  const grad=ctx.createRadialGradient(390,300,70,512,512,650);
-  grad.addColorStop(0,'#fff0a0');grad.addColorStop(.28,'#e9b83d');grad.addColorStop(.72,'#a9680c');grad.addColorStop(1,'#f7cf65');
-  ctx.fillStyle=grad;ctx.fillRect(0,0,1024,1024);
-  for(let i=0;i<13;i++){ctx.beginPath();ctx.arc(512,512,180+i*24,0,Math.PI*2);ctx.strokeStyle='rgba(255,239,165,'+(0.15+i*.012)+')';ctx.lineWidth=5;ctx.stroke();}
-  ctx.strokeStyle='#704008';ctx.lineWidth=22;ctx.beginPath();ctx.arc(512,512,475,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle='#ffe18a';ctx.lineWidth=8;ctx.beginPath();ctx.arc(512,512,440,0,Math.PI*2);ctx.stroke();
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#6e3a00';ctx.shadowBlur=18;
-  ctx.font='bold 410px Arial';ctx.fillStyle='#fff0a2';ctx.fillText('₿',512,500);
-  ctx.shadowBlur=0;ctx.font='bold 38px Arial';ctx.fillStyle='#5d3508';ctx.fillText('BITCOIN  •  DECENTRALIZED  •  PEER TO PEER',512,105);
-  ctx.font='bold 34px Arial';ctx.fillText('DIGITAL CURRENCY',512,920);
-  const faceTexture=new THREE.CanvasTexture(faceCanvas);faceTexture.colorSpace=THREE.SRGBColorSpace;
-  const side=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.18,.19,128,1,false),[gold,darkGold,gold]);
-  side.rotation.x=Math.PI/2;coin.add(side);
-  const front=new THREE.Mesh(new THREE.CircleGeometry(1.17,128),new THREE.MeshStandardMaterial({map:faceTexture,metalness:.72,roughness:.28}));
-  front.position.z=.101;coin.add(front);
-  const back=new THREE.Mesh(new THREE.CircleGeometry(1.17,128),gold);back.position.z=-.101;back.rotation.y=Math.PI;coin.add(back);
-  const edge=new THREE.Mesh(new THREE.TorusGeometry(1.17,.045,12,128),gold);edge.position.z=.012;coin.add(edge);
-  for(let i=0;i<72;i++){const a=i*Math.PI*2/72;const notch=new THREE.Mesh(new THREE.BoxGeometry(.025,.12,.2),darkGold);notch.position.set(Math.cos(a)*1.18,Math.sin(a)*1.18,0);notch.rotation.z=a;coin.add(notch);}
-  const orbitMat=new THREE.MeshBasicMaterial({color:0xffc85b,transparent:true,opacity:.65});
-  const orbit1=new THREE.Mesh(new THREE.TorusGeometry(1.65,.006,8,160),orbitMat);orbit1.rotation.set(.9,.2,.35);scene.add(orbit1);
-  const orbit2=new THREE.Mesh(new THREE.TorusGeometry(1.78,.004,8,160),new THREE.MeshBasicMaterial({color:0xff9f2d,transparent:true,opacity:.42}));orbit2.rotation.set(1.25,.7,-.3);scene.add(orbit2);
-  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
-  new ResizeObserver(resize).observe(host);resize();
-  let drag=null,rotY=0,rotX=-.12,auto=true;
-  host.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ry:rotY,rx:rotX};host.setPointerCapture(e.pointerId);auto=false;});
-  host.addEventListener('pointermove',e=>{if(!drag)return;rotY=drag.ry+(e.clientX-drag.x)*.009;rotX=Math.max(-1.1,Math.min(1.1,drag.rx+(e.clientY-drag.y)*.007));});
-  const stop=()=>{drag=null;window.setTimeout(()=>auto=true,1200);};
-  host.addEventListener('pointerup',stop);host.addEventListener('pointercancel',stop);
-  const clock=new THREE.Clock();
-  function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(auto)rotY+=dt*.48;coin.rotation.y+=(rotY-coin.rotation.y)*.12;coin.rotation.x+=(rotX-coin.rotation.x)*.12;orbit1.rotation.z+=dt*.12;orbit2.rotation.y-=dt*.08;renderer.render(scene,camera);}
-  animate();
+function makeMaterial(color,metalness=.8,roughness=.28){return new THREE.MeshStandardMaterial({color,metalness,roughness});}
+function addAnimal(parent,type,material,x){
+ const g=new THREE.Group();g.position.x=x;parent.add(g);
+ const sphere=(p,sc,pos,mat=material)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);m.scale.set(...sc);m.position.set(...pos);m.castShadow=true;g.add(m);return m;};
+ const cyl=(a,b,r1,r2,mat=material)=>{const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),20),mat);m.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());g.add(m);return m;};
+ sphere(g,[.63,.43,.36],[0,0,0]);
+ sphere(g,[.27,.48,.3],[-.38,.28,0]);
+ sphere(g,[.31,.31,.29],[.48,.27,0]);
+ sphere(g,[.23,.2,.25],[.68,.16,.02]);
+ for(const lx of [-.38,-.08,.3,.48]){cyl([lx,-.22,0],[lx,-.67,0],.095,.075);sphere(g,[.12,.07,.14],[lx,-.68,.02]);}
+ const dark=makeMaterial(type==='bull'?0x7d480d:0x263544,.7,.35);
+ if(type==='bull'){
+  // broad muzzle, ears and upward-curving horns
+  sphere(g,[.16,.13,.2],[.82,.34,0],dark);
+  sphere(g,[.16,.09,.1],[.45,.55,.22],dark);sphere(g,[.16,.09,.1],[.45,.55,-.22],dark);
+  for(const side of [-1,1]){
+   const pts=[new THREE.Vector3(.38,.48,side*.18),new THREE.Vector3(.27,.76,side*.27),new THREE.Vector3(.1,.82,side*.32)];
+   const curve=new THREE.CatmullRomCurve3(pts);
+   g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.055,10,false),makeMaterial(0xf6d98e,.72,.22)));
+  }
+ }else{
+  // round bear ears and darker nose
+  sphere(g,[.12,.12,.12],[.36,.55,.22],dark);sphere(g,[.12,.12,.12],[.36,.55,-.22],dark);
+  sphere(g,[.12,.09,.13],[.88,.29,0],dark);
+  sphere(g,[.18,.15,.18],[.68,.12,0],makeMaterial(0x9ba8b4,.65,.38));
+ }
+ return g;
+}
+document.querySelectorAll('[data-alpha-beasts]').forEach(host=>{
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+ const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,.12,6.2);
+ scene.add(new THREE.AmbientLight(0xffffff,1.15));
+ const key=new THREE.DirectionalLight(0xffe2a5,3.2);key.position.set(-3,5,5);scene.add(key);
+ const cool=new THREE.DirectionalLight(0x9bc8ef,2.4);cool.position.set(4,2,-3);scene.add(cool);
+ const gold=makeMaterial(0xdca638,.91,.22),silver=makeMaterial(0xb9c7d3,.88,.24);
+ const pair=new THREE.Group();scene.add(pair);
+ const bull=addAnimal(pair,'bull',gold,-1.05);const bear=addAnimal(pair,'bear',silver,1.05);
+ bull.rotation.y=-.12;bear.rotation.y=Math.PI+.12;
+ // 3D candlesticks behind the animal sculptures
+ const candles=new THREE.Group();scene.add(candles);
+ for(let i=0;i<11;i++){const x=(i-5)*.34;const h=.42+(i%4)*.16;const up=i%2===0;const mat=makeMaterial(up?0x42bd91:0xd66e73,.48,.34);
+  const wick=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,h+.22,8),mat);wick.position.set(x,-.78, -1.05);candles.add(wick);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.105,h*.58,.07),mat);body.position.set(x,-.78+(up?.04:-.04),-.98);candles.add(body);
+ }
+ const floorRing=new THREE.Mesh(new THREE.TorusGeometry(2.18,.012,8,160),new THREE.MeshBasicMaterial({color:0xd8b36b,transparent:true,opacity:.5}));floorRing.rotation.x=Math.PI/2.15;floorRing.position.y=-.93;scene.add(floorRing);
+ const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};new ResizeObserver(resize).observe(host);resize();
+ let drag=null,ry=0,rx=-.04,auto=true;
+ host.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ry,rx};host.setPointerCapture(e.pointerId);auto=false;});
+ host.addEventListener('pointermove',e=>{if(!drag)return;ry=drag.ry+(e.clientX-drag.x)*.008;rx=Math.max(-.45,Math.min(.45,drag.rx+(e.clientY-drag.y)*.004));});
+ const stop=()=>{drag=null;setTimeout(()=>auto=true,1000);};host.addEventListener('pointerup',stop);host.addEventListener('pointercancel',stop);
+ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(auto)ry+=dt*.22;pair.rotation.y+=(ry-pair.rotation.y)*.1;pair.rotation.x+=(rx-pair.rotation.x)*.1;pair.position.y=Math.sin(clock.elapsedTime*.7)*.035;floorRing.rotation.z+=dt*.04;renderer.render(scene,camera);}animate();
 });
 document.querySelectorAll('[data-news-filter]').forEach(button=>button.addEventListener('click',()=>{const filter=button.dataset.newsFilter;document.querySelectorAll('[data-news-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));document.querySelectorAll('[data-news-kind]').forEach(item=>item.hidden=filter!=='all'&&item.dataset.newsKind!==filter);}));
 </script>
