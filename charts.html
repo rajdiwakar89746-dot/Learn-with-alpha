@@ -496,6 +496,25 @@ css.textContent+=`
 #aivoicepanel select{display:block;width:100%;margin-top:4px;padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:#101a32;color:#fff;font-size:11px}
 #aivoicepanel input{width:100%;display:block;margin:5px 0 0;accent-color:#65dfff}
 #aivoicepanel span{float:right;color:#73dcff}
+
+/* Alpha AI topic hub and chat tools */
+#aip .ai-welcome-top{display:flex;align-items:center;gap:7px;color:#8fdcff;font-size:8px;letter-spacing:1.5px;font-weight:800;margin-bottom:7px}
+#aip .ai-live-dot{width:6px;height:6px;border-radius:50%;background:#57e6ad;box-shadow:0 0 10px #57e6ad}
+#aip .ai-context-pill{display:inline-flex;gap:4px;align-items:center;margin-top:8px;padding:5px 8px;border-radius:999px;background:rgba(110,170,255,.12);border:1px solid rgba(150,190,255,.18);font-size:9px;color:#a9caff}
+#aip .ai-context-pill b{color:#e7f1ff;font-weight:700}
+#aip .ai-section-label{font-size:8px;font-weight:800;letter-spacing:1.4px;color:#8d9ab8;margin:12px 0 7px}
+#aip .ai-topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#aip .ai-topic{height:auto;min-height:40px;width:100%;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;text-align:left;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10);color:inherit;transition:background .18s,border-color .18s,transform .18s}
+#aip .ai-topic:hover{background:rgba(118,143,255,.16);border-color:rgba(145,170,255,.35);transform:translateY(-1px)}
+#aip .ai-topic span{font-size:14px}#aip .ai-topic b{font-size:9px;font-weight:650;flex:1}#aip .ai-topic i{font-style:normal;color:#9caed2;font-size:16px}
+#aip .ai-chat-tools{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px;color:#8d9ab8;font-size:8px;font-weight:800;letter-spacing:1.3px}
+#aip #ainewchat{width:auto;height:25px;padding:0 9px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.07);font-size:9px;color:#dce7ff;letter-spacing:0}
+#aip .ai-history{margin:8px 0;padding:7px 9px;border:1px solid rgba(255,255,255,.10);border-radius:10px;background:rgba(255,255,255,.035);font-size:9px;color:#aebbd5}
+#aip .ai-history summary{cursor:pointer;color:#d9e4fa;font-weight:650}
+#aip .ai-history summary span{float:right;color:#8b9ab8;font-weight:400}
+#aip .ai-history p{margin:7px 0 2px;line-height:1.45}
+#aip .ai-topic-hub{margin-top:2px}
+@media(max-width:420px){#aip .ai-topic-grid{gap:5px}#aip .ai-topic{padding:6px;min-height:38px}#aip .ai-topic b{font-size:8.5px}}
 /* Compact draggable Alpha AI window — glass UI */
 #aip{position:fixed!important;inset:auto!important;left:auto!important;right:18px!important;top:auto!important;bottom:84px!important;width:min(360px,calc(100vw - 24px))!important;height:min(520px,calc(100dvh - 112px))!important;max-height:calc(100dvh - 112px)!important;min-height:300px!important;z-index:999990!important;border-radius:20px!important;display:none;flex-direction:column;background:linear-gradient(145deg,rgba(20,29,52,.78),rgba(9,14,29,.78) 58%,rgba(42,28,64,.70))!important;border:1px solid rgba(255,255,255,.24)!important;backdrop-filter:blur(28px) saturate(1.7)!important;-webkit-backdrop-filter:blur(28px) saturate(1.7)!important;box-shadow:0 24px 70px rgba(0,0,0,.48),0 0 32px rgba(105,120,255,.15),inset 0 1px 0 rgba(255,255,255,.28)!important;overflow:hidden!important;transform-origin:bottom right}
 #aip .aih{flex:0 0 auto;min-height:54px;padding:9px 12px;cursor:grab;touch-action:none;user-select:none;background:linear-gradient(100deg,rgba(112,103,255,.25),rgba(255,255,255,.06),rgba(255,74,145,.12));border-bottom:1px solid rgba(255,255,255,.14)}
@@ -544,6 +563,48 @@ const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.titl
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
 const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><div style="flex:1;min-width:0"><b>Alpha AI</b><div class="ai-status">Chart companion · Ready to explain</div></div><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="ai-scroll" id="aiscroll"><div class="ai-welcome"><strong>नमस्ते! मैं Alpha हूँ 👋</strong><p>चार्ट, कैंडल, ट्रेंड, BOS/CHoCH, सपोर्ट-रेज़िस्टेंस या किसी इंडिकेटर के बारे में पूछिए। मैं आसान भाषा में समझाऊँगा।</p></div><div class="ai-chat" id="aichat"><div class="ai-msg bot">आपके चार्ट का डेटा देखकर समझाने के लिए तैयार हूँ। मैं buy/sell signal या ट्रेड लेने की सलाह नहीं देता।</div></div><div class="ai-suggestions"><button type="button">अभी मार्केट में क्या चल रहा है?</button><button type="button">BOS और CHoCH समझाओ</button><button type="button">आखिरी candle बताओ</button></div><details class="ai-analysis"><summary>चार्ट का technical snapshot</summary><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div></details></div><div class="ai-compose"><textarea id="aiq" rows="1" placeholder="Alpha से कुछ भी पूछें..."></textarea><button class="ai-micro" id="aiqm" title="Voice input">🎙</button><button class="ai-send" id="aiqs" title="Send">➤</button></div><div class="ai-foot">Alpha AI जानकारी देता है, trading recommendation नहीं।</div>';$('#cv').appendChild(p);
+
+/* Alpha AI welcome hub, topic shortcuts and saved chat */
+(()=>{
+ const welcome=p.querySelector('.ai-welcome'),chat=$('#aichat');
+ if(!welcome||!chat)return;
+ welcome.innerHTML='<div class="ai-welcome-top"><span class="ai-live-dot"></span><span>YOUR MARKET LEARNING ASSISTANT</span></div><strong>नमस्ते! मैं Alpha हूँ 👋</strong><p>मैं आपके चार्ट को समझने, trading concepts सीखने और indicators का मतलब बताने में मदद करूँगा। कोई भी topic चुनें या अपना सवाल लिखें।</p><div class="ai-context-pill">◉ Current chart: <b id="aichartctx">Loading chart…</b></div>';
+ const categories=[
+  ['📊','Chart Analysis','अभी मेरे चार्ट का पूरा analysis आसान भाषा में समझाओ।'],
+  ['🕯️','Candlesticks','Candlestick क्या होती है? सभी मुख्य candle patterns आसान भाषा में समझाओ।'],
+  ['🧭','Market Structure','BOS और CHoCH में क्या अंतर है? मेरे चार्ट के context से समझाओ।'],
+  ['💧','Liquidity & FVG','Liquidity और Fair Value Gap (FVG) क्या होते हैं? उदाहरण के साथ समझाओ।'],
+  ['📈','Indicators','RSI, MACD, VWAP और Bollinger Bands को आसान भाषा में समझाओ।'],
+  ['🪙','Crypto & Gold','Crypto और Gold market कैसे काम करते हैं? मुख्य बातें समझाओ।'],
+  ['📚','Trading Basics','Support, Resistance, Trendline और Risk Management समझाओ।'],
+  ['❓','Ask Anything','मुझे trading से जुड़ा कोई भी concept आसान भाषा में समझाओ।']
+ ];
+ const hub=document.createElement('div');hub.className='ai-topic-hub';
+ hub.innerHTML='<div class="ai-section-label">EXPLORE TOPICS</div><div class="ai-topic-grid"></div>';
+ const grid=hub.querySelector('.ai-topic-grid');
+ categories.forEach(([ico,label,prompt])=>{const b=document.createElement('button');b.type='button';b.className='ai-topic';b.innerHTML='<span>'+ico+'</span><b>'+label+'</b><i>›</i>';b.addEventListener('click',()=>{const input=$('#aiq');input.value=prompt;aiSend()});grid.appendChild(b)});
+ welcome.appendChild(hub);
+ const tools=document.createElement('div');tools.className='ai-chat-tools';
+ tools.innerHTML='<span>CONVERSATION</span><button type="button" id="ainewchat" title="Start a new chat">＋ New chat</button>';
+ chat.parentNode.insertBefore(tools,chat);
+ const hist=document.createElement('details');hist.className='ai-history';
+ hist.innerHTML='<summary>🕘 Recent conversation <span id="aihistorycount">0 messages saved on this device</span></summary><p>Your latest conversation is saved only in this browser on this device.</p>';
+ chat.parentNode.insertBefore(hist,tools);
+ const updateCtx=()=>{const el=$('#aichartctx');if(el)el.textContent=(sy||'Chart')+' · '+(tf||'')+' · '+(live?'Live data':'Chart data')};
+ updateCtx();
+ window.addEventListener('storage',e=>{if(e.key==='alpha_ai_history')aiLoadHistory()});
+ function read(){try{const a=JSON.parse(localStorage.getItem('alpha_ai_history')||'[]');return Array.isArray(a)?a.slice(-40):[]}catch(_){return[]}}
+ function save(){try{const a=[...chat.querySelectorAll('.ai-msg')].map(m=>({who:m.classList.contains('user')?'user':'bot',text:m.textContent})).slice(-40);localStorage.setItem('alpha_ai_history',JSON.stringify(a));const c=$('#aihistorycount');if(c)c.textContent=a.length+' messages saved on this device'}catch(_){}}
+ function load(){const a=read();if(!a.length)return;chat.innerHTML='';a.forEach(m=>addBubble(m.text,m.who));const c=$('#aihistorycount');if(c)c.textContent=a.length+' messages saved on this device'}
+ function addBubble(t,who){const m=document.createElement('div');m.className='ai-msg '+(who==='user'?'user':'bot');m.textContent=t;chat.appendChild(m)}
+ window.aiSaveHistory=save;window.aiLoadHistory=load;
+ const oldAdd=window.aiAddMessage;
+ // Keep message rendering and persistence in one place.
+ window.aiAddMessage=(t,w)=>{oldAdd(t,w);save()};
+ const newBtn=$('#ainewchat');newBtn.addEventListener('click',()=>{chat.innerHTML='';localStorage.removeItem('alpha_ai_history');addBubble('नमस्ते! मैं Alpha हूँ। आज आप क्या सीखना या समझना चाहते हैं?','bot');const c=$('#aihistorycount');if(c)c.textContent='0 messages saved on this device';$('#aiq').focus()});
+ const c=$('#aihistorycount');if(c)c.textContent=read().length+' messages saved on this device';
+})();
+
 // Voice settings are local to Alpha AI; voices come from the user's browser/device.
 const voiceSettings=document.createElement('div');voiceSettings.id='aivoicepanel';voiceSettings.innerHTML=
  '<label>Language <select id="aivlang"><option value="auto">Auto detect</option><option value="hi-IN">Hindi</option><option value="en-IN">English (India)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option></select></label>'+
@@ -581,7 +642,7 @@ const launch=document.createElement('div');launch.id='alphalaunch';launch.innerH
 document.body.appendChild(launch);
 aiOff=()=>{AI.on=0;AI.busy=0;launch.classList.remove('show');p.style.display='none';voiceSettings.classList.remove('show');p.classList.remove('sp');bt.classList.remove('on');if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;req()};
 aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
-AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');
+AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');try{if(window.aiLoadHistory)window.aiLoadHistory()}catch(_){}
 launch.classList.remove('show');void launch.offsetWidth;launch.classList.add('show');
 $('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
 aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
