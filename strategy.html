@@ -180,6 +180,18 @@ body,.wrap,main,.hero,.signal-strip,.showcase-section,.earth-section,.markets-se
 .hero-visual .alpha-globe,.earth-stage .earth-large{cursor:grab;touch-action:pan-y}
 .alpha-globe.is-dragging{cursor:grabbing}
 
+
+.confirmation-section{padding:72px 0;background:#000}
+.confirm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}
+.confirm-card{padding:22px;border:1px solid #292929;border-radius:18px;background:linear-gradient(145deg,#0c0c0c,#050505)}
+.confirm-kicker{font-size:10px;letter-spacing:.16em;color:#78aaff}
+.confirm-card h3{font-size:20px;margin:12px 0 18px}
+.confirm-card label{display:flex;align-items:flex-start;gap:10px;color:#c7c7c7;font-size:13px;line-height:1.5;margin:12px 0;cursor:pointer}
+.confirm-card input{accent-color:#4d8fff;margin-top:3px;flex:0 0 auto}
+.exit-note{display:grid;grid-template-columns:190px 1fr;gap:16px;padding:18px 20px;margin-top:16px;border:1px solid #303030;border-radius:14px;background:#090909;color:#bdbdbd;font-size:13px;line-height:1.65}
+.exit-note b{color:#fff}
+@media(max-width:760px){.confirm-grid{grid-template-columns:1fr}.exit-note{grid-template-columns:1fr;gap:6px}}
+
 </style>
 </head>
 <body>
@@ -189,6 +201,33 @@ body,.wrap,main,.hero,.signal-strip,.showcase-section,.earth-section,.markets-se
 <section class="signal-strip"><div><small>WORKSPACE STATUS</small><b><i></i> EDUCATIONAL MODE</b></div><div><small>TIMEFRAME FLOW</small><b>1M <span>→</span> 1W <span>→</span> 4H</b></div><div><small>CORE PRINCIPLE</small><b>CONTEXT OVER PREDICTION</b></div></section>
 <section class="showcase-section" id="chart-room"><div class="section-heading"><div><div class="eyebrow">01 · THE CHART ROOM</div><h2>The chart, the levels<br>and the reasons. <span>One screen.</span></h2></div><p>A visual study area for mapping structure and reviewing price zones. This illustrative chart is not connected to live market data.</p></div><div class="chart-showcase"><div class="chart-topline"><div><b>ALPHA / MARKET STUDY</b><small>ILLUSTRATIVE PRICE ACTION · NOT LIVE</small></div><span class="chart-pill">● DEMO VIEW</span></div><svg class="study-chart" viewBox="0 0 1000 330" role="img" aria-label="Illustrative market chart"><g class="chart-gridlines"><path d="M0 50H1000M0 105H1000M0 160H1000M0 215H1000M0 270H1000M100 0V330M250 0V330M400 0V330M550 0V330M700 0V330M850 0V330"/></g><path class="zone-line" d="M0 90H1000"/><path class="zone-line zone-lower" d="M0 230H1000"/><path class="trend-path" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260"/><path class="chart-area" d="M20 42 C130 55 160 78 250 100 S390 125 470 150 S600 178 690 203 S850 228 980 260 L980 330 L20 330Z"/><g class="candles"><path d="M80 62V118M70 78H90V104H70Z M145 70V135M135 88H155V119H135Z M210 90V148M200 104H220V132H200Z M275 95V166M265 116H285V148H265Z M340 122V184M330 139H350V170H330Z M405 128V202M395 151H415V184H395Z M470 145V218M460 168H480V199H460Z M535 164V235M525 180H545V218H525Z M600 175V248M590 193H610V229H590Z M665 195V266M655 213H675V248H655Z M730 205V280M720 222H740V259H720Z M795 220V294M785 238H805V274H785Z M860 230V305M850 247H870V284H850Z"/></g><text x="16" y="78">WATCH ZONE</text><text x="16" y="218">STRUCTURE LEVEL</text><text x="820" y="25">PRICE ACTION STUDY</text></svg><div class="chart-legend"><span><i class="legend-trend"></i> Trend structure</span><span><i class="legend-zone"></i> Review zone</span><span><i class="legend-candle"></i> Illustrative candles</span></div></div></section>
 <section class="feature-band" id="workflow"><div class="feature-copy"><div class="eyebrow">02 · THE REVIEW PROCESS</div><h2>Ask it. Review it.<br><span>Know when to wait.</span></h2><p>Use the structured checklist below to record what you have actually reviewed. No automatic BUY or SELL calls—only a clearer process.</p></div><div class="feature-cards"><article><b>01</b><h3>Structure</h3><p>Start with the bigger timeframe. Mark the levels that matter.</p></article><article><b>02</b><h3>Interaction</h3><p>Classify the approach, touch, rejection or breakout.</p></article><article><b>03</b><h3>Confirmation</h3><p>Wait for the candle close and review the surrounding context.</p></article></div></section>
+
+<section class="confirmation-section" id="confirmation-exit">
+  <div class="section-heading"><div><div class="eyebrow">03 · CONFIRMATION & EXIT PLAN</div><h2>Before entry.<br><span>Before closing.</span></h2></div><p>A learning-mode checklist to practise confirming a setup and planning how a simulated position would be closed. It does not generate trade calls.</p></div>
+  <div class="confirm-grid">
+    <article class="confirm-card">
+      <div class="confirm-kicker">STEP 01 · SETUP</div><h3>Is the idea clear?</h3>
+      <label><input type="checkbox"> Higher-timeframe context reviewed</label>
+      <label><input type="checkbox"> Important level / zone marked</label>
+      <label><input type="checkbox"> Setup condition written in advance</label>
+    </article>
+    <article class="confirm-card">
+      <div class="confirm-kicker">STEP 02 · CONFIRMATION</div><h3>Wait for evidence</h3>
+      <label><input type="checkbox"> Price interacted with the planned zone</label>
+      <label><input type="checkbox"> Candle closed; no early assumption</label>
+      <label><input type="checkbox"> Structure and volume/context reviewed</label>
+      <label><input type="checkbox"> If evidence is unclear, wait / no trade</label>
+    </article>
+    <article class="confirm-card">
+      <div class="confirm-kicker">STEP 03 · EXIT / CLOSE PLAN</div><h3>Know the exit first</h3>
+      <label><input type="checkbox"> Invalidation condition defined before entry</label>
+      <label><input type="checkbox"> Planned stop / risk boundary recorded</label>
+      <label><input type="checkbox"> Target or review condition written down</label>
+      <label><input type="checkbox"> Simulated position closes if plan is invalidated</label>
+    </article>
+  </div>
+  <div class="exit-note"><b>How does “close” work?</b><span>In a paper-trading exercise, a position is marked closed when its pre-written exit condition is reached—for example, the idea is invalidated, the planned objective is reached, or the learner's review rule says to exit. Record the reason; do not move the rules after the result is known.</span></div>
+</section>
 <section class="earth-section" id="earth-radar"><div class="earth-copy"><div class="eyebrow">03 · EARTH RADAR</div><h2>See where the<br><span>context lands.</span></h2><p>Explore a detailed 3D Earth. Drag to rotate it freely, use the controls to zoom, and inspect highlighted global regions. The markers are illustrative, not live event locations.</p><div class="earth-tags"><span>GLOBAL PERSPECTIVE</span><span>VISUAL CONTEXT</span><span>EDUCATIONAL</span></div></div><div class="earth-stage"><div class="earth-halo"></div><div class="globe-orbit orbit-one"></div><div class="globe-orbit orbit-two"></div><div class="alpha-globe earth-large" data-earth><div class="globe-map"></div><div class="globe-shine"></div></div><div class="earth-pin pin-a"></div><div class="earth-pin pin-b"></div><div class="earth-pin pin-c"></div></div></section>
 <section class="news-section" id="news-feed">
   <div class="section-heading"><div><div class="eyebrow">04 · GLOBAL NEWS FEED</div><h2>Signals from<br><span>around the world.</span></h2></div><p>Sample headlines for interface preview only. This feed is not connected to live news.</p></div>
