@@ -386,7 +386,7 @@ function aiSend(){
 const input=$('#aiq'),q=input&&input.value.trim();if(!q)return;
 p.classList.add('alpha-thinking');
 aiAddMessage(q,'user');input.value='';input.style.height='38px';
-const reply=aiAnswer(q);setTimeout(()=>{if(!AI.on){p.classList.remove('alpha-thinking');return}aiAddMessage(reply,'bot');aiSay(reply,1);p.classList.remove('alpha-thinking')},180);
+const reply=aiAnswer(q);window.alphaLastReply=reply;setTimeout(()=>{if(!AI.on){p.classList.remove('alpha-thinking');return}aiAddMessage(reply,'bot');aiSay(reply,1);p.classList.remove('alpha-thinking')},180);
 }
 function aiAskVoice(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -677,6 +677,7 @@ const voiceSettings=document.createElement('div');voiceSettings.id='aivoicepanel
  '<label>Voice <select id="aivvoice"><option value="auto">Auto · Best voice</option></select></label>'+
  '<label>Speed <span id="aivrval">0.95</span><input id="aivrate" type="range" min="0.6" max="1.4" step="0.05" value="0.95"></label>'+
  '<label>Pitch <span id="aipvval">1.00</span><input id="aivpitch" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>';
+voiceSettings.insertAdjacentHTML('beforeend','<div style="border-top:1px solid rgba(255,255,255,.14);margin-top:10px;padding-top:10px"><div style="font-size:11px;margin-bottom:7px;color:#b9c7e6">Natural Hinglish AI voice · Free</div><button id="ainaturalvoice" type="button" style="width:100%;padding:9px;border:1px solid rgba(120,170,255,.4);border-radius:9px;background:linear-gradient(100deg,#253b78,#432c68);color:#fff;font-size:11px">Copy Alpha reply & open natural voice</button><div style="font-size:9px;line-height:1.5;color:#9aaaca;margin-top:6px">Opens the free on-device voice demo. Paste the copied reply there and tap Generate. First load is about 396 MB.</div></div>');
 p.querySelector('.aih').appendChild(voiceSettings);
 /* Drag Alpha AI by its header; keep it inside the visible screen */
 (()=>{
@@ -699,6 +700,7 @@ p.querySelector('.aih').appendChild(voiceSettings);
 const voiceToggle=document.createElement('button');voiceToggle.id='aivoicesettings';voiceToggle.type='button';voiceToggle.title='Voice settings';voiceToggle.textContent='⚙';
 p.querySelector('.aih').insertBefore(voiceToggle,$('#aivo'));
 voiceToggle.onclick=()=>voiceSettings.classList.toggle('show');
+$('#ainaturalvoice').onclick=async()=>{const t=window.alphaLastReply||'';if(!t){toast('पहले Alpha AI से कोई सवाल पूछें।');return}try{await navigator.clipboard.writeText(t)}catch(_){window.prompt('इस जवाब को कॉपी करें:',t)}window.open('https://harrrshall.github.io/syntts/','_blank','noopener');toast('Alpha का जवाब कॉपी हो गया। Natural voice पेज पर Paste करके Generate दबाएँ।')};
 $('#aivrate').oninput=e=>$('#aivrval').textContent=Number(e.target.value).toFixed(2);
 $('#aivpitch').oninput=e=>$('#aipvval').textContent=Number(e.target.value).toFixed(2);
 if(window.speechSynthesis){aiLoadVoices();speechSynthesis.onvoiceschanged=aiLoadVoices}
