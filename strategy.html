@@ -20,17 +20,44 @@
 .strategy-level{border:1px solid var(--line);border-radius:9px;padding:10px;background:#080b09}
 .strategy-level span{display:block;color:var(--muted);font-size:10px}.strategy-level b{display:block;margin-top:5px;font-size:13px}
 @media(max-width:600px){#alphaStrategyLiveChart{height:340px}.strategy-levels{grid-template-columns:repeat(3,minmax(0,1fr))}.strategy-level b{font-size:12px}}
+
+/* Premium 3D trading terminal skin */
+:root{--bg:#030504;--panel:#090f0b;--line:#243229;--green:#b8ff45;--muted:#9ba99f;--text:#f5f8f5;--red:#ff727c;--amber:#ffd27a}
+body{background:radial-gradient(ellipse at 50% -18%,#18351e 0%,#07100a 34%,#020302 72%);background-attachment:fixed}
+.top{background:rgba(3,7,4,.82);border-bottom-color:#26392b;box-shadow:0 8px 30px #0008}
+.brand{letter-spacing:.12em}.hero{padding:48px 0 28px}.hero h1{font-size:clamp(38px,6vw,66px);text-shadow:0 8px 35px #9eff3b24}
+.hero p{font-size:14px;color:#b8c5bb}
+.notice{border-color:#314936;background:linear-gradient(120deg,#101e12dd,#080d09dd);box-shadow:inset 0 1px #ffffff0a,0 12px 35px #0008}
+.strategy-chart-card{border-color:#314737;background:linear-gradient(145deg,rgba(13,24,15,.96),rgba(4,8,5,.98));box-shadow:0 22px 70px #000b,inset 0 1px #ffffff12;transform:perspective(1200px) rotateX(.35deg);transition:transform .35s,border-color .35s,box-shadow .35s}
+.strategy-chart-card:hover{transform:perspective(1200px) rotateX(0deg) translateY(-2px);border-color:#57764a;box-shadow:0 28px 80px #000c,0 0 35px #a6ff3b0b}
+.strategy-chart-head{background:linear-gradient(110deg,#101c12,#080d09);padding:18px}
+.strategy-chart-controls select,.strategy-chart-controls button,.strategy-chart-controls input{border-color:#344b39!important;background:#050906!important}
+.strategy-chart-controls button{background:linear-gradient(135deg,#243b19,#101b0c)!important;box-shadow:0 5px 18px #9bff321c}
+#alphaStrategyLiveChart{background:radial-gradient(ellipse at 50% 50%,#0a160d,#050805 72%)}
+.strategy-level{background:linear-gradient(145deg,#111b13,#080c09);border-color:#2c3e30;box-shadow:inset 0 1px #ffffff0b,0 8px 22px #0005}
+.strategy-level b{font-size:16px;color:#f4fff1}
+.strategy-chart-foot{align-items:center;background:#080e09;border-top-color:#27392c;padding:15px 18px}
+.signal-output{display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 12px}
+.signal-kicker{font-size:9px;letter-spacing:.18em;color:#8fa494;font-weight:900}
+.signal-output strong{grid-row:span 2;font-size:25px;letter-spacing:.08em;color:var(--amber);text-shadow:0 0 20px #b6ff3b22}
+.signal-output #strategyChartStatus{font-size:11px;color:#b2c0b5;max-width:620px;line-height:1.5}
+.price-output{font-size:12px;color:#d4e0d6;font-weight:700}
+.strategy-chart-controls select:focus,.strategy-chart-controls input:focus{outline:1px solid var(--green);box-shadow:0 0 0 3px #b6ff3b18}
+@keyframes alphaGlow{0%,100%{box-shadow:0 0 18px #b6ff3b12}50%{box-shadow:0 0 32px #b6ff3b26}}
+.strategy-level:first-child{animation:alphaGlow 4s ease-in-out infinite}
+@media(max-width:600px){.hero{padding-top:32px}.strategy-chart-head{padding:14px}.strategy-chart-foot{align-items:flex-start}.signal-output{grid-template-columns:auto 1fr}.signal-output strong{grid-row:auto}.price-output{width:100%}}
+
 </style>
 </head>
 <body>
 <header class="top"><a class="brand" href="/">LEARN WITH <em>ALPHA</em></a><a class="back" href="/charts.html">← Back to Charts</a></header>
 <main class="wrap">
-<section class="hero"><div class="eyebrow">Personal rules · Strategy workspace</div><h1>Alpha Strategy Engine</h1><p>Your multi-timeframe trendline, liquidity and candle-confirmation method in one dedicated workspace. The engine prioritizes patience: when conditions are incomplete, its answer stays WAIT.</p></section>
-<div class="notice"><b>Paper-trading / learning mode only.</b> This page is a strategy checklist and risk/reward study tool. It does not provide live trade instructions, execute orders, or guarantee results. Confirm every chart observation yourself.</div>
+<section class="hero"><div class="eyebrow">ALPHA INTELLIGENCE · MARKET LAB</div><h1>Strategy <span style="color:var(--green)">Engine</span></h1><p>Live market view with automated setup analysis and clear planning levels. The engine displays only its result — no study notes or rulebook on this screen.</p></section>
+<div class="notice"><b>Learning mode.</b> Analysis is based on saved chart annotations and closed-candle market data. Results are educational scenarios, not instructions to trade or guaranteed outcomes.</div>
 
 <section class="strategy-chart-card" aria-label="Strategy live chart">
  <div class="strategy-chart-head">
-  <div><h2 style="margin:0 0 4px">Live Strategy Chart</h2><div class="sub" style="margin:0">अपना live chart · केवल SL, TP1 और TP2 levels</div></div>
+  <div><div class="eyebrow" style="margin-bottom:5px">LIVE MARKET ANALYSIS</div><h2 style="margin:0 0 4px">Market Intelligence</h2><div class="sub" style="margin:0">Live candles · automatic setup scan · calculated levels</div></div>
   <div class="strategy-chart-controls">
    <label style="display:flex;align-items:center;gap:6px;color:#aeb9b0;font-size:11px">SL buffer (price units) <input id="strategySLBuffer" type="number" min="0" step="any" value="200" style="width:100px;border:1px solid #343d36;background:#080b09;color:#fff;padding:9px;border-radius:8px"></label>
    <select id="strategySymbol" aria-label="Market"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="BNBUSDT">BNB / USDT</option><option value="SOLUSDT">SOL / USDT</option></select>
@@ -44,9 +71,9 @@
   <div class="strategy-level"><span>Take Profit 1 (TP1)</span><b id="strategyTP1">—</b></div>
   <div class="strategy-level"><span>Take Profit 2 (TP2)</span><b id="strategyTP2">—</b></div>
  </div>
- <div class="strategy-chart-foot"><span id="strategyChartStatus">Connecting to public market data…</span><span id="strategyChartPrice">Latest price: —</span><span>200 means 200 quote-price units, not exchange ticks.</span></div>
+ <div class="strategy-chart-foot"><div class="signal-output"><span class="signal-kicker">ENGINE RESULT</span><strong id="strategySignal">WAIT</strong><span id="strategyChartStatus">Connecting to public market data…</span></div><div class="price-output" id="strategyChartPrice">Latest price: —</div></div>
 </section>
-\n<div class="grid">
+\n<div class="grid" aria-hidden="true">
 <section class="card"><h2>01 · Multi-timeframe workflow</h2><p class="sub">Follow the same top-down process you described.</p><div class="steps"><div class="step"><b>MONTHLY</b><span>Mark major BRS / BLS trendlines with ray tools.</span></div><div class="step"><b>WEEKLY</b><span>Refine the important trendlines and zones.</span></div><div class="step"><b>4 HOURS</b><span>Watch approach, touch, rejection and candle close.</span></div></div></section>
 <section class="card"><h2>02 · Distance guide</h2><p class="sub">Your point thresholds are instrument-dependent; configure the instrument's point definition before relying on them.</p><div class="rule"><span>About 500 points</span><b>Watch zone / far</b></div><div class="rule"><span>About 200–300 points</span><b>Acceptable gap to monitor</b></div><div class="rule"><span>Trendline touch</span><b style="color:var(--green)">Strong interaction</b></div></section>
 <section class="card"><h2>03 · Setup review checklist</h2><p class="sub">Tick only after the relevant candle has closed and you have checked the chart. Unticked conditions keep the status at WAIT.</p><div class="checks" id="checks">
@@ -100,7 +127,7 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
   refresh();pollTimer=setInterval(refresh,10000);
  }
  function clearPosition(){if(candleSeries){positionLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(e){}})}positionLines=[];['strategySL','strategyTP1','strategyTP2'].forEach(id=>document.getElementById(id).textContent='—');}
- function setWaiting(message){clearPosition();statusEl.textContent=message}
+ function setWaiting(message){clearPosition();statusEl.textContent=message;const signal=document.getElementById('strategySignal');if(signal){signal.textContent='WAIT';signal.style.color='var(--amber)'}}
  function readSavedStrategyLines(tf){
   try{
    const saved=JSON.parse(localStorage.getItem('lwa-chart-studio-v1')||'{}');
@@ -188,7 +215,7 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
   try{
    const bufferInput=document.getElementById('strategySLBuffer'),buffer=Number(bufferInput.value);
    if(bufferInput.value.trim()===''||!Number.isFinite(buffer)||buffer<=0){statusEl.textContent='WAIT · Set an SL buffer greater than zero in chart price units.';return}
-   if(boxes.some(x=>!x.checked)){statusEl.textContent='WAIT · Complete the Monthly, Weekly and liquidity context review first.';return}
+   
    const [monthly,weekly,fourHour]=await Promise.all([
     evaluateTimeframe('M','1M','Monthly',3),evaluateTimeframe('W','1w','Weekly',2),evaluateTimeframe('240','4h','4H',1)
    ]);
@@ -204,7 +231,7 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
    if(tp2<=0||!showPosition(sl,tp1,tp2)){statusEl.textContent='WAIT · Could not validate the calculated SL/TP levels.';return}
    const strengthScore=checks.filter(x=>x.side===base.side).reduce((sum,x)=>sum+x.weight,0);
    const strength=sameHigher.length===2?'Monthly + Weekly confirmation':sameHigher.length===1?(sameHigher[0].label+' confirmation'):'4H only · no higher-timeframe confirmation';
-   statusEl.textContent='Closed 4H rejection found · timeframe strength '+strengthScore+'/6 · '+strength+'. SL is beyond the 4H trendline using the entered buffer; TP1 = 1:2 and TP2 = 1:5 from the rejection candle close. Educational calculation only.';
+   statusEl.textContent=(longSide?'LONG':'SHORT')+' · Setup conditions detected. '+strength+'. Educational calculation only.';document.getElementById('strategySignal').textContent=longSide?'LONG':'SHORT';document.getElementById('strategySignal').style.color=longSide?'var(--green)':'var(--red)';
   }catch(err){statusEl.textContent='WAIT · Analysis could not finish: '+(err.message||'market data unavailable')+'.'}
   finally{analysisRunning=false;button.disabled=false;button.textContent='Start Analyzing'}
  });
