@@ -301,7 +301,8 @@ function aiLoadVoices(){
  alphaVoices=speechSynthesis.getVoices();
  const sel=$('#aivvoice');if(!sel)return;
  const old=sel.value;sel.innerHTML='<option value="auto">Auto · Best voice</option>';
- alphaVoices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
+ const sorted=alphaVoices.map((v,i)=>({v,i})).sort((a,b)=>aiVoiceScore(b.v)-aiVoiceScore(a.v));
+ sorted.forEach(({v,i})=>{const o=document.createElement('option');o.value=String(i);o.textContent=(aiVoiceScore(v)>=10?'★ ':'')+v.name+' ('+v.lang+')'+(v.localService?' · device':' · network');sel.appendChild(o)});
  if([...sel.options].some(o=>o.value===old))sel.value=old;
 }
 function aiIsHindi(t){return /[\u0900-\u097F]/.test(t)}
@@ -318,11 +319,11 @@ function aiSay(t,flush){
  if(!AI.vo||!window.speechSynthesis)return;
  if(flush)speechSynthesis.cancel();
  AIW.mute=1;const pn=$('#aip');
- const chunks=(String(t).match(/[\u0900-\u097F\s।,!?]+|[^\u0900-\u097F]+/g)||[String(t)]).map(x=>x.trim()).filter(Boolean);
- chunks.forEach(chunk=>{
+ const chunks=String(t).replace(/\s+/g,' ').match(/[^।!?\n]+[।!?]?/g)||[String(t)];
+ chunks.map(x=>x.trim()).filter(Boolean).forEach((chunk,index)=>{
   const u=new SpeechSynthesisUtterance(chunk),v=aiPickVoice(chunk);
   if(v){u.voice=v;u.lang=v.lang}else{let l=$('#aivlang')?.value||'auto';u.lang=l==='auto'?(aiIsHindi(chunk)?'hi-IN':'en-IN'):l}
-  u.rate=Number($('#aivrate')?.value||.95);u.pitch=Number($('#aivpitch')?.value||1);
+  u.rate=Number($('#aivrate')?.value||.9);u.pitch=Number($('#aivpitch')?.value||1);u.volume=1;
   u.onstart=()=>pn&&pn.classList.add('sp');
   u.onend=u.onerror=()=>setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){AIW.mute=0;pn&&pn.classList.remove('sp')}},500);
   speechSynthesis.speak(u);
@@ -607,6 +608,23 @@ css.textContent+=`
 @keyframes alphaSceneIn{from{opacity:0;transform:translateY(8px) scale(.82) rotateY(-14deg)}to{opacity:1;transform:translateY(0) scale(1) rotateY(0)}}
 @media(max-width:640px){#aip{left:auto!important;right:10px!important;top:auto!important;bottom:72px!important;width:min(340px,calc(100vw - 20px))!important;height:min(470px,calc(100dvh - 100px))!important;max-height:calc(100dvh - 100px)!important;min-height:280px!important;border-radius:18px!important}#alphalaunch{right:14px;bottom:82px;width:184px;height:158px}}
 @media(prefers-reduced-motion:reduce){#alphalaunch *,#aip{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+/* Alpha AI panel controls */
+#aip{width:var(--alpha-width,370px)!important;min-width:250px;min-height:240px;resize:both;overflow:hidden}
+#aip.alpha-fullscreen{position:fixed!important;inset:8px!important;left:8px!important;right:8px!important;top:8px!important;bottom:8px!important;width:auto!important;height:auto!important;max-height:none!important;max-width:none!important;z-index:9999!important;resize:none}
+#aip.alpha-fullscreen .ai-scroll{max-height:none;flex:1;min-height:0}
+#aip.alpha-compact{height:58px!important;min-height:58px!important;max-height:58px!important;resize:none;overflow:hidden}
+#aip.alpha-compact .ai-scroll,#aip.alpha-compact .ai-compose,#aip.alpha-compact .ai-foot{display:none!important}
+#aip .ai-panel-tools{display:flex;gap:4px;align-items:center;margin-left:4px}
+#aip .ai-panel-tools button{width:28px;height:28px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font-size:13px}
+#aip .ai-resize-grip{position:absolute;right:3px;bottom:3px;width:18px;height:18px;z-index:10;cursor:nwse-resize;touch-action:none}
+#aip .ai-resize-grip:after{content:"";position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-right:2px solid #8fa9ff;border-bottom:2px solid #8fa9ff}
+#aivoicepanel{background:linear-gradient(145deg,#101d3c 0%,#1a1640 52%,#321b3d 100%)!important;border:1px solid rgba(130,170,255,.42)!important;box-shadow:0 22px 60px rgba(0,0,0,.68),0 0 28px rgba(100,120,255,.2)!important;max-height:min(72vh,560px);overflow:auto}
+#aivoicepanel label{font-size:11px!important;color:#e0e8ff!important}
+#aivoicepanel select{background:#0a1329!important;border-color:rgba(150,180,255,.32)!important}
+#aivoicepanel .aiv-control-title{font-size:10px;color:#8de7ff;letter-spacing:.08em;text-transform:uppercase;margin:12px 0 6px}
+#aivoicepanel .aiv-tip{font-size:10px;line-height:1.55;color:#b8c7e8;margin-top:8px}
+@media(max-width:640px){#aip{width:var(--alpha-width,min(340px,calc(100vw - 20px)))!important;max-width:calc(100vw - 20px)!important}#aip.alpha-fullscreen{inset:5px!important;width:auto!important;height:auto!important;max-height:none!important}#aip.alpha-compact{width:min(270px,calc(100vw - 20px))!important}}
+
 
 `;
 document.head.appendChild(css);
@@ -677,7 +695,7 @@ const voiceSettings=document.createElement('div');voiceSettings.id='aivoicepanel
  '<label>Voice <select id="aivvoice"><option value="auto">Auto · Best voice</option></select></label>'+
  '<label>Speed <span id="aivrval">0.95</span><input id="aivrate" type="range" min="0.6" max="1.4" step="0.05" value="0.95"></label>'+
  '<label>Pitch <span id="aipvval">1.00</span><input id="aivpitch" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>';
-voiceSettings.insertAdjacentHTML('beforeend','<div style="border-top:1px solid rgba(255,255,255,.14);margin-top:10px;padding-top:10px"><div style="font-size:11px;margin-bottom:7px;color:#b9c7e6">Free natural voice · Uses your iPhone voice</div><button id="ainaturalvoice" type="button" style="width:100%;padding:9px;border:1px solid rgba(120,170,255,.4);border-radius:9px;background:linear-gradient(100deg,#253b78,#432c68);color:#fff;font-size:11px">Test Alpha voice</button><div style="font-size:9px;line-height:1.5;color:#9aaaca;margin-top:6px">No model download or API key. For a more natural sound on iPhone, download an Enhanced Hindi voice in Settings → Accessibility → Spoken Content → Voices. Voice quality depends on the voice installed on your device.</div></div>');
+voiceSettings.insertAdjacentHTML('beforeend','<div class="aiv-control-title">Voice preview</div><button id="ainaturalvoice" type="button" style="width:100%;padding:10px;border:1px solid rgba(120,170,255,.5);border-radius:10px;background:linear-gradient(100deg,#24518a,#57316f);color:#fff;font-size:12px">▶ Test selected voice</button><div class="aiv-control-title">Panel size</div><label>Width <span id="aivwval">370 px</span><input id="aivwidth" type="range" min="260" max="900" step="10" value="370"></label><div class="aiv-tip">Drag the Alpha header to move the panel. Use the bottom-right corner to resize it freely. Full screen and compact controls are in the panel header.</div><div class="aiv-tip">Naturalness depends on the voice installed on your iPhone. Try an Enhanced Hindi voice in Settings → Accessibility → Spoken Content → Voices. No paid API or model download is used.</div>');
 p.querySelector('.aih').appendChild(voiceSettings);
 /* Drag Alpha AI by its header; keep it inside the visible screen */
 (()=>{
@@ -700,7 +718,15 @@ p.querySelector('.aih').appendChild(voiceSettings);
 const voiceToggle=document.createElement('button');voiceToggle.id='aivoicesettings';voiceToggle.type='button';voiceToggle.title='Voice settings';voiceToggle.textContent='⚙';
 p.querySelector('.aih').insertBefore(voiceToggle,$('#aivo'));
 voiceToggle.onclick=()=>voiceSettings.classList.toggle('show');
-$('#ainaturalvoice').onclick=()=>{if(!window.speechSynthesis){toast('इस browser में voice playback उपलब्ध नहीं है।');return}const sample='नमस्ते! मैं Alpha हूँ। आज हम Bitcoin के चार्ट और मार्केट स्ट्रक्चर को आसान भाषा में समझेंगे।';aiSay(sample,1);toast('आपके iPhone की उपलब्ध voice से टेस्ट चल रहा है।')};
+const panelTools=document.createElement('span');panelTools.className='ai-panel-tools';panelTools.innerHTML='<button id="aicompact" type="button" title="छोटा करें">−</button><button id="aifull" type="button" title="Full screen">⛶</button>';p.querySelector('.aih').appendChild(panelTools);
+const resizeGrip=document.createElement('span');resizeGrip.className='ai-resize-grip';resizeGrip.title='Drag to resize';p.appendChild(resizeGrip);
+$('#aicompact').onclick=()=>{p.classList.toggle('alpha-compact');$('#aicompact').textContent=p.classList.contains('alpha-compact')?'＋':'−'};
+$('#aifull').onclick=()=>{p.classList.toggle('alpha-fullscreen');$('#aifull').textContent=p.classList.contains('alpha-fullscreen')?'↙':'⛶';if(p.classList.contains('alpha-fullscreen')){p.classList.remove('alpha-compact');$('#aicompact').textContent='−'}};
+let resizing=null;resizeGrip.addEventListener('pointerdown',e=>{if(p.classList.contains('alpha-fullscreen'))return;resizing={x:e.clientX,w:p.getBoundingClientRect().width};resizeGrip.setPointerCapture(e.pointerId);e.preventDefault()});
+resizeGrip.addEventListener('pointermove',e=>{if(!resizing)return;const w=Math.max(260,Math.min(innerWidth-20,resizing.w+e.clientX-resizing.x));p.style.setProperty('--alpha-width',w+'px');$('#aivwidth').value=Math.min(900,w);$('#aivwval').textContent=Math.round(w)+' px'});
+const stopResize=()=>resizing=null;resizeGrip.addEventListener('pointerup',stopResize);resizeGrip.addEventListener('pointercancel',stopResize);
+$('#aivwidth').oninput=e=>{const w=Number(e.target.value);p.style.setProperty('--alpha-width',w+'px');$('#aivwval').textContent=w+' px'};
+$('#ainaturalvoice').onclick=()=>{if(!window.speechSynthesis){toast('इस browser में voice playback उपलब्ध नहीं है।');return}const sample='नमस्ते! मैं Alpha हूँ। आज हम Bitcoin के चार्ट और मार्केट स्ट्रक्चर को आसान भाषा में समझेंगे। पहले हम ट्रेंड, फिर सपोर्ट और रेजिस्टेंस को समझेंगे।';aiSay(sample,1);toast('चुनी हुई voice का टेस्ट चल रहा है।')};
 $('#aivrate').oninput=e=>$('#aivrval').textContent=Number(e.target.value).toFixed(2);
 $('#aivpitch').oninput=e=>$('#aipvval').textContent=Number(e.target.value).toFixed(2);
 if(window.speechSynthesis){aiLoadVoices();speechSynthesis.onvoiceschanged=aiLoadVoices}
