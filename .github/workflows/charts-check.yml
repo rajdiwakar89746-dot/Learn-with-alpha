@@ -34,6 +34,7 @@ jobs:
                   self.scripts = []
                   self.current = None
                   self.ids = set()
+                  self.id_list = []
                   self.required = {
                       "symbol", "interval", "indicators", "overlayIndicators", "chartType", "exportChart",
                       "saveLayout", "saveCloudLayout", "loadCloudLayout",
@@ -44,6 +45,7 @@ jobs:
                   attrs = dict(attrs)
                   if "id" in attrs:
                       self.ids.add(attrs["id"])
+                      self.id_list.append(attrs["id"])
                   if tag == "script":
                       self.current = [] if not attrs.get("src") else None
               def handle_data(self, data):
@@ -54,15 +56,50 @@ jobs:
                       self.scripts.append("".join(self.current))
                       self.current = None
 
+          import json
+          import re
+
           source = Path("charts.html").read_text(encoding="utf-8")
           parser = PageParser()
           parser.feed(source)
+          duplicate_ids = sorted({value for value in parser.id_list if parser.id_list.count(value) > 1})
+          if duplicate_ids:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicate_ids))
+          all_ids = parser.ids | set(re.findall(r'\bid=[\'\"]([^\'\"]+)[\'\"]', source))
+          missing_refs = sorted(set(re.findall(r'getElementById\([\'\"]([^\'\"]+)[\'\"]\)', source)) - all_ids)
+          if missing_refs:
+              raise SystemExit("JavaScript references missing HTML IDs: " + ", ".join(missing_refs))
           missing = sorted(parser.required - parser.ids)
           if missing:
               raise SystemExit("Missing required chart controls: " + ", ".join(missing))
           if not parser.scripts:
               raise SystemExit("No inline JavaScript found")
+
+          tool_ids = re.findall(r'data-draw-tool="([^"]+)"', source)
+          if len(tool_ids) != 89 or len(set(tool_ids)) != 89:
+              raise SystemExit(f"Expected 89 unique drawing tools; found {len(set(tool_ids))} unique across {len(tool_ids)} entries.")
+          icon_match = re.search(r'const drawingToolIcons=(\{[^;]+\});', source)
+          if not icon_match:
+              raise SystemExit("Drawing tool icon map not found")
+          icons = json.loads(icon_match.group(1))
+          if set(icons) != set(tool_ids):
+              raise SystemExit("Drawing tool icon map does not match the menu tool IDs")
+          if len(set(icons.values())) != 89:
+              raise SystemExit("Drawing tool icons must be unique")
+          required_renderers = [
+              "['brush','highlighter','path'",
+              "if(d.type==='highlighter')",
+              "liveCtx.fillStyle='#22c55e';liveCtx.fillRect(left,rewardY,width,rewardH);liveCtx.fillStyle='#ef4444'",
+              "const amplitude=Math.max(8,Math.abs(y2-y1)*.35),cycles=2.5",
+              "else if(d.type==='fib-circles')"
+          ]
+          for marker in required_renderers:
+              if marker not in source:
+                  raise SystemExit("Missing drawing renderer check: " + marker)
+          if "else if(d.type==='brush'&&Array.isArray(d.points))" in source:
+              raise SystemExit("Obsolete unreachable brush renderer still present")
+
           Path("/tmp/charts-inline.js").write_text("\n;\n".join(parser.scripts), encoding="utf-8")
-          print(f"Found {len(parser.scripts)} inline script block(s); required controls present.")
+          print(f"Found {len(parser.scripts)} inline script block(s); {len(tool_ids)} unique tools and icons validated.")
           PY
           node --check /tmp/charts-inline.js
