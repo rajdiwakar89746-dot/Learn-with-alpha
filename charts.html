@@ -496,16 +496,48 @@ css.textContent+=`
 #aivoicepanel select{display:block;width:100%;margin-top:4px;padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:#101a32;color:#fff;font-size:11px}
 #aivoicepanel input{width:100%;display:block;margin:5px 0 0;accent-color:#65dfff}
 #aivoicepanel span{float:right;color:#73dcff}
-#aip{position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;height:100dvh!important;max-height:none!important;z-index:999990!important;border-radius:0!important;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,rgba(31,57,113,.42),transparent 55%),linear-gradient(145deg,#070b16,#10182c 55%,#080d19)!important;backdrop-filter:blur(24px);box-shadow:none!important}
-#aip .ai-scroll{flex:1;max-height:none!important;min-height:0;padding:clamp(14px,3vw,30px);width:min(100%,1000px);margin:0 auto;box-sizing:border-box}
-#aip .aih{padding:14px clamp(14px,3vw,30px);min-height:62px}
-#aip .ai-compose{padding:14px max(14px,calc((100vw - 960px)/2));padding-bottom:max(14px,env(safe-area-inset-bottom))}
-#aip .ai-foot{padding:0 18px 12px;text-align:center}
-#aip .ai-welcome{max-width:960px;margin:12px auto 18px;padding:20px;background:linear-gradient(135deg,rgba(92,130,255,.16),rgba(255,255,255,.035));box-shadow:0 20px 55px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.16)}
-#aip .ai-chat{max-width:960px;margin:0 auto;gap:14px}
-#aip .ai-msg{font-size:14px;padding:13px 16px;box-shadow:0 12px 30px rgba(0,0,0,.16)}
-#aip .ai-suggestions{max-width:960px;margin:18px auto}
-@media(prefers-reduced-motion:reduce){#alphalaunch *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+/* Compact draggable Alpha AI window — glass UI */
+#aip{position:fixed!important;inset:auto!important;left:auto!important;right:18px!important;top:auto!important;bottom:84px!important;width:min(360px,calc(100vw - 24px))!important;height:min(520px,calc(100dvh - 112px))!important;max-height:calc(100dvh - 112px)!important;min-height:300px!important;z-index:999990!important;border-radius:20px!important;display:none;flex-direction:column;background:linear-gradient(145deg,rgba(20,29,52,.78),rgba(9,14,29,.78) 58%,rgba(42,28,64,.70))!important;border:1px solid rgba(255,255,255,.24)!important;backdrop-filter:blur(28px) saturate(1.7)!important;-webkit-backdrop-filter:blur(28px) saturate(1.7)!important;box-shadow:0 24px 70px rgba(0,0,0,.48),0 0 32px rgba(105,120,255,.15),inset 0 1px 0 rgba(255,255,255,.28)!important;overflow:hidden!important;transform-origin:bottom right}
+#aip .aih{flex:0 0 auto;min-height:54px;padding:9px 12px;cursor:grab;touch-action:none;user-select:none;background:linear-gradient(100deg,rgba(112,103,255,.25),rgba(255,255,255,.06),rgba(255,74,145,.12));border-bottom:1px solid rgba(255,255,255,.14)}
+#aip.dragging .aih{cursor:grabbing}
+#aip .ai-scroll{flex:1;min-height:0;max-height:none!important;overflow:auto;padding:10px 12px 7px;width:100%;margin:0;box-sizing:border-box}
+#aip .ai-welcome{margin:2px 0 10px;padding:11px 12px;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.17);box-shadow:0 12px 28px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.18)}
+#aip .ai-chat{max-width:100%;margin:0;gap:9px}
+#aip .ai-msg{font-size:12px;padding:9px 11px;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+#aip .ai-suggestions{max-width:100%;margin:10px 0 5px}
+#aip .ai-compose{flex:0 0 auto;padding:9px 10px;background:rgba(3,7,18,.22);backdrop-filter:blur(14px)}
+#aip .ai-foot{flex:0 0 auto;padding:0 10px 8px;text-align:center}
+#aip #aiq{font-size:12px}
+#aivoicepanel{z-index:30}
+#alphalaunch{position:fixed;inset:auto 20px 96px auto;width:210px;height:174px;z-index:999999;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:radial-gradient(ellipse at 50% 35%,rgba(69,107,190,.38),transparent 58%),linear-gradient(145deg,rgba(20,29,52,.90),rgba(5,10,22,.92));color:#f4f7ff;perspective:800px;isolation:isolate;backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);box-shadow:0 24px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.24)}
+#alphalaunch.show{display:flex;animation:alphaCardIn .62s cubic-bezier(.2,.85,.2,1) both}
+#alphalaunch:before{content:"";position:absolute;inset:-60%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 38%,rgba(110,179,255,.16) 45%,transparent 53% 100%);filter:blur(20px);animation:alphaNebula 16s linear infinite}
+#alphalaunch:after{content:"";position:absolute;left:-30%;top:0;width:45%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-18deg);animation:alphaGlassSweep 2.8s ease-in-out infinite}
+.alpha-scene{position:relative;width:104px;height:104px;max-height:none;flex:0 0 auto;transform-style:preserve-3d;animation:alphaSceneIn .9s cubic-bezier(.2,.8,.2,1) both}
+.alpha-grid{display:none}
+.alpha-orbit{border-width:1px;box-shadow:0 0 15px rgba(65,132,255,.22),inset 0 0 12px rgba(65,132,255,.10)}
+.orbit-a{animation:alphaOrbitA 13s linear infinite}
+.orbit-b{animation:alphaOrbitB 17s linear infinite}
+.orbit-c{animation:alphaOrbitC 11s linear infinite}
+.alpha-orbit:before{width:7px;height:7px;top:-4px;box-shadow:0 0 10px #48dfff,0 0 18px #347cff}
+.alpha-core{inset:27%;background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.78),rgba(116,166,255,.34) 16%,rgba(17,36,78,.94) 58%,#030816 78%);box-shadow:0 0 20px rgba(63,142,255,.55),0 0 44px rgba(56,111,255,.28),inset 0 0 20px rgba(115,208,255,.5);animation:alphaCorePulse 4s ease-in-out infinite}
+.alpha-core:before{border-color:rgba(159,215,255,.55);animation:alphaCoreRing 3.4s ease-out infinite}
+.alpha-core-inner{background:radial-gradient(circle at 32% 22%,#d7f7ff,#527bdc 34%,#101b43 78%);box-shadow:inset -8px -10px 18px rgba(0,0,0,.62),inset 5px 5px 12px rgba(255,255,255,.4),0 0 22px rgba(66,141,255,.8)}
+.alpha-core-inner span{font:900 38px/1 Georgia,serif;text-shadow:0 2px 0 #4876cb,0 0 14px #fff}
+.alpha-scan{filter:blur(3px);animation:alphaScan 5s ease-in-out infinite}
+.alpha-launch-copy{position:relative;bottom:auto;margin-top:5px;padding:0 8px}
+.alpha-kicker{font-size:7px;letter-spacing:1.5px}
+.alpha-launch-title{font-size:17px;letter-spacing:3px;margin:3px 0;text-shadow:0 0 14px rgba(87,166,255,.45)}
+.alpha-launch-sub{font-size:6px;letter-spacing:1px}
+.alpha-loading{gap:4px;margin:6px auto 4px}
+.alpha-loading i{width:3px;height:8px;animation:alphaLoad 1.2s ease-in-out infinite alternate}
+.alpha-launch-status{font-size:6px;letter-spacing:1px}
+@keyframes alphaCardIn{0%{opacity:0;transform:translateY(14px) scale(.88) rotateX(8deg);filter:blur(8px)}70%{opacity:1;transform:translateY(-2px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes alphaGlassSweep{0%,100%{left:-50%;opacity:0}35%{opacity:.8}65%{opacity:.3}80%{left:120%;opacity:0}}
+@keyframes alphaSceneIn{from{opacity:0;transform:translateY(8px) scale(.82) rotateY(-14deg)}to{opacity:1;transform:translateY(0) scale(1) rotateY(0)}}
+@media(max-width:640px){#aip{left:auto!important;right:10px!important;top:auto!important;bottom:72px!important;width:min(340px,calc(100vw - 20px))!important;height:min(470px,calc(100dvh - 100px))!important;max-height:calc(100dvh - 100px)!important;min-height:280px!important;border-radius:18px!important}#alphalaunch{right:14px;bottom:82px;width:184px;height:158px}}
+@media(prefers-reduced-motion:reduce){#alphalaunch *,#aip{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
 `;
 document.head.appendChild(css);
 const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Hey Alpha voice';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
@@ -519,6 +551,24 @@ const voiceSettings=document.createElement('div');voiceSettings.id='aivoicepanel
  '<label>Speed <span id="aivrval">0.95</span><input id="aivrate" type="range" min="0.6" max="1.4" step="0.05" value="0.95"></label>'+
  '<label>Pitch <span id="aipvval">1.00</span><input id="aivpitch" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>';
 p.querySelector('.aih').appendChild(voiceSettings);
+/* Drag Alpha AI by its header; keep it inside the visible screen */
+(()=>{
+ const panel=p,head=panel.querySelector('.aih');let drag=null;
+ try{const saved=JSON.parse(localStorage.getItem('alpha_ai_pos')||'null');if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){panel.style.left=saved.x+'px';panel.style.top=saved.y+'px';panel.style.right='auto';panel.style.bottom='auto'}}catch(_){}
+ const clampPos=(x,y)=>({x:Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,x)),y:Math.max(8,Math.min(innerHeight-panel.offsetHeight-8,y))});
+ head.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.target.closest('#aix,#aivo,#aivoicesettings'))return;
+  const r=panel.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+  panel.style.left=r.left+'px';panel.style.top=r.top+'px';panel.style.right='auto';panel.style.bottom='auto';
+  panel.classList.add('dragging');try{head.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+ });
+ head.addEventListener('pointermove',e=>{if(!drag)return;const q=clampPos(e.clientX-drag.dx,e.clientY-drag.dy);panel.style.left=q.x+'px';panel.style.top=q.y+'px'});
+ const stop=()=>{if(!drag)return;drag=null;panel.classList.remove('dragging');try{const r=panel.getBoundingClientRect();localStorage.setItem('alpha_ai_pos',JSON.stringify({x:r.left,y:r.top}))}catch(_){}};
+ head.addEventListener('pointerup',stop);head.addEventListener('pointercancel',stop);
+ addEventListener('resize',()=>{if(panel.style.display==='flex'&&panel.style.left){const r=panel.getBoundingClientRect(),q=clampPos(r.left,r.top);panel.style.left=q.x+'px';panel.style.top=q.y+'px'}});
+})();
+
 const voiceToggle=document.createElement('button');voiceToggle.id='aivoicesettings';voiceToggle.type='button';voiceToggle.title='Voice settings';voiceToggle.textContent='⚙';
 p.querySelector('.aih').insertBefore(voiceToggle,$('#aivo'));
 voiceToggle.onclick=()=>voiceSettings.classList.toggle('show');
