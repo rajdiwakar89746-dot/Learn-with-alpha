@@ -159,6 +159,21 @@ html,body{background:#000!important}
 .news-item time{font-size:9px;color:#777;white-space:nowrap}
 @media(max-width:620px){.news-item{grid-template-columns:1fr auto;gap:8px;padding:14px}.news-tag{grid-column:1/-1}.news-item b{font-size:11px}}
 
+
+/* Pure black page stage; keep cards readable above the black canvas */
+:root{--bg:#000!important}
+html,body{background:#000!important}
+body,.wrap,main,.hero,.signal-strip,.showcase-section,.earth-section,.markets-section,.news-section,.workflow-section{background-color:#000!important}
+.top{background:#000!important;border-bottom-color:#202020}
+.hero-visual{background:transparent}
+.hero-visual .alpha-globe{width:clamp(420px,49vw,590px);height:clamp(420px,49vw,590px);background:transparent;box-shadow:0 0 56px #3b82f633,0 0 145px #2463bb25}
+.earth-stage .earth-large{width:clamp(300px,32vw,380px);height:clamp(300px,32vw,380px);background:transparent;box-shadow:0 0 42px #3b82f622,0 0 110px #2463bb18}
+.earth-webgl{display:block;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:grab}
+.alpha-globe.is-dragging .earth-webgl{cursor:grabbing}
+.hero-visual .globe-controls{bottom:-4px}
+@media(max-width:850px){.hero-visual{height:630px}.hero-visual .alpha-globe{width:clamp(370px,86vw,500px);height:clamp(370px,86vw,500px)}}
+@media(max-width:560px){.hero-visual{height:535px}.hero-visual .alpha-globe{width:min(98vw,430px);height:min(98vw,430px)}.earth-stage .earth-large{width:min(82vw,340px);height:min(82vw,340px)}}
+
 </style>
 </head>
 <body>
@@ -224,12 +239,13 @@ document.querySelectorAll('[data-earth]').forEach((globe,index)=>{
   globe.replaceChildren(renderer.domElement);
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(34,1,.1,100);
-  camera.position.set(0,0,3.15);
+  camera.position.set(0,0,index===0?2.72:3.02);
   const sphere=new THREE.Mesh(new THREE.SphereGeometry(1,96,96),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0}));
   scene.add(sphere);
-  scene.add(new THREE.AmbientLight(0xffffff,1.05));
-  const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-2,1.5,3);scene.add(key);
-  const rim=new THREE.DirectionalLight(0x5daeff,1.15);rim.position.set(2,-1,-2);scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff,0.48));
+  const hemi=new THREE.HemisphereLight(0xb9dcff,0x101827,0.58);scene.add(hemi);
+  const key=new THREE.DirectionalLight(0xffffff,2.35);key.position.set(-2.4,1.7,3.2);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x438dff,1.35);rim.position.set(2,-1,-2);scene.add(rim);
   const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.025,64,64),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,vertexShader:'varying vec3 vNormal; void main(){vNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vNormal; void main(){float rim=pow(0.72-max(dot(normalize(vNormal),vec3(0.0,0.0,1.0)),0.0),3.0);gl_FragColor=vec4(0.22,0.55,1.0,rim*0.52);}' }));
   scene.add(atmosphere);
   const markerMaterial=new THREE.MeshBasicMaterial({color:0x63e5c0});
@@ -241,7 +257,7 @@ document.querySelectorAll('[data-earth]').forEach((globe,index)=>{
     const marker=new THREE.Mesh(markerGeo,markerMaterial);marker.position.copy(point);sphere.add(marker);
   });
   new THREE.TextureLoader().load(EARTH_TEXTURE,(texture)=>{texture.colorSpace=THREE.SRGBColorSpace;sphere.material.map=texture;sphere.material.needsUpdate=true;},undefined,()=>{globe.classList.add('texture-fallback');});
-  let targetX=0,targetY=0,drag=null,zoom=3.15,autoRotate=true;
+  let targetX=0,targetY=0,drag=null,zoom=index===0?2.72:3.02,autoRotate=true;
   const resize=()=>{const w=Math.max(1,globe.clientWidth),h=Math.max(1,globe.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   new ResizeObserver(resize).observe(globe);resize();
   globe.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rx:targetX,ry:targetY};globe.setPointerCapture(e.pointerId);globe.classList.add('is-dragging');autoRotate=false;});
