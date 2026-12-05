@@ -50,16 +50,9 @@
 <section class="card"><h2>01 · Multi-timeframe workflow</h2><p class="sub">Follow the same top-down process you described.</p><div class="steps"><div class="step"><b>MONTHLY</b><span>Mark major BRS / BLS trendlines with ray tools.</span></div><div class="step"><b>WEEKLY</b><span>Refine the important trendlines and zones.</span></div><div class="step"><b>4 HOURS</b><span>Watch approach, touch, rejection and candle close.</span></div></div></section>
 <section class="card"><h2>02 · Distance guide</h2><p class="sub">Your point thresholds are instrument-dependent; configure the instrument's point definition before relying on them.</p><div class="rule"><span>About 500 points</span><b>Watch zone / far</b></div><div class="rule"><span>About 200–300 points</span><b>Acceptable gap to monitor</b></div><div class="rule"><span>Trendline touch</span><b style="color:var(--green)">Strong interaction</b></div></section>
 <section class="card"><h2>03 · Setup review checklist</h2><p class="sub">Tick only after the relevant candle has closed and you have checked the chart. Unticked conditions keep the status at WAIT.</p><div class="checks" id="checks">
-<label class="check"><input type="checkbox"> Monthly structure reviewed</label>
-<label class="check"><input type="checkbox"> Weekly structure reviewed</label>
-<label class="check"><input type="checkbox"> 4H BRS / BLS line identified</label>
-<label class="check"><input type="checkbox"> Price is in the defined watch area</label>
-<label class="check"><input type="checkbox"> Touch / rejection / breakout classified</label>
-<label class="check"><input type="checkbox"> Candle pattern checked after close</label>
-<label class="check"><input type="checkbox"> 2–3 candle confirmation reviewed if required</label>
-<label class="check"><input type="checkbox"> Equal-high / equal-low liquidity checked</label>
-<label class="check"><input type="checkbox"> Stop is beyond the relevant trendline</label>
-<label class="check"><input type="checkbox"> Minimum 1:2 planning ratio is available</label>
+<label class="check"><input type="checkbox"> Monthly market structure reviewed</label>
+<label class="check"><input type="checkbox"> Weekly market structure reviewed</label>
+<label class="check"><input type="checkbox"> Equal-high / equal-low liquidity reviewed</label>
 </div><div class="status"><small>RULE CHECK STATUS</small><strong id="status">WAIT</strong><p id="statusText">No setup is confirmed. Review the rules and keep waiting until the required conditions are satisfied.</p></div><div class="actions"><button class="btn secondary" id="reset">Reset checklist</button></div></section>
 <section class="card"><h2>04 · Pattern reference</h2><p class="sub">Patterns are context clues, not standalone signals. A Doji is indecision and needs context.</p><div class="rule"><span>Bullish examples</span><b>Hammer · Bullish Engulfing · Morning Star · Three White Soldiers</b></div><div class="rule"><span>Bearish examples</span><b>Hanging Man · Bearish Engulfing · Evening Star · Dark Cloud Cover · Three Black Crows</b></div><div class="rule"><span>Neutral / context-dependent</span><b>Doji</b></div></section>
 <section class="card"><h2>05 · Risk / reward study calculator</h2><p class="sub">Enter hypothetical values to calculate planning levels. This is not a recommendation to enter a position.</p><div class="fields"><div class="field"><label for="entry">Hypothetical entry price</label><input id="entry" type="number" step="any" placeholder="e.g. 100"></div><div class="field"><label for="stop">Hypothetical stop price</label><input id="stop" type="number" step="any" placeholder="e.g. 98"></div><div class="field"><label for="direction">Study direction</label><select id="direction"><option value="long">Upside study</option><option value="short">Downside study</option></select></div><div class="field"><label for="ratio">Risk / reward multiple</label><select id="ratio"><option value="2">1 : 2 (minimum preference)</option><option value="5">1 : 5 (extended scenario)</option><option value="10">1 : 10 (extended scenario)</option></select></div></div><div class="metrics"><div class="metric"><span>Risk distance</span><b id="risk">—</b></div><div class="metric"><span>Illustrative target</span><b id="target">—</b></div><div class="metric"><span>Reward distance</span><b id="reward">—</b></div></div><div class="actions"><button class="btn" id="calculate">Calculate study levels</button><button class="btn secondary" id="clearCalc">Clear</button></div><p class="sub" id="calcMessage" aria-live="polite" style="margin-top:12px">Targets are mathematical scenarios only. Fees, spread, slippage and nearby support/resistance are not included.</p></section>
@@ -69,7 +62,7 @@
 </main>
 <script>
 const boxes=[...document.querySelectorAll('#checks input')],status=document.getElementById('status'),statusText=document.getElementById('statusText');
-function updateStatus(){const n=boxes.filter(x=>x.checked).length;if(n===0){status.textContent='WAIT';status.style.color='var(--amber)';statusText.textContent='No setup is confirmed. Review the rules and keep waiting until the required conditions are satisfied.'}else if(n<boxes.length){status.textContent='CONFIRMATION PENDING';status.style.color='var(--amber)';statusText.textContent=n+' of '+boxes.length+' review items checked. Remaining conditions must be reviewed; do not treat this as a confirmed setup.'}else{status.textContent='REVIEW COMPLETE';status.style.color='var(--green)';statusText.textContent='All checklist items have been manually marked. This is not a live BUY/SELL signal; validate the chart and test the rules in paper trading.'}}
+function updateStatus(){const n=boxes.filter(x=>x.checked).length;if(n===0){status.textContent='WAIT';status.style.color='var(--amber)';statusText.textContent='Review the Monthly and Weekly structure and liquidity before running the automatic candle check.'}else if(n<boxes.length){status.textContent='REVIEW PENDING';status.style.color='var(--amber)';statusText.textContent=n+' of '+boxes.length+' context checks completed. The engine will still require a closed-candle trendline rejection.'}else{status.textContent='CONTEXT REVIEWED';status.style.color='var(--green)';statusText.textContent='Context checklist complete. Press Start Analyzing to test the latest closed 4H candle and higher-timeframe confluence.'}}
 boxes.forEach(x=>x.addEventListener('change',updateStatus));document.getElementById('reset').onclick=()=>{boxes.forEach(x=>x.checked=false);updateStatus()};
 document.getElementById('calculate').onclick=()=>{const e=Number(document.getElementById('entry').value),s=Number(document.getElementById('stop').value),r=Number(document.getElementById('ratio').value),d=document.getElementById('direction').value;const risk=Math.abs(e-s);if(!Number.isFinite(e)||!Number.isFinite(s)||e<=0||s<=0||risk===0){document.getElementById('calcMessage').textContent='Enter positive entry and stop values that are different.';return}const valid=d==='long'?s<e:s>e;if(!valid){document.getElementById('calcMessage').textContent='For an upside study, stop should be below entry; for a downside study, stop should be above entry.';return}const target=d==='long'?e+r*risk:e-r*risk;document.getElementById('risk').textContent=risk.toLocaleString(undefined,{maximumFractionDigits:8});document.getElementById('target').textContent=target.toLocaleString(undefined,{maximumFractionDigits:8});document.getElementById('reward').textContent=(risk*r).toLocaleString(undefined,{maximumFractionDigits:8});document.getElementById('calcMessage').textContent='Illustrative 1:'+r+' mathematical level only. This does not assess market structure or whether the target is realistically reachable.'};
 document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>document.getElementById(id).value='');['risk','target','reward'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('calcMessage').textContent='Targets are mathematical scenarios only. Fees, spread, slippage and nearby support/resistance are not included.'};
@@ -88,31 +81,42 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
  function stopFeed(){if(socket){try{socket.close()}catch(e){}socket=null}}
  function clearPosition(){if(candleSeries){positionLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(e){}})}positionLines=[];['strategySL','strategyTP1','strategyTP2'].forEach(id=>document.getElementById(id).textContent='—');}
  function setWaiting(message){clearPosition();statusEl.textContent=message}
- function readSavedStrategyLines(){
+ function readSavedStrategyLines(tf){
   try{
    const saved=JSON.parse(localStorage.getItem('lwa-chart-studio-v1')||'{}');
    const expectedSymbol='BINANCE:'+symbolEl.value;
-   const expectedInterval=({'15m':'15','1h':'60','4h':'240','1d':'D','1w':'W','1M':'M'})[intervalEl.value];
    const drawings=Array.isArray(saved.liveDrawings)?saved.liveDrawings:[];
-   // Only use explicitly tagged, price-anchored trendlines saved for this exact market and timeframe.
-   return drawings.filter(d=>['BRS','BLS'].includes(d.strategyRole)&&
-    d.symbol===expectedSymbol&&
-    String(d.interval)===expectedInterval&&
-    d.anchor==='price-time'&&
-    ['trend','ray','extended'].includes(d.type)&&
-    Number.isFinite(Number(d.x1))&&Number.isFinite(Number(d.y1))&&
-    Number.isFinite(Number(d.x2))&&Number.isFinite(Number(d.y2)));
+   return drawings.filter(d=>['BRS','BLS'].includes(d.strategyRole)&&d.symbol===expectedSymbol&&String(d.interval)===tf&&d.anchor==='price-time'&&['trend','ray','extended'].includes(d.type)&&[d.x1,d.y1,d.x2,d.y2].every(v=>Number.isFinite(Number(v))));
   }catch(e){return []}
  }
  function projectLinePrice(d,time){
   if(d.anchor!=='price-time'||!['trend','ray','extended'].includes(d.type))return null;
   const x1=Number(d.x1),y1=Number(d.y1),x2=Number(d.x2),y2=Number(d.y2);
   if(![x1,y1,x2,y2,time].every(Number.isFinite)||x1===x2||y1<=0||y2<=0)return null;
-  const slope=(y2-y1)/(x2-x1),projected=y1+slope*(time-x1);
+  const projected=y1+((y2-y1)/(x2-x1))*(time-x1);
   if(!Number.isFinite(projected)||projected<=0)return null;
-  // A ray only extends forward from its first anchor.
   if(d.type==='ray'&&((x2>x1&&time<x1)||(x2<x1&&time>x1)))return null;
   return projected;
+ }
+ async function getLastClosedCandles(interval){
+  const url='https://data-api.binance.vision/api/v3/klines?symbol='+symbolEl.value+'&interval='+interval+'&limit=8';
+  const response=await fetch(url);if(!response.ok)throw new Error('Candle data unavailable for '+interval);
+  const rows=await response.json(),now=Date.now();
+  return rows.filter(k=>Number(k[6])<now-1000).map(k=>({time:Math.floor(Number(k[0])/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],closeTime:+k[6]})).filter(k=>[k.time,k.open,k.high,k.low,k.close].every(Number.isFinite)&&k.open>0&&k.high>0&&k.low>0&&k.close>0).slice(-3);
+ }
+ async function evaluateTimeframe(tf,interval,label,weight){
+  const [lines,candles]=await Promise.all([Promise.resolve(readSavedStrategyLines(tf)),getLastClosedCandles(interval)]);
+  if(!lines.length||!candles.length)return {tf,label,weight,side:null,reason:'No labelled line or closed candle'};
+  const candle=candles[candles.length-1],hits=[];
+  for(const line of lines){
+   const price=projectLinePrice(line,candle.time);if(!Number.isFinite(price))continue;
+   if(line.strategyRole==='BLS'&&candle.low<=price&&candle.close>price&&candle.close>candle.open)hits.push({side:'bullish',role:'BLS',price,candle});
+   if(line.strategyRole==='BRS'&&candle.high>=price&&candle.close<price&&candle.close<candle.open)hits.push({side:'bearish',role:'BRS',price,candle});
+  }
+  const sides=[...new Set(hits.map(h=>h.side))];
+  if(sides.length!==1)return {tf,label,weight,side:null,reason:sides.length?'Conflicting rejection candles':'No closed-candle rejection'};
+  hits.sort((a,b)=>Math.abs(candle.close-a.price)-Math.abs(candle.close-b.price));
+  return {...hits[0],tf,label,weight,reason:'Closed candle touched and rejected the labelled line'};
  }
  function showPosition(sl,tp1,tp2){
   const values=[sl,tp1,tp2].map(Number);if(values.some(v=>!Number.isFinite(v)||v<=0))return false;
@@ -147,28 +151,32 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
   }catch(err){if(id===requestId)statusEl.textContent='Market data unavailable: '+err.message}
  }
  symbolEl.addEventListener('change',loadChart);intervalEl.addEventListener('change',loadChart);
- document.getElementById('startStrategyAnalysis').addEventListener('click',()=>{
-  setWaiting('Analyzing saved strategy lines…');
-  const bufferInput=document.getElementById('strategySLBuffer');
-  const buffer=Number(bufferInput.value);
-  if(bufferInput.value.trim()===''||!Number.isFinite(buffer)||buffer<=0){statusEl.textContent='WAIT · Set an SL buffer greater than zero in the same price units as the chart.';return}
-  const checks=[...document.querySelectorAll('#checks input')];
-  if(checks.some(x=>!x.checked)){statusEl.textContent='WAIT · Complete the setup review checklist first.';return}
-  if(!Number.isFinite(lastPrice)||!Number.isFinite(lastCandleTime)){statusEl.textContent='WAIT · Live candle data is not ready.';return}
-  const lines=readSavedStrategyLines();
-  const candidates=lines.map(d=>({role:d.strategyRole,price:projectLinePrice(d,lastCandleTime)})).filter(x=>Number.isFinite(x.price));
-  if(!candidates.length){statusEl.textContent='WAIT · No usable BRS/BLS line found for this market and timeframe.';return}
-  const eligible=candidates.filter(x=>x.role==='BLS'?x.price<lastPrice:x.role==='BRS'?x.price>lastPrice:false);
-  if(!eligible.length){statusEl.textContent='WAIT · No valid support-below-price or resistance-above-price line is available.';return}
-  eligible.sort((a,b)=>Math.abs(lastPrice-a.price)-Math.abs(lastPrice-b.price));
-  const line=eligible[0],longSide=line.role==='BLS';
-  const sl=longSide?line.price-buffer:line.price+buffer;
-  const risk=Math.abs(lastPrice-sl);
-  if(sl<=0||risk<=0){statusEl.textContent='WAIT · The selected SL buffer creates an invalid price level.';return}
-  const tp1=longSide?lastPrice+2*risk:lastPrice-2*risk;
-  const tp2=longSide?lastPrice+5*risk:lastPrice-5*risk;
-  if(tp2<=0||!showPosition(sl,tp1,tp2)){statusEl.textContent='WAIT · Could not validate the calculated levels.';return}
-  statusEl.textContent='Levels calculated from the nearest labelled line. TP1 uses 1:2 and TP2 uses 1:5 planning ratios; verify the setup on the chart.';
+ let analysisRunning=false;
+ document.getElementById('startStrategyAnalysis').addEventListener('click',async()=>{
+  if(analysisRunning)return;analysisRunning=true;
+  const button=document.getElementById('startStrategyAnalysis');button.disabled=true;button.textContent='Analyzing…';
+  setWaiting('Checking latest closed candles on Monthly, Weekly and 4H…');
+  try{
+   const bufferInput=document.getElementById('strategySLBuffer'),buffer=Number(bufferInput.value);
+   if(bufferInput.value.trim()===''||!Number.isFinite(buffer)||buffer<=0){statusEl.textContent='WAIT · Set an SL buffer greater than zero in chart price units.';return}
+   if(boxes.some(x=>!x.checked)){statusEl.textContent='WAIT · Complete the Monthly, Weekly and liquidity context review first.';return}
+   const [monthly,weekly,fourHour]=await Promise.all([
+    evaluateTimeframe('M','1M','Monthly',3),evaluateTimeframe('W','1w','Weekly',2),evaluateTimeframe('240','4h','4H',1)
+   ]);
+   const checks=[monthly,weekly,fourHour],base=fourHour;
+   if(!base.side){statusEl.textContent='WAIT · No valid 4H closed-candle rejection at a saved BRS/BLS line. '+base.reason+'.';return}
+   const higher=checks.filter(x=>x.label!=='4H'&&x.side);
+   const conflict=checks.some(x=>x.label!=='4H'&&x.side&&x.side!==base.side);
+   if(conflict){statusEl.textContent='WAIT · 4H rejection conflicts with Monthly or Weekly direction. Wait for alignment.';return}
+   const sameHigher=higher.filter(x=>x.side===base.side),line=base,longSide=line.side==='bullish',entry=Number(line.candle.close);
+   const sl=longSide?line.price-buffer:line.price+buffer,risk=Math.abs(entry-sl);
+   if(!Number.isFinite(entry)||sl<=0||risk<=0){statusEl.textContent='WAIT · SL buffer creates an invalid level for this rejection.';return}
+   const tp1=longSide?entry+2*risk:entry-2*risk,tp2=longSide?entry+5*risk:entry-5*risk;
+   if(tp2<=0||!showPosition(sl,tp1,tp2)){statusEl.textContent='WAIT · Could not validate the calculated SL/TP levels.';return}
+   const strength=sameHigher.length===2?'Monthly + Weekly confirmation':sameHigher.length===1?(sameHigher[0].label+' confirmation'):'4H only · no higher-timeframe confirmation';
+   statusEl.textContent='Closed 4H rejection found · '+strength+'. SL is beyond the 4H trendline using the entered buffer; TP1 = 1:2 and TP2 = 1:5 from the rejection candle close. Educational calculation only.';
+  }catch(err){statusEl.textContent='WAIT · Analysis could not finish: '+(err.message||'market data unavailable')+'.'}
+  finally{analysisRunning=false;button.disabled=false;button.textContent='Start Analyzing'}
  });
  loadChart();
 })();
