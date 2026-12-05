@@ -83,10 +83,23 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
  const statusEl=document.getElementById('strategyChartStatus'), priceEl=document.getElementById('strategyChartPrice');
  const signalEl=document.getElementById('strategySignal');
  if(!host||!window.LightweightCharts){if(statusEl)statusEl.textContent='Chart library unavailable. Refresh to retry.';return}
- let chart=null,candleSeries=null,socket=null,resizeObserver=null,lastPrice=null,requestId=0;
+ let chart=null,candleSeries=null,socket=null,resizeObserver=null,lastPrice=null,requestId=0,positionLines=[];
  const intervalMap={'15m':'15m','1h':'1h','4h':'4h','1d':'1d','1w':'1w','1M':'1M'};
  function stopFeed(){if(socket){try{socket.close()}catch(e){}socket=null}}
- function setWaiting(message){signalEl.textContent='WAIT';signalEl.style.color='var(--amber)';document.getElementById('strategyEntry').textContent='—';document.getElementById('strategySL').textContent='—';document.getElementById('strategyTPs').textContent='— / —';statusEl.textContent=message}
+ function clearPosition(){if(candleSeries){positionLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(e){}})}positionLines=[];['strategyEntry','strategySL','strategyTPs'].forEach(id=>document.getElementById(id).textContent='—');}
+ function setWaiting(message){signalEl.textContent='WAIT';signalEl.style.color='var(--amber)';clearPosition();statusEl.textContent=message}
+ function showPosition(direction,entry,sl,tp1,tp2){
+  const values=[entry,sl,tp1,tp2].map(Number);if(values.some(v=>!Number.isFinite(v)||v<=0))return false;
+  if(direction!=='LONG'&&direction!=='SHORT')return false;
+  clearPosition();
+  const defs=[['Entry',values[0],'#ffffff'],['SL',values[1],'#ff7777'],['TP1',values[2],'#b6ff3b'],['TP2',values[3],'#4ddc91']];
+  positionLines=defs.map(([title,price,color])=>candleSeries.createPriceLine({price, title, color, lineWidth:2, lineStyle:LightweightCharts.LineStyle.Solid, axisLabelVisible:true, axisLabelColor:color, axisLabelTextColor:'#071006'}));
+  signalEl.textContent=direction;signalEl.style.color=direction==='LONG'?'var(--green)':'var(--red)';
+  document.getElementById('strategyEntry').textContent=values[0].toLocaleString('en-US',{maximumFractionDigits:8});
+  document.getElementById('strategySL').textContent=values[1].toLocaleString('en-US',{maximumFractionDigits:8});
+  document.getElementById('strategyTPs').textContent=values[2].toLocaleString('en-US',{maximumFractionDigits:8})+' / '+values[3].toLocaleString('en-US',{maximumFractionDigits:8});
+  return true;
+ }
  async function loadChart(){
   const id=++requestId;stopFeed();setWaiting('Loading '+symbolEl.value+' live candles…');
   if(chart){chart.remove();chart=null}
@@ -113,9 +126,13 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
  }
  symbolEl.addEventListener('change',loadChart);intervalEl.addEventListener('change',loadChart);
  document.getElementById('startStrategyAnalysis').addEventListener('click',()=>{
-  // Do not fabricate a signal: BRS/BLS thresholds and exact SL/TP formulas
-  // still need to be encoded from the user's final rule definitions.
-  setWaiting('Chart loaded. BRS/BLS rule engine needs exact machine-readable entry, SL, TP1 and TP2 rules before it can calculate levels.');
+  setWaiting('Analyzing the recorded rules…');
+  const names=[...document.querySelectorAll('#checks .check')];
+  const missing=names.filter(label=>!label.querySelector('input').checked).map(label=>label.textContent.trim());
+  if(missing.length){statusEl.textContent='WAIT · '+missing.length+' rule checks still pending: '+missing.join(' · ');return}
+  // Checklist completion is not enough to infer an actual trendline or a valid setup.
+  // Never invent a LONG/SHORT signal or price levels without the user's BRS/BLS line data.
+  statusEl.textContent='WAIT · All review boxes are checked, but automatic signal calculation needs the actual BRS/BLS trendline level and confirmed candle interaction. No position levels have been fabricated.';
  });
  loadChart();
 })();
