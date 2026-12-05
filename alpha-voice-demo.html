@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b09">
+<title>Alpha Voice — Voice Test</title>
+<style>
+:root{color-scheme:dark;--bg:#070b09;--panel:#101812;--green:#b6ff3b;--muted:#9aa79b;--line:rgba(182,255,59,.2)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 80% 10%,#b6ff3b12,transparent 35%),var(--bg);color:#f4f8f2;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:min(680px,100%);border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,#111b14,#0b100d);padding:clamp(22px,5vw,38px);box-shadow:0 25px 90px #0008}
+.brand{color:var(--green);font-size:12px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.05em;margin:12px 0}p{color:var(--muted);line-height:1.7}.field{display:grid;gap:9px;margin:22px 0}label{font-size:12px;color:#c9d3ca;font-weight:750}textarea,select{width:100%;border:1px solid #ffffff20;border-radius:13px;background:#080e0a;color:#fff;padding:14px;font:inherit}textarea{min-height:145px;resize:vertical}select{min-height:48px}.actions{display:flex;gap:10px;flex-wrap:wrap}button{border:0;border-radius:99px;padding:13px 20px;font-weight:850;cursor:pointer}.play{background:var(--green);color:#071006}.stop{background:transparent;color:#fff;border:1px solid #ffffff35}.status{margin-top:18px;padding:13px;border-radius:12px;background:#080e0a;color:var(--muted);font-size:12px;line-height:1.6}.note{font-size:11px;color:#829086;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">Learn With Alpha · Voice Lab</div>
+<h1>Alpha Voice</h1>
+<p>फ्री वॉइस टेस्ट। नीचे हिंदी टेक्स्ट लिखें, उपलब्ध आवाज़ चुनें और सुनें। कोई API key या paid service नहीं चाहिए।</p>
+<div class="field"><label for="voiceText">टेस्ट टेक्स्ट</label><textarea id="voiceText">नमस्ते! Learn With Alpha में आपका स्वागत है। आज हम ट्रेडिंग और मार्केट को आसान भाषा में समझेंगे।</textarea></div>
+<div class="field"><label for="voiceSelect">आपके डिवाइस में उपलब्ध आवाज़ें</label><select id="voiceSelect"><option value="">आवाज़ें लोड हो रही हैं…</option></select></div>
+<div class="actions"><button class="play" id="playBtn" type="button">▶ आवाज़ सुनें</button><button class="stop" id="stopBtn" type="button">■ रोकें</button></div>
+<div class="status" id="voiceStatus" role="status" aria-live="polite">आवाज़ें लोड हो रही हैं…</div>
+<div class="note">ध्यान दें: यह टेस्ट आपके ब्राउज़र/डिवाइस की built-in voices इस्तेमाल करता है। अलग-अलग डिवाइस पर आवाज़ अलग हो सकती है।</div>
+</main>
+<script src="/assets/alpha-voice.js"></script>
+<script>
+(() => {
+ const select=document.getElementById('voiceSelect');
+ const status=document.getElementById('voiceStatus');
+ const text=document.getElementById('voiceText');
+ const fill=()=>{
+   const voices=window.AlphaVoice?.getVoices?.()||[];
+   const previous=select.value;
+   select.innerHTML='';
+   const hindi=voices.filter(v=>/^hi([-_]|$)/i.test(v.lang));
+   const sorted=[...hindi,...voices.filter(v=>!hindi.includes(v))];
+   sorted.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' · '+v.lang+(v.localService?' · device':'');select.appendChild(o)});
+   if(!sorted.length){select.innerHTML='<option value="">No voices found</option>';status.textContent='इस ब्राउज़र में speech synthesis उपलब्ध नहीं है या अभी कोई voice लोड नहीं हुई।';return}
+   const firstHindi=sorted.findIndex(v=>/^hi([-_]|$)/i.test(v.lang));
+   select.value=String(firstHindi>=0?firstHindi:0);
+   if(previous&&Number(previous)<sorted.length)select.value=previous;
+   status.textContent=hindi.length?'Hindi voice मिल गई। Play दबाकर टेस्ट करें।':'Hindi voice इस डिवाइस पर नहीं मिली। दूसरी उपलब्ध voice टेस्ट कर सकते हैं।';
+   window.alphaVoiceChoices=sorted;
+ };
+ fill();
+ if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=fill;
+ document.getElementById('playBtn').addEventListener('click',()=>{
+   const voice=window.alphaVoiceChoices?.[Number(select.value)];
+   const result=window.AlphaVoice.speak(text.value,{voice,rate:.96,onEnd:()=>status.textContent='प्लेबैक पूरा हुआ।',onError:e=>status.textContent='Voice error: '+e.error});
+   status.textContent=result.ok?'Playing with: '+result.voice+' ('+result.lang+')':result.reason;
+ });
+ document.getElementById('stopBtn').addEventListener('click',()=>{window.AlphaVoice.stop();status.textContent='प्लेबैक रोक दिया गया।'});
+})();
+</script>
+</body>
+</html>
