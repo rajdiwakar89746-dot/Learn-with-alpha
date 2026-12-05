@@ -16,10 +16,10 @@
 #alphaStrategyLiveChart{height:430px;width:100%;background:#070b09}
 .strategy-chart-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
 .strategy-signal{font-weight:900;color:var(--amber)}
-.strategy-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
+.strategy-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px}
 .strategy-level{border:1px solid var(--line);border-radius:9px;padding:10px;background:#080b09}
 .strategy-level span{display:block;color:var(--muted);font-size:10px}.strategy-level b{display:block;margin-top:5px;font-size:13px}
-@media(max-width:600px){#alphaStrategyLiveChart{height:340px}.strategy-levels{grid-template-columns:repeat(3,minmax(0,1fr))}.strategy-level b{font-size:12px}}
+@media(max-width:600px){#alphaStrategyLiveChart{height:340px}.strategy-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.strategy-level b{font-size:12px}}
 
 /* Premium 3D trading terminal skin */
 :root{--bg:#030504;--panel:#090f0b;--line:#243229;--green:#b8ff45;--muted:#9ba99f;--text:#f5f8f5;--red:#ff727c;--amber:#ffd27a}
@@ -28,6 +28,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#18351e 0%,#07100a 34%,#0203
 .brand{letter-spacing:.12em}.hero{padding:48px 0 28px}.hero h1{font-size:clamp(38px,6vw,66px);text-shadow:0 8px 35px #9eff3b24}
 .hero p{font-size:14px;color:#b8c5bb}
 .notice{border-color:#314936;background:linear-gradient(120deg,#101e12dd,#080d09dd);box-shadow:inset 0 1px #ffffff0a,0 12px 35px #0008}
+.grid{display:none!important}
 .strategy-chart-card{border-color:#314737;background:linear-gradient(145deg,rgba(13,24,15,.96),rgba(4,8,5,.98));box-shadow:0 22px 70px #000b,inset 0 1px #ffffff12;transform:perspective(1200px) rotateX(.35deg);transition:transform .35s,border-color .35s,box-shadow .35s}
 .strategy-chart-card:hover{transform:perspective(1200px) rotateX(0deg) translateY(-2px);border-color:#57764a;box-shadow:0 28px 80px #000c,0 0 35px #a6ff3b0b}
 .strategy-chart-head{background:linear-gradient(110deg,#101c12,#080d09);padding:18px}
@@ -67,6 +68,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#18351e 0%,#07100a 34%,#0203
  </div>
  <div id="alphaStrategyLiveChart"></div>
  <div class="strategy-levels">
+  <div class="strategy-level"><span>Entry</span><b id="strategyEntry">—</b></div>
   <div class="strategy-level"><span>Stop Loss (SL)</span><b id="strategySL">—</b></div>
   <div class="strategy-level"><span>Take Profit 1 (TP1)</span><b id="strategyTP1">—</b></div>
   <div class="strategy-level"><span>Take Profit 2 (TP2)</span><b id="strategyTP2">—</b></div>
@@ -104,6 +106,9 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
  const signalEl=null;
  if(!host||!window.LightweightCharts){if(statusEl)statusEl.textContent='Chart library unavailable. Refresh to retry.';return}
  let chart=null,candleSeries=null,socket=null,pollTimer=null,resizeObserver=null,lastPrice=null,lastCandleTime=null,requestId=0,positionLines=[];
+ const signalNode=document.getElementById('strategySignal');
+ const signalObserver=new MutationObserver(()=>{const t=(statusEl.textContent||'').trim();if(signalNode){if(t.startsWith('LONG')){signalNode.textContent='LONG';signalNode.style.color='var(--green)'}else if(t.startsWith('SHORT')){signalNode.textContent='SHORT';signalNode.style.color='var(--red)'}else{signalNode.textContent='WAIT';signalNode.style.color='var(--amber)'}}});
+ signalObserver.observe(statusEl,{childList:true,characterData:true,subtree:true});
  const intervalMap={'15m':'15m','1h':'1h','4h':'4h','1d':'1d','1w':'1w','1M':'1M'};
  function stopFeed(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}if(socket){try{socket.close()}catch(e){}socket=null}}
  function startPollingFallback(id,sym,iv){
@@ -126,7 +131,7 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
   };
   refresh();pollTimer=setInterval(refresh,10000);
  }
- function clearPosition(){if(candleSeries){positionLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(e){}})}positionLines=[];['strategySL','strategyTP1','strategyTP2'].forEach(id=>document.getElementById(id).textContent='—');}
+ function clearPosition(){if(candleSeries){positionLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(e){}})}positionLines=[];['strategyEntry','strategySL','strategyTP1','strategyTP2'].forEach(id=>document.getElementById(id).textContent='—');}
  function setWaiting(message){clearPosition();statusEl.textContent=message;const signal=document.getElementById('strategySignal');if(signal){signal.textContent='WAIT';signal.style.color='var(--amber)'}}
  function readSavedStrategyLines(tf){
   try{
@@ -174,12 +179,12 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
   hits.sort((a,b)=>Math.abs(a.candle.close-a.price)-Math.abs(b.candle.close-b.price));
   return {...hits[0],tf,label,weight,reason:'Trendline rejection followed by two closed candles holding beyond the line'};
  }
- function showPosition(sl,tp1,tp2){
-  const values=[sl,tp1,tp2].map(Number);if(values.some(v=>!Number.isFinite(v)||v<=0))return false;
+ function showPosition(entry,sl,tp1,tp2){
+  const values=[entry,sl,tp1,tp2].map(Number);if(values.some(v=>!Number.isFinite(v)||v<=0))return false;
   clearPosition();
-  const defs=[['SL',values[0],'#ff7777'],['TP1',values[1],'#b6ff3b'],['TP2',values[2],'#4ddc91']];
+  const defs=[['ENTRY',values[0],'#e5f2e7'],['SL',values[1],'#ff7777'],['TP1',values[2],'#b6ff3b'],['TP2',values[3],'#4ddc91']];
   positionLines=defs.map(([title,price,color])=>candleSeries.createPriceLine({price,title,color,lineWidth:2,lineStyle:LightweightCharts.LineStyle.Solid,axisLabelVisible:true,axisLabelColor:color,axisLabelTextColor:'#071006'}));
-  ['strategySL','strategyTP1','strategyTP2'].forEach((id,i)=>document.getElementById(id).textContent=values[i].toLocaleString('en-US',{maximumFractionDigits:8}));
+  ['strategyEntry','strategySL','strategyTP1','strategyTP2'].forEach((id,i)=>document.getElementById(id).textContent=values[i].toLocaleString('en-US',{maximumFractionDigits:8}));
   return true;
  }
  async function loadChart(){
@@ -228,7 +233,7 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
    const sl=longSide?line.price-buffer:line.price+buffer,risk=Math.abs(entry-sl);
    if(!Number.isFinite(entry)||sl<=0||risk<=0){statusEl.textContent='WAIT · SL buffer creates an invalid level for this rejection.';return}
    const tp1=longSide?entry+2*risk:entry-2*risk,tp2=longSide?entry+5*risk:entry-5*risk;
-   if(tp2<=0||!showPosition(sl,tp1,tp2)){statusEl.textContent='WAIT · Could not validate the calculated SL/TP levels.';return}
+   if(tp2<=0||!showPosition(entry,sl,tp1,tp2)){statusEl.textContent='WAIT · Could not validate the calculated SL/TP levels.';return}
    const strengthScore=checks.filter(x=>x.side===base.side).reduce((sum,x)=>sum+x.weight,0);
    const strength=sameHigher.length===2?'Monthly + Weekly confirmation':sameHigher.length===1?(sameHigher[0].label+' confirmation'):'4H only · no higher-timeframe confirmation';
    statusEl.textContent=(longSide?'LONG':'SHORT')+' · Setup conditions detected. '+strength+'. Educational calculation only.';document.getElementById('strategySignal').textContent=longSide?'LONG':'SHORT';document.getElementById('strategySignal').style.color=longSide?'var(--green)':'var(--red)';
