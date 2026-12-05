@@ -173,8 +173,9 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
    if(!Number.isFinite(entry)||sl<=0||risk<=0){statusEl.textContent='WAIT · SL buffer creates an invalid level for this rejection.';return}
    const tp1=longSide?entry+2*risk:entry-2*risk,tp2=longSide?entry+5*risk:entry-5*risk;
    if(tp2<=0||!showPosition(sl,tp1,tp2)){statusEl.textContent='WAIT · Could not validate the calculated SL/TP levels.';return}
+   const strengthScore=checks.filter(x=>x.side===base.side).reduce((sum,x)=>sum+x.weight,0);
    const strength=sameHigher.length===2?'Monthly + Weekly confirmation':sameHigher.length===1?(sameHigher[0].label+' confirmation'):'4H only · no higher-timeframe confirmation';
-   statusEl.textContent='Closed 4H rejection found · '+strength+'. SL is beyond the 4H trendline using the entered buffer; TP1 = 1:2 and TP2 = 1:5 from the rejection candle close. Educational calculation only.';
+   statusEl.textContent='Closed 4H rejection found · timeframe strength '+strengthScore+'/6 · '+strength+'. SL is beyond the 4H trendline using the entered buffer; TP1 = 1:2 and TP2 = 1:5 from the rejection candle close. Educational calculation only.';
   }catch(err){statusEl.textContent='WAIT · Analysis could not finish: '+(err.message||'market data unavailable')+'.'}
   finally{analysisRunning=false;button.disabled=false;button.textContent='Start Analyzing'}
  });
