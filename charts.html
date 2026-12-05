@@ -450,6 +450,7 @@ const css=document.createElement('style');css.textContent=`#aib,#aimic{position:
 .aibd{border:1px solid;border-radius:8px;padding:6px 8px;font-weight:700;text-align:center;margin-bottom:6px;letter-spacing:.3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .aiscn{color:#ff5272;font-weight:600;padding:12px 0}.aiscn span{animation:aidot 1s infinite}.aiscn span:nth-child(2){animation-delay:.2s}.aiscn span:nth-child(3){animation-delay:.4s}@keyframes aidot{50%{opacity:.1}}
 @media(max-width:640px){#aip{left:4px;right:4px;width:auto;top:auto;bottom:34px;max-height:55%}}
+`;
 css.textContent+=`
 /* Alpha AI cinematic full-screen launch */
 #alphalaunch{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#17264b 0%,#080d1b 42%,#02040b 100%);color:#f4f7ff;perspective:1200px;isolation:isolate}
@@ -506,7 +507,7 @@ css.textContent+=`
 #aip .ai-suggestions{max-width:960px;margin:18px auto}
 @media(prefers-reduced-motion:reduce){#alphalaunch *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 `;
-`;document.head.appendChild(css);
+document.head.appendChild(css);
 const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Hey Alpha voice';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
