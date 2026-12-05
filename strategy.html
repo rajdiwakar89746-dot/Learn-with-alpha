@@ -106,17 +106,26 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
  }
  async function evaluateTimeframe(tf,interval,label,weight){
   const [lines,candles]=await Promise.all([Promise.resolve(readSavedStrategyLines(tf)),getLastClosedCandles(interval)]);
-  if(!lines.length||!candles.length)return {tf,label,weight,side:null,reason:'No labelled line or closed candle'};
-  const candle=candles[candles.length-1],hits=[];
+  if(!lines.length||candles.length<3)return {tf,label,weight,side:null,reason:'Need a labelled line and three closed candles'};
+  const rejection=candles[candles.length-3],followOne=candles[candles.length-2],followTwo=candles[candles.length-1],hits=[];
   for(const line of lines){
-   const price=projectLinePrice(line,candle.time);if(!Number.isFinite(price))continue;
-   if(line.strategyRole==='BLS'&&candle.low<=price&&candle.close>price&&candle.close>candle.open)hits.push({side:'bullish',role:'BLS',price,candle});
-   if(line.strategyRole==='BRS'&&candle.high>=price&&candle.close<price&&candle.close<candle.open)hits.push({side:'bearish',role:'BRS',price,candle});
+   const rejectionPrice=projectLinePrice(line,rejection.time);
+   const followOnePrice=projectLinePrice(line,followOne.time);
+   const followTwoPrice=projectLinePrice(line,followTwo.time);
+   if(![rejectionPrice,followOnePrice,followTwoPrice].every(Number.isFinite))continue;
+   if(line.strategyRole==='BLS'&&
+      rejection.low<=rejectionPrice&&rejection.close>rejectionPrice&&rejection.close>rejection.open&&
+      followOne.close>followOnePrice&&followTwo.close>followTwoPrice)
+    hits.push({side:'bullish',role:'BLS',price:rejectionPrice,candle:followTwo,rejectionCandle:rejection});
+   if(line.strategyRole==='BRS'&&
+      rejection.high>=rejectionPrice&&rejection.close<rejectionPrice&&rejection.close<rejection.open&&
+      followOne.close<followOnePrice&&followTwo.close<followTwoPrice)
+    hits.push({side:'bearish',role:'BRS',price:rejectionPrice,candle:followTwo,rejectionCandle:rejection});
   }
   const sides=[...new Set(hits.map(h=>h.side))];
-  if(sides.length!==1)return {tf,label,weight,side:null,reason:sides.length?'Conflicting rejection candles':'No closed-candle rejection'};
-  hits.sort((a,b)=>Math.abs(candle.close-a.price)-Math.abs(candle.close-b.price));
-  return {...hits[0],tf,label,weight,reason:'Closed candle touched and rejected the labelled line'};
+  if(sides.length!==1)return {tf,label,weight,side:null,reason:sides.length?'Conflicting rejection directions':'No rejection followed by two confirming candle closes'};
+  hits.sort((a,b)=>Math.abs(a.candle.close-a.price)-Math.abs(b.candle.close-b.price));
+  return {...hits[0],tf,label,weight,reason:'Trendline rejection followed by two closed candles holding beyond the line'};
  }
  function showPosition(sl,tp1,tp2){
   const values=[sl,tp1,tp2].map(Number);if(values.some(v=>!Number.isFinite(v)||v<=0))return false;
