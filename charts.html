@@ -247,7 +247,30 @@ document.querySelectorAll('[data-open-drawings]').forEach(b=>b.onclick=()=>{cons
 function persistLive(){saved={...saved,liveDrawings};try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch(e){}}
 function sizeLiveDraw(){let r=liveDraw.getBoundingClientRect();liveDraw.width=Math.max(1,Math.round(r.width*devicePixelRatio));liveDraw.height=Math.max(1,Math.round(r.height*devicePixelRatio));liveCtx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);paintLiveDraw()}
 function drawOne(d,w,h){const X=v=>d.anchor==='price-time'?(nativeChart?.timeScale().timeToCoordinate(v)??0):v*w,Y=v=>d.anchor==='price-time'?(mainSeries?.priceToCoordinate(v)??0):v*h,x1=X(d.x1||0),y1=Y(d.y1||0),x2=X(d.x2||d.x1||0),y2=Y(d.y2||d.y1||0);liveCtx.strokeStyle=d.color||'#f4d16d';liveCtx.fillStyle=d.color||'#f4d16d';liveCtx.lineWidth=d.width||1.7;liveCtx.lineCap='round';liveCtx.lineJoin='round';liveCtx.beginPath();if(d.type==='highlighter'){liveCtx.globalAlpha=.28;liveCtx.lineWidth=Math.max(7,(d.width||1.7)*5)}
-if(d.type==='level'||d.type==='h-ray'){let yy=d.anchor==='price-time'?y1:(d.y||y1);liveCtx.moveTo(d.type==='level'?0:x1,yy);liveCtx.lineTo(w,yy)}
+if(['trend','ray','extended'].includes(d.type)){
+  const dx=x2-x1,dy=y2-y1;
+  let ax=x1,ay=y1,bx=x2,by=y2;
+  if(d.type!=='trend'&&Math.abs(dx)+Math.abs(dy)>0.001){
+    const candidates=[];
+    if(Math.abs(dx)>0.001){for(const xx of [0,w]){const t=(xx-x1)/dx,yy=y1+t*dy;if(yy>=0&&yy<=h)candidates.push({x:xx,y:yy,t})}}
+    if(Math.abs(dy)>0.001){for(const yy of [0,h]){const t=(yy-y1)/dy,xx=x1+t*dx;if(xx>=0&&xx<=w)candidates.push({x:xx,y:yy,t})}}
+    if(d.type==='ray'){const end=candidates.filter(p=>p.t>=1).sort((a,b)=>a.t-b.t)[0];if(end){bx=end.x;by=end.y}}
+    else {const before=candidates.filter(p=>p.t<=0).sort((a,b)=>b.t-a.t)[0],after=candidates.filter(p=>p.t>=1).sort((a,b)=>a.t-b.t)[0];if(before&&after){ax=before.x;ay=before.y;bx=after.x;by=after.y}}
+  }
+  liveCtx.moveTo(ax,ay);liveCtx.lineTo(bx,by);
+}else if(d.type==='arrow'){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,head=Math.min(14,Math.max(7,len*.22)),a=Math.atan2(dy,dx);
+  liveCtx.moveTo(x1,y1);liveCtx.lineTo(x2,y2);
+  liveCtx.lineTo(x2-head*Math.cos(a-.48),y2-head*Math.sin(a-.48));
+  liveCtx.moveTo(x2,y2);liveCtx.lineTo(x2-head*Math.cos(a+.48),y2-head*Math.sin(a+.48));
+}else if(d.type==='channel'){
+  const off=d.offset!=null?(d.anchor==='price-time'?Math.abs((mainSeries?.priceToCoordinate(d.y1+d.offset)??y1)-y1):Math.abs(d.offset)*h):Math.max(8,Math.abs(y2-y1)*.25);
+  liveCtx.moveTo(x1,y1);liveCtx.lineTo(x2,y2);
+  liveCtx.moveTo(x1,y1-off);liveCtx.lineTo(x2,y2-off);
+  liveCtx.moveTo(x1,y1+off);liveCtx.lineTo(x2,y2+off);
+  liveCtx.moveTo(x1,y1-off);liveCtx.lineTo(x1,y1+off);
+  liveCtx.moveTo(x2,y2-off);liveCtx.lineTo(x2,y2+off);
+}else if(d.type==='level'||d.type==='h-ray'){let yy=d.anchor==='price-time'?y1:(d.y||y1);liveCtx.moveTo(d.type==='level'?0:x1,yy);liveCtx.lineTo(w,yy)}
 else if(d.type==='vertical'){liveCtx.moveTo(x1,0);liveCtx.lineTo(x1,h)}
 else if(d.type==='cross'){liveCtx.moveTo(0,y1);liveCtx.lineTo(w,y1);liveCtx.moveTo(x1,0);liveCtx.lineTo(x1,h)}
 else if(d.type==='rect'||d.type==='gann-box'||d.type==='gann-square'||d.type==='gann-fixed-square'){liveCtx.strokeRect(x1,y1,x2-x1,y2-y1);if(d.type.startsWith('gann-')){for(let i=1;i<8;i++){let xx=x1+(x2-x1)*i/8,yy=y1+(y2-y1)*i/8;liveCtx.moveTo(xx,y1);liveCtx.lineTo(xx,y2);liveCtx.moveTo(x1,yy);liveCtx.lineTo(x2,yy)}liveCtx.moveTo(x1,y1);liveCtx.lineTo(x2,y2);liveCtx.moveTo(x1,y2);liveCtx.lineTo(x2,y1)}}else if(d.type==='rotated-rect'){liveCtx.save();liveCtx.translate((x1+x2)/2,(y1+y2)/2);liveCtx.rotate(Math.atan2(y2-y1,x2-x1));liveCtx.strokeRect(-Math.abs(x2-x1)/2,-Math.abs(y2-y1)/2,Math.abs(x2-x1),Math.abs(y2-y1));liveCtx.restore()}
