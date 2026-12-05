@@ -87,13 +87,14 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
    try{
     const response=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+symbolEl.value+'&interval='+iv+'&limit=2',{cache:'no-store'});
     if(!response.ok)throw new Error('REST refresh returned '+response.status);
-    const rows=await response.json();
-    for(const k of rows){
-     const candle={time:Math.floor(Number(k[0])/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]};
-     if([candle.time,candle.open,candle.high,candle.low,candle.close].every(Number.isFinite)&&candle.open>0&&candle.high>0&&candle.low>0&&candle.close>0)candleSeries.update(candle);
+    const rows=await response.json(),latest=rows[rows.length-1];
+    if(latest){
+     const candle={time:Math.floor(Number(latest[0])/1000),open:+latest[1],high:+latest[2],low:+latest[3],close:+latest[4]};
+     if([candle.time,candle.open,candle.high,candle.low,candle.close].every(Number.isFinite)&&candle.open>0&&candle.high>0&&candle.low>0&&candle.close>0){
+      candleSeries.update(candle);lastPrice=candle.close;lastCandleTime=candle.time;
+      priceEl.textContent='Latest price: '+lastPrice.toLocaleString('en-US',{maximumFractionDigits:8});
+     }
     }
-    const latest=rows[rows.length-1];
-    if(latest){lastPrice=+latest[4];lastCandleTime=Math.floor(Number(latest[0])/1000);priceEl.textContent='Latest price: '+lastPrice.toLocaleString('en-US',{maximumFractionDigits:8})}
    }catch(err){if(id===requestId)statusEl.textContent='Live stream unavailable; REST candle refresh is retrying.'}
   };
   refresh();pollTimer=setInterval(refresh,10000);
