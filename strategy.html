@@ -30,8 +30,9 @@
 
 <section class="strategy-chart-card" aria-label="Strategy live chart">
  <div class="strategy-chart-head">
-  <div><h2 style="margin:0 0 4px">Live Strategy Chart</h2><div class="sub" style="margin:0">अपना live chart · केवल Entry, SL, TP1 और TP2 levels</div></div>
+  <div><h2 style="margin:0 0 4px">Live Strategy Chart</h2><div class="sub" style="margin:0">अपना live chart · केवल SL, TP1 और TP2 levels</div></div>
   <div class="strategy-chart-controls">
+   <label style="display:flex;align-items:center;gap:6px;color:#aeb9b0;font-size:11px">SL buffer <input id="strategySLBuffer" type="number" min="0" step="any" placeholder="Set points" style="width:100px;border:1px solid #343d36;background:#080b09;color:#fff;padding:9px;border-radius:8px"></label>
    <select id="strategySymbol" aria-label="Market"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="BNBUSDT">BNB / USDT</option><option value="SOLUSDT">SOL / USDT</option></select>
    <select id="strategyInterval" aria-label="Timeframe"><option value="15m">15m</option><option value="1h">1H</option><option value="4h" selected>4H</option><option value="1d">1D</option><option value="1w">1W</option><option value="1M">1M</option></select>
    <button type="button" id="startStrategyAnalysis">Start Analyzing</button>
@@ -143,15 +144,27 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
  }
  symbolEl.addEventListener('change',loadChart);intervalEl.addEventListener('change',loadChart);
  document.getElementById('startStrategyAnalysis').addEventListener('click',()=>{
-  setWaiting('Checking saved BRS/BLS lines…');
+  setWaiting('Analyzing saved strategy lines…');
+  const bufferInput=document.getElementById('strategySLBuffer');
+  const buffer=Number(bufferInput.value);
+  if(bufferInput.value.trim()===''||!Number.isFinite(buffer)||buffer<=0){statusEl.textContent='WAIT · Set an SL buffer greater than zero in the same price units as the chart.';return}
+  const checks=[...document.querySelectorAll('#checks input')];
+  if(checks.some(x=>!x.checked)){statusEl.textContent='WAIT · Complete the setup review checklist first.';return}
+  if(!Number.isFinite(lastPrice)||!Number.isFinite(lastCandleTime)){statusEl.textContent='WAIT · Live candle data is not ready.';return}
   const lines=readSavedStrategyLines();
-  const brs=lines.filter(d=>d.strategyRole==='BRS'),bls=lines.filter(d=>d.strategyRole==='BLS');
-  if(!brs.length&&!bls.length){statusEl.textContent='WAIT · No labelled BRS/BLS line found for this market and timeframe. Open Charts, label your trendline BRS or BLS, and save it.';return}
-  const candidates=lines.map(d=>({role:d.strategyRole,price:projectLinePrice(d,lastCandleTime||Math.floor(Date.now()/1000))})).filter(x=>x.price);
-  const near=candidates.sort((a,b)=>Math.abs(a.price-lastPrice)-Math.abs(b.price-lastPrice));
-  if(!near.length){statusEl.textContent='WAIT · Saved BRS/BLS lines were found, but their current price projection is unavailable.';return}
-  const nearest=near[0],gap=Math.abs(lastPrice-nearest.price);
-  statusEl.textContent='WAIT · '+nearest.role+' line linked ('+nearest.price.toLocaleString('en-US',{maximumFractionDigits:8})+'); current price gap '+gap.toLocaleString('en-US',{maximumFractionDigits:8})+'. Exact rejection/confirmation and SL buffer rules are still needed before calculating SL, TP1 and TP2.';
+  const candidates=lines.map(d=>({role:d.strategyRole,price:projectLinePrice(d,lastCandleTime)})).filter(x=>Number.isFinite(x.price));
+  if(!candidates.length){statusEl.textContent='WAIT · No usable BRS/BLS line found for this market and timeframe.';return}
+  const eligible=candidates.filter(x=>x.role==='BLS'?x.price<lastPrice:x.role==='BRS'?x.price>lastPrice:false);
+  if(!eligible.length){statusEl.textContent='WAIT · No valid support-below-price or resistance-above-price line is available.';return}
+  eligible.sort((a,b)=>Math.abs(lastPrice-a.price)-Math.abs(lastPrice-b.price));
+  const line=eligible[0],longSide=line.role==='BLS';
+  const sl=longSide?line.price-buffer:line.price+buffer;
+  const risk=Math.abs(lastPrice-sl);
+  if(sl<=0||risk<=0){statusEl.textContent='WAIT · The selected SL buffer creates an invalid price level.';return}
+  const tp1=longSide?lastPrice+2*risk:lastPrice-2*risk;
+  const tp2=longSide?lastPrice+5*risk:lastPrice-5*risk;
+  if(tp2<=0||!showPosition(sl,tp1,tp2)){statusEl.textContent='WAIT · Could not validate the calculated levels.';return}
+  statusEl.textContent='Levels calculated from the nearest labelled line. TP1 uses 1:2 and TP2 uses 1:5 planning ratios; verify the setup on the chart.';
  });
  loadChart();
 })();
