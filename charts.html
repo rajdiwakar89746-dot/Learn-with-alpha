@@ -498,6 +498,46 @@ css.textContent+=`
 #aivoicepanel span{float:right;color:#73dcff}
 
 /* Alpha AI topic hub and chat tools */
+
+/* Cinematic 3D glass environment */
+#aip.alpha-ai-3d{isolation:isolate;--glow-x:50%;--glow-y:22%;background:radial-gradient(440px circle at var(--glow-x) var(--glow-y),rgba(76,153,255,.16),transparent 48%),linear-gradient(145deg,rgba(20,29,52,.80),rgba(8,13,27,.84) 58%,rgba(39,22,57,.78))!important;box-shadow:0 28px 80px rgba(0,0,0,.58),0 0 38px rgba(85,130,255,.18),inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(150,170,255,.10)!important;transform-style:preserve-3d}
+#aip .alpha-ai-atmosphere{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 18% 8%,rgba(66,121,255,.12),transparent 36%),radial-gradient(ellipse at 88% 76%,rgba(173,76,255,.10),transparent 40%);}
+#aip .alpha-ai-atmosphere:before{content:"";position:absolute;inset:-55%;background:conic-gradient(from 0deg,transparent 0 35%,rgba(80,160,255,.055) 43%,transparent 50% 75%,rgba(190,100,255,.055) 82%,transparent 90%);filter:blur(24px);animation:alphaAmbientSpin 42s linear infinite}
+#aip .alpha-ai-particle{position:absolute;left:var(--px);top:var(--py);width:var(--ps);height:var(--ps);border-radius:50%;background:rgba(160,210,255,.85);box-shadow:0 0 8px rgba(80,160,255,.75),0 0 18px rgba(110,90,255,.28);opacity:0;animation:alphaParticleFloat 7s ease-in-out var(--pd) infinite}
+#aip .aih,#aip .ai-scroll,#aip .ai-compose,#aip .ai-foot{position:relative;z-index:1}
+#aip .aih{overflow:hidden;background:linear-gradient(105deg,rgba(81,106,205,.26),rgba(255,255,255,.075) 48%,rgba(165,85,255,.16))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+#aip .aih:after{content:"";position:absolute;top:0;bottom:0;left:-65%;width:35%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-18deg);animation:alphaHeaderSweep 7s ease-in-out infinite}
+#aip .aiav{position:relative;isolation:isolate;transform:translateZ(12px);border-radius:50%;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.32),rgba(90,100,255,.12) 42%,rgba(10,16,42,.35) 75%);box-shadow:0 0 14px rgba(117,123,255,.55),inset 0 1px 5px rgba(255,255,255,.30)!important}
+#aip .aiav:before,#aip .aiav:after{content:"";position:absolute;inset:-5px;border:1px solid rgba(116,190,255,.62);border-radius:50%;transform:rotateX(68deg);box-shadow:0 0 9px rgba(85,168,255,.34);animation:alphaOrbRing 8s linear infinite;pointer-events:none}
+#aip .aiav:after{inset:-8px;border-color:rgba(190,128,255,.55);transform:rotateY(68deg);animation-duration:11s;animation-direction:reverse}
+#aip .aiav img{position:relative;z-index:1;border-radius:50%;filter:drop-shadow(0 0 7px rgba(130,150,255,.6))}
+#aip .ai-welcome{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(86,119,210,.18),rgba(255,255,255,.055) 55%,rgba(164,92,255,.12))!important;box-shadow:0 12px 28px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.20)!important;transform:translateZ(5px)}
+#aip .ai-welcome:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.08) 48%,transparent 68%);transform:translateX(-120%);animation:alphaWelcomeSheen 9s ease-in-out infinite}
+#aip .ai-topic{transform:translateZ(0);box-shadow:0 5px 12px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.09)}
+#aip .ai-topic:hover{box-shadow:0 9px 20px rgba(50,85,180,.24),inset 0 1px 0 rgba(255,255,255,.18)}
+#aip .ai-msg{animation:alphaBubbleIn .34s cubic-bezier(.2,.8,.2,1) both}
+#aip .ai-msg.bot{background:linear-gradient(135deg,rgba(255,255,255,.105),rgba(104,127,190,.075))!important;border-color:rgba(180,205,255,.14)!important;box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.10)!important}
+#aip .ai-msg.user{box-shadow:0 8px 24px rgba(82,65,220,.26),inset 0 1px 0 rgba(255,255,255,.22)!important}
+#aip .ai-compose{background:linear-gradient(110deg,rgba(12,18,38,.68),rgba(40,27,70,.50))!important;border-top:1px solid rgba(255,255,255,.10);box-shadow:0 -8px 24px rgba(0,0,0,.12)}
+#aip .ai-send{box-shadow:0 6px 18px rgba(103,82,255,.34),inset 0 1px 0 rgba(255,255,255,.24);transition:transform .2s,box-shadow .2s}
+#aip .ai-send:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 25px rgba(103,82,255,.48)}
+#aip.alpha-thinking .aiav{animation:alphaOrbThinking 1s ease-in-out infinite}
+#aip.alpha-thinking .aiav:before{animation-duration:1.3s}
+#aip.alpha-thinking .aih .aiwv i{animation:alphaWaveThink .42s ease-in-out infinite alternate}
+#aip.alpha-thinking .aih .aiwv i:nth-child(2){animation-delay:.12s}
+#aip.alpha-thinking .aih .aiwv i:nth-child(3){animation-delay:.24s}
+#aip.alpha-thinking .aih .aiwv i:nth-child(4){animation-delay:.36s}
+@keyframes alphaAmbientSpin{to{transform:rotate(360deg)}}
+@keyframes alphaParticleFloat{0%{opacity:0;transform:translate3d(0,12px,0) scale(.6)}25%{opacity:.75}75%{opacity:.45}100%{opacity:0;transform:translate3d(18px,-34px,0) scale(1.15)}}
+@keyframes alphaOrbRing{to{rotate:360deg}}
+@keyframes alphaHeaderSweep{0%,68%{left:-65%;opacity:0}78%{opacity:1}100%{left:140%;opacity:0}}
+@keyframes alphaWelcomeSheen{0%,72%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+@keyframes alphaBubbleIn{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes alphaOrbThinking{50%{filter:brightness(1.35);box-shadow:0 0 26px rgba(100,165,255,.85),inset 0 1px 12px rgba(255,255,255,.35)}}
+@keyframes alphaWaveThink{to{height:15px;opacity:1}}
+@media(max-width:640px){#aip .alpha-ai-particle{box-shadow:0 0 5px rgba(80,160,255,.55)}}
+@media(prefers-reduced-motion:reduce){#aip .alpha-ai-atmosphere:before,#aip .alpha-ai-particle,#aip .aiav:before,#aip .aiav:after,#aip .aih:after,#aip .ai-welcome:after{animation:none!important}}
+
 #aip .ai-welcome-top{display:flex;align-items:center;gap:7px;color:#8fdcff;font-size:8px;letter-spacing:1.5px;font-weight:800;margin-bottom:7px}
 #aip .ai-live-dot{width:6px;height:6px;border-radius:50%;background:#57e6ad;box-shadow:0 0 10px #57e6ad}
 #aip .ai-context-pill{display:inline-flex;gap:4px;align-items:center;margin-top:8px;padding:5px 8px;border-radius:999px;background:rgba(110,170,255,.12);border:1px solid rgba(150,190,255,.18);font-size:9px;color:#a9caff}
@@ -563,6 +603,21 @@ const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.titl
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
 const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><div style="flex:1;min-width:0"><b>Alpha AI</b><div class="ai-status">Chart companion · Ready to explain</div></div><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="ai-scroll" id="aiscroll"><div class="ai-welcome"><strong>नमस्ते! मैं Alpha हूँ 👋</strong><p>चार्ट, कैंडल, ट्रेंड, BOS/CHoCH, सपोर्ट-रेज़िस्टेंस या किसी इंडिकेटर के बारे में पूछिए। मैं आसान भाषा में समझाऊँगा।</p></div><div class="ai-chat" id="aichat"><div class="ai-msg bot">आपके चार्ट का डेटा देखकर समझाने के लिए तैयार हूँ। मैं buy/sell signal या ट्रेड लेने की सलाह नहीं देता।</div></div><div class="ai-suggestions"><button type="button">अभी मार्केट में क्या चल रहा है?</button><button type="button">BOS और CHoCH समझाओ</button><button type="button">आखिरी candle बताओ</button></div><details class="ai-analysis"><summary>चार्ट का technical snapshot</summary><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div></details></div><div class="ai-compose"><textarea id="aiq" rows="1" placeholder="Alpha से कुछ भी पूछें..."></textarea><button class="ai-micro" id="aiqm" title="Voice input">🎙</button><button class="ai-send" id="aiqs" title="Send">➤</button></div><div class="ai-foot">Alpha AI जानकारी देता है, trading recommendation नहीं।</div>';$('#cv').appendChild(p);
+
+/* Cinematic 3D atmosphere for Alpha AI — CSS-first, lightweight */
+(()=>{
+ const layer=document.createElement('div');layer.className='alpha-ai-atmosphere';layer.setAttribute('aria-hidden','true');
+ for(let i=0;i<18;i++){const dot=document.createElement('i');dot.className='alpha-ai-particle';dot.style.setProperty('--px',((i*37)%97)+'%');dot.style.setProperty('--py',((i*53)%94)+'%');dot.style.setProperty('--pd',((i%7)*-.8)+'s');dot.style.setProperty('--ps',(2+(i%3))+'px');layer.appendChild(dot)}
+ p.prepend(layer);
+ p.classList.add('alpha-ai-3d');
+ const header=p.querySelector('.aih');if(header)header.title='Drag to move Alpha AI';
+ const move=e=>{if(p.classList.contains('dragging'))return;const r=p.getBoundingClientRect();const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));p.style.setProperty('--glow-x',(x*100)+'%');p.style.setProperty('--glow-y',(y*100)+'%')};
+ p.addEventListener('pointermove',move,{passive:true});
+ p.addEventListener('pointerleave',()=>{p.style.setProperty('--glow-x','50%');p.style.setProperty('--glow-y','22%')},{passive:true});
+ const send=$('#aiqs');if(send)send.addEventListener('click',()=>{p.classList.add('alpha-thinking');setTimeout(()=>p.classList.remove('alpha-thinking'),950)});
+ const input=$('#aiq');if(input)input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){p.classList.add('alpha-thinking');setTimeout(()=>p.classList.remove('alpha-thinking'),950)}});
+})();
+
 
 /* Alpha AI welcome hub, topic shortcuts and saved chat */
 (()=>{
