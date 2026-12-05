@@ -236,7 +236,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 // NASA Blue Marble surface + NASA global cloud imagery.
 // Reference rendering approach: layered surface, cloud shell, sunlight and atmospheric rim.
-const EARTH_TEXTURE='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x5400x2700.jpg';
+const EARTH_TEXTURE='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/january/world.200401.3x21600x10800.jpg';
+const EARTH_TEXTURE_FALLBACK='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x5400x2700.jpg';
 const CLOUD_TEXTURE='https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg';
 
 document.querySelectorAll('[data-earth]').forEach((globe,index)=>{
@@ -295,11 +296,15 @@ document.querySelectorAll('[data-earth]').forEach((globe,index)=>{
 
   const loader=new THREE.TextureLoader();
   loader.setCrossOrigin('anonymous');
-  loader.load(EARTH_TEXTURE,texture=>{
+  const applyEarthTexture=texture=>{
     texture.colorSpace=THREE.SRGBColorSpace;
     texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
     earthMaterial.map=texture;earthMaterial.needsUpdate=true;
-  },undefined,()=>globe.classList.add('texture-fallback'));
+    globe.classList.add('earth-texture-loaded');
+  };
+  loader.load(EARTH_TEXTURE,applyEarthTexture,undefined,()=>{
+    loader.load(EARTH_TEXTURE_FALLBACK,applyEarthTexture,undefined,()=>globe.classList.add('texture-fallback'));
+  });
   loader.load(CLOUD_TEXTURE,texture=>{
     texture.colorSpace=THREE.NoColorSpace;
     texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
