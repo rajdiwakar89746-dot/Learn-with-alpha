@@ -32,7 +32,7 @@
  <div class="strategy-chart-head">
   <div><h2 style="margin:0 0 4px">Live Strategy Chart</h2><div class="sub" style="margin:0">अपना live chart · केवल SL, TP1 और TP2 levels</div></div>
   <div class="strategy-chart-controls">
-   <label style="display:flex;align-items:center;gap:6px;color:#aeb9b0;font-size:11px">SL buffer <input id="strategySLBuffer" type="number" min="0" step="any" value="200" style="width:100px;border:1px solid #343d36;background:#080b09;color:#fff;padding:9px;border-radius:8px"></label>
+   <label style="display:flex;align-items:center;gap:6px;color:#aeb9b0;font-size:11px">SL buffer (price units) <input id="strategySLBuffer" type="number" min="0" step="any" value="200" style="width:100px;border:1px solid #343d36;background:#080b09;color:#fff;padding:9px;border-radius:8px"></label>
    <select id="strategySymbol" aria-label="Market"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="BNBUSDT">BNB / USDT</option><option value="SOLUSDT">SOL / USDT</option></select>
    <select id="strategyInterval" aria-label="Timeframe"><option value="15m">15m</option><option value="1h">1H</option><option value="4h" selected>4H</option><option value="1d">1D</option><option value="1w">1W</option><option value="1M">1M</option></select>
    <button type="button" id="startStrategyAnalysis">Start Analyzing</button>
@@ -44,7 +44,7 @@
   <div class="strategy-level"><span>Take Profit 1 (TP1)</span><b id="strategyTP1">—</b></div>
   <div class="strategy-level"><span>Take Profit 2 (TP2)</span><b id="strategyTP2">—</b></div>
  </div>
- <div class="strategy-chart-foot"><span id="strategyChartStatus">Connecting to public market data…</span><span id="strategyChartPrice">Latest price: —</span></div>
+ <div class="strategy-chart-foot"><span id="strategyChartStatus">Connecting to public market data…</span><span id="strategyChartPrice">Latest price: —</span><span>200 means 200 quote-price units, not exchange ticks.</span></div>
 </section>
 \n<div class="grid">
 <section class="card"><h2>01 · Multi-timeframe workflow</h2><p class="sub">Follow the same top-down process you described.</p><div class="steps"><div class="step"><b>MONTHLY</b><span>Mark major BRS / BLS trendlines with ray tools.</span></div><div class="step"><b>WEEKLY</b><span>Refine the important trendlines and zones.</span></div><div class="step"><b>4 HOURS</b><span>Watch approach, touch, rejection and candle close.</span></div></div></section>
@@ -94,19 +94,23 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
    const expectedSymbol='BINANCE:'+symbolEl.value;
    const expectedInterval=({'15m':'15','1h':'60','4h':'240','1d':'D','1w':'W','1M':'M'})[intervalEl.value];
    const drawings=Array.isArray(saved.liveDrawings)?saved.liveDrawings:[];
+   // Only use explicitly tagged, price-anchored trendlines saved for this exact market and timeframe.
    return drawings.filter(d=>['BRS','BLS'].includes(d.strategyRole)&&
-    (d.symbol||saved.symbol)===expectedSymbol&&
-    (String(d.interval||saved.interval)===expectedInterval)&&
-    Number.isFinite(Number(d.y1))&&
-    (d.anchor==='price-time'||d.type==='level'||d.type==='h-ray'));
+    d.symbol===expectedSymbol&&
+    String(d.interval)===expectedInterval&&
+    d.anchor==='price-time'&&
+    ['trend','ray','extended'].includes(d.type)&&
+    Number.isFinite(Number(d.x1))&&Number.isFinite(Number(d.y1))&&
+    Number.isFinite(Number(d.x2))&&Number.isFinite(Number(d.y2)));
   }catch(e){return []}
  }
  function projectLinePrice(d,time){
-  const x1=Number(d.x1),y1=Number(d.y1),x2=Number(d.x2??d.x1),y2=Number(d.y2??d.y1);
-  if(!Number.isFinite(x1)||!Number.isFinite(y1))return null;
-  if(d.type==='level'||d.type==='h-ray'||x1===x2)return y1;
+  if(d.anchor!=='price-time'||!['trend','ray','extended'].includes(d.type))return null;
+  const x1=Number(d.x1),y1=Number(d.y1),x2=Number(d.x2),y2=Number(d.y2);
+  if(![x1,y1,x2,y2,time].every(Number.isFinite)||x1===x2||y1<=0||y2<=0)return null;
   const slope=(y2-y1)/(x2-x1),projected=y1+slope*(time-x1);
   if(!Number.isFinite(projected)||projected<=0)return null;
+  // A ray only extends forward from its first anchor.
   if(d.type==='ray'&&((x2>x1&&time<x1)||(x2<x1&&time>x1)))return null;
   return projected;
  }
