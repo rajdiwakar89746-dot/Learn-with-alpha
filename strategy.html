@@ -21,6 +21,9 @@
 .strategy-level span{display:block;color:var(--muted);font-size:10px}.strategy-level b{display:block;margin-top:5px;font-size:13px}
 @media(max-width:600px){#alphaStrategyLiveChart{height:340px}.strategy-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.strategy-level b{font-size:12px}}
 
+/* Hide private study sections from the page UI */
+.grid{display:none!important}
+
 /* Premium 3D trading terminal skin */
 :root{--bg:#030504;--panel:#090f0b;--line:#243229;--green:#b8ff45;--muted:#9ba99f;--text:#f5f8f5;--red:#ff727c;--amber:#ffd27a}
 body{background:radial-gradient(ellipse at 50% -18%,#18351e 0%,#07100a 34%,#020302 72%);background-attachment:fixed}
@@ -75,7 +78,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#18351e 0%,#07100a 34%,#0203
  </div>
  <div class="strategy-chart-foot"><div class="signal-output"><span class="signal-kicker">ENGINE RESULT</span><strong id="strategySignal">WAIT</strong><span id="strategyChartStatus">Connecting to public market data…</span></div><div class="price-output" id="strategyChartPrice">Latest price: —</div></div>
 </section>
-\n<div class="grid" aria-hidden="true">
+<div class="grid" aria-hidden="true">
 <section class="card"><h2>01 · Multi-timeframe workflow</h2><p class="sub">Follow the same top-down process you described.</p><div class="steps"><div class="step"><b>MONTHLY</b><span>Mark major BRS / BLS trendlines with ray tools.</span></div><div class="step"><b>WEEKLY</b><span>Refine the important trendlines and zones.</span></div><div class="step"><b>4 HOURS</b><span>Watch approach, touch, rejection and candle close.</span></div></div></section>
 <section class="card"><h2>02 · Distance guide</h2><p class="sub">Your point thresholds are instrument-dependent; configure the instrument's point definition before relying on them.</p><div class="rule"><span>About 500 points</span><b>Watch zone / far</b></div><div class="rule"><span>About 200–300 points</span><b>Acceptable gap to monitor</b></div><div class="rule"><span>Trendline touch</span><b style="color:var(--green)">Strong interaction</b></div></section>
 <section class="card"><h2>03 · Setup review checklist</h2><p class="sub">Tick only after the relevant candle has closed and you have checked the chart. Unticked conditions keep the status at WAIT.</p><div class="checks" id="checks">
