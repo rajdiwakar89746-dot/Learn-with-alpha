@@ -233,43 +233,123 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+// NASA Blue Marble surface + NASA global cloud imagery.
+// Reference rendering approach: layered surface, cloud shell, sunlight and atmospheric rim.
 const EARTH_TEXTURE='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x5400x2700.jpg';
+const CLOUD_TEXTURE='https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg';
+
 document.querySelectorAll('[data-earth]').forEach((globe,index)=>{
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.12;
   renderer.domElement.className='earth-webgl';
-  renderer.domElement.setAttribute('aria-label','Interactive rotating 3D Earth');
+  renderer.domElement.setAttribute('aria-label','Photorealistic interactive 3D Earth');
   globe.replaceChildren(renderer.domElement);
+
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(34,1,.1,100);
   camera.position.set(0,0,index===0?2.72:3.02);
-  const sphere=new THREE.Mesh(new THREE.SphereGeometry(1,96,96),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0}));
-  scene.add(sphere);
-  scene.add(new THREE.AmbientLight(0xffffff,0.48));
-  const hemi=new THREE.HemisphereLight(0xb9dcff,0x101827,0.58);scene.add(hemi);
-  const key=new THREE.DirectionalLight(0xffffff,2.35);key.position.set(-2.4,1.7,3.2);scene.add(key);
-  const rim=new THREE.DirectionalLight(0x438dff,1.35);rim.position.set(2,-1,-2);scene.add(rim);
-  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.025,64,64),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,vertexShader:'varying vec3 vNormal; void main(){vNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vNormal; void main(){float rim=pow(0.72-max(dot(normalize(vNormal),vec3(0.0,0.0,1.0)),0.0),3.0);gl_FragColor=vec4(0.22,0.55,1.0,rim*0.52);}' }));
+
+  const geometry=new THREE.SphereGeometry(1,160,160);
+  const earthMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0});
+  const earth=new THREE.Mesh(geometry,earthMaterial);
+  scene.add(earth);
+
+  scene.add(new THREE.AmbientLight(0x8296b4,.34));
+  scene.add(new THREE.HemisphereLight(0xb9dcff,0x101827,.42));
+  const sun=new THREE.DirectionalLight(0xfff3df,2.65);
+  sun.position.set(-3.4,1.8,4.5);
+  scene.add(sun);
+
+  const clouds=new THREE.Mesh(
+    new THREE.SphereGeometry(1.009,128,128),
+    new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,side:THREE.FrontSide,
+      uniforms:{cloudMap:{value:null},cloudOpacity:{value:.43}},
+      vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:'uniform sampler2D cloudMap; uniform float cloudOpacity; varying vec2 vUv; void main(){float c=texture2D(cloudMap,vUv).r; float a=smoothstep(0.43,0.78,c)*cloudOpacity; gl_FragColor=vec4(vec3(0.91,0.95,1.0),a);}'
+    })
+  );
+  scene.add(clouds);
+
+  const atmosphere=new THREE.Mesh(
+    new THREE.SphereGeometry(1.035,96,96),
+    new THREE.ShaderMaterial({
+      transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,
+      vertexShader:'varying vec3 vNormal; varying vec3 vView; void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+      fragmentShader:'varying vec3 vNormal; varying vec3 vView; void main(){float rim=pow(1.0-max(dot(normalize(vNormal),normalize(vView)),0.0),3.8);gl_FragColor=vec4(0.16,0.48,1.0,rim*0.72);}'
+    })
+  );
   scene.add(atmosphere);
-  const markerMaterial=new THREE.MeshBasicMaterial({color:0x63e5c0});
-  const markerGeo=new THREE.SphereGeometry(.018,12,12);
-  const markerPoints=[{lat:28,lon:78},{lat:40,lon:-74},{lat: -23,lon: -46}];
-  markerPoints.forEach(({lat,lon})=>{
+
+  const markerMaterial=new THREE.MeshBasicMaterial({color:0x72f0cf});
+  const markerGeo=new THREE.SphereGeometry(.014,16,16);
+  [{lat:28,lon:78},{lat:40,lon:-74},{lat:-23,lon:-46}].forEach(({lat,lon})=>{
     const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;
     const point=new THREE.Vector3(-Math.sin(phi)*Math.cos(theta),Math.cos(phi),Math.sin(phi)*Math.sin(theta)).multiplyScalar(1.012);
-    const marker=new THREE.Mesh(markerGeo,markerMaterial);marker.position.copy(point);sphere.add(marker);
+    const marker=new THREE.Mesh(markerGeo,markerMaterial);marker.position.copy(point);earth.add(marker);
   });
-  new THREE.TextureLoader().load(EARTH_TEXTURE,(texture)=>{texture.colorSpace=THREE.SRGBColorSpace;sphere.material.map=texture;sphere.material.needsUpdate=true;},undefined,()=>{globe.classList.add('texture-fallback');});
+
+  const loader=new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  loader.load(EARTH_TEXTURE,texture=>{
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+    earthMaterial.map=texture;earthMaterial.needsUpdate=true;
+  },undefined,()=>globe.classList.add('texture-fallback'));
+  loader.load(CLOUD_TEXTURE,texture=>{
+    texture.colorSpace=THREE.NoColorSpace;
+    texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+    clouds.material.uniforms.cloudMap.value=texture;
+  });
+
+  const starGeometry=new THREE.BufferGeometry();
+  const starPositions=[];
+  for(let i=0;i<900;i++){
+    const v=new THREE.Vector3().randomDirection().multiplyScalar(18+Math.random()*24);
+    starPositions.push(v.x,v.y,v.z);
+  }
+  starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
+  const stars=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xb9cce8,size:.045,transparent:true,opacity:.72,sizeAttenuation:true}));
+  scene.add(stars);
+
   let targetX=0,targetY=0,drag=null,autoRotate=true;
-  const resize=()=>{const w=Math.max(1,globe.clientWidth),h=Math.max(1,globe.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  const resize=()=>{
+    const w=Math.max(1,globe.clientWidth),h=Math.max(1,globe.clientHeight);
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  };
   new ResizeObserver(resize).observe(globe);resize();
-  globe.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rx:targetX,ry:targetY};globe.setPointerCapture(e.pointerId);globe.classList.add('is-dragging');autoRotate=false;});
-  globe.addEventListener('pointermove',e=>{if(!drag)return;targetY=drag.ry+(e.clientX-drag.x)*.008;targetX=Math.max(-1.52,Math.min(1.52,drag.rx+(e.clientY-drag.y)*.008));});
+  globe.addEventListener('pointerdown',e=>{
+    drag={x:e.clientX,y:e.clientY,rx:targetX,ry:targetY};
+    globe.setPointerCapture(e.pointerId);globe.classList.add('is-dragging');autoRotate=false;
+  });
+  globe.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    targetY=drag.ry+(e.clientX-drag.x)*.008;
+    targetX=Math.max(-1.52,Math.min(1.52,drag.rx+(e.clientY-drag.y)*.008));
+  });
   const stop=()=>{drag=null;globe.classList.remove('is-dragging');window.setTimeout(()=>{autoRotate=true;},1400);};
   globe.addEventListener('pointerup',stop);globe.addEventListener('pointercancel',stop);
-  const animate=()=>{requestAnimationFrame(animate);if(autoRotate)targetY+=.0015;sphere.rotation.x+= (targetX-sphere.rotation.x)*.08;sphere.rotation.y+=(targetY-sphere.rotation.y)*.08;atmosphere.rotation.copy(sphere.rotation);renderer.render(scene,camera);};animate();
+
+  const clock=new THREE.Clock();
+  const animate=()=>{
+    requestAnimationFrame(animate);
+    const dt=Math.min(clock.getDelta(),.05);
+    if(autoRotate)targetY+=dt*.075;
+    earth.rotation.x+=(targetX-earth.rotation.x)*.085;
+    earth.rotation.y+=(targetY-earth.rotation.y)*.085;
+    clouds.rotation.copy(earth.rotation);
+    clouds.rotation.y+=dt*.012;
+    atmosphere.rotation.copy(earth.rotation);
+    stars.rotation.y+=dt*.0015;
+    renderer.render(scene,camera);
+  };
+  animate();
 });
+
 document.querySelectorAll('[data-news-filter]').forEach(button=>button.addEventListener('click',()=>{
   const filter=button.dataset.newsFilter;
   document.querySelectorAll('[data-news-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
