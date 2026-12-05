@@ -82,11 +82,33 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
  const statusEl=document.getElementById('strategyChartStatus'), priceEl=document.getElementById('strategyChartPrice');
  const signalEl=null;
  if(!host||!window.LightweightCharts){if(statusEl)statusEl.textContent='Chart library unavailable. Refresh to retry.';return}
- let chart=null,candleSeries=null,socket=null,resizeObserver=null,lastPrice=null,requestId=0,positionLines=[];
+ let chart=null,candleSeries=null,socket=null,resizeObserver=null,lastPrice=null,lastCandleTime=null,requestId=0,positionLines=[];
  const intervalMap={'15m':'15m','1h':'1h','4h':'4h','1d':'1d','1w':'1w','1M':'1M'};
  function stopFeed(){if(socket){try{socket.close()}catch(e){}socket=null}}
  function clearPosition(){if(candleSeries){positionLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(e){}})}positionLines=[];['strategySL','strategyTP1','strategyTP2'].forEach(id=>document.getElementById(id).textContent='—');}
  function setWaiting(message){clearPosition();statusEl.textContent=message}
+ function readSavedStrategyLines(){
+  try{
+   const saved=JSON.parse(localStorage.getItem('lwa-chart-studio-v1')||'{}');
+   const expectedSymbol='BINANCE:'+symbolEl.value;
+   const expectedInterval=({'15m':'15','1h':'60','4h':'240','1d':'D','1w':'W','1M':'M'})[intervalEl.value];
+   const drawings=Array.isArray(saved.liveDrawings)?saved.liveDrawings:[];
+   return drawings.filter(d=>['BRS','BLS'].includes(d.strategyRole)&&
+    (d.symbol||saved.symbol)===expectedSymbol&&
+    (String(d.interval||saved.interval)===expectedInterval)&&
+    Number.isFinite(Number(d.y1))&&
+    (d.anchor==='price-time'||d.type==='level'||d.type==='h-ray'));
+  }catch(e){return []}
+ }
+ function projectLinePrice(d,time){
+  const x1=Number(d.x1),y1=Number(d.y1),x2=Number(d.x2??d.x1),y2=Number(d.y2??d.y1);
+  if(!Number.isFinite(x1)||!Number.isFinite(y1))return null;
+  if(d.type==='level'||d.type==='h-ray'||x1===x2)return y1;
+  const slope=(y2-y1)/(x2-x1),projected=y1+slope*(time-x1);
+  if(!Number.isFinite(projected)||projected<=0)return null;
+  if(d.type==='ray'&&((x2>x1&&time<x1)||(x2<x1&&time>x1)))return null;
+  return projected;
+ }
  function showPosition(sl,tp1,tp2){
   const values=[sl,tp1,tp2].map(Number);if(values.some(v=>!Number.isFinite(v)||v<=0))return false;
   clearPosition();
@@ -110,24 +132,26 @@ document.getElementById('clearCalc').onclick=()=>{['entry','stop'].forEach(id=>d
    const rows=await response.json();if(id!==requestId)return;
    const data=rows.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]})).filter(x=>x.open>0&&x.high>0&&x.low>0&&x.close>0);
    if(data.length<20)throw new Error('Not enough candle history');
-   candleSeries.setData(data);chart.timeScale().fitContent();lastPrice=data[data.length-1].close;
+   candleSeries.setData(data);chart.timeScale().fitContent();lastPrice=data[data.length-1].close;lastCandleTime=data[data.length-1].time;
    priceEl.textContent='Latest price: '+lastPrice.toLocaleString('en-US',{maximumFractionDigits:8});
    statusEl.textContent='Live market feed · '+symbolEl.value+' · '+iv;
    socket=new WebSocket('wss://stream.binance.com:9443/ws/'+sym+'@kline_'+iv);
-   socket.onmessage=e=>{if(id!==requestId)return;try{const k=JSON.parse(e.data).k,c={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c};candleSeries.update(c);lastPrice=c.close;priceEl.textContent='Latest price: '+lastPrice.toLocaleString('en-US',{maximumFractionDigits:8})}catch(_){}};
+   socket.onmessage=e=>{if(id!==requestId)return;try{const k=JSON.parse(e.data).k,c={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c};candleSeries.update(c);lastPrice=c.close;lastCandleTime=c.time;priceEl.textContent='Latest price: '+lastPrice.toLocaleString('en-US',{maximumFractionDigits:8})}catch(_){}};
    socket.onerror=()=>{statusEl.textContent='Historical candles loaded; live stream disconnected.'};
    socket.onclose=()=>{if(id===requestId&&statusEl.textContent.startsWith('Live market feed'))statusEl.textContent='Live stream disconnected; reload chart to reconnect.'};
   }catch(err){if(id===requestId)statusEl.textContent='Market data unavailable: '+err.message}
  }
  symbolEl.addEventListener('change',loadChart);intervalEl.addEventListener('change',loadChart);
  document.getElementById('startStrategyAnalysis').addEventListener('click',()=>{
-  setWaiting('Analyzing the recorded rules…');
-  const names=[...document.querySelectorAll('#checks .check')];
-  const missing=names.filter(label=>!label.querySelector('input').checked).map(label=>label.textContent.trim());
-  if(missing.length){statusEl.textContent='WAIT · '+missing.length+' rule checks still pending: '+missing.join(' · ');return}
-  // Checklist completion is not enough to infer an actual trendline or a valid setup.
-  // Never invent a LONG/SHORT signal or price levels without the user's BRS/BLS line data.
-  statusEl.textContent='WAIT · Conditions reviewed. The BRS/BLS trendline connection and validated SL/TP calculation are still required; no levels are being guessed.';
+  setWaiting('Checking saved BRS/BLS lines…');
+  const lines=readSavedStrategyLines();
+  const brs=lines.filter(d=>d.strategyRole==='BRS'),bls=lines.filter(d=>d.strategyRole==='BLS');
+  if(!brs.length&&!bls.length){statusEl.textContent='WAIT · No labelled BRS/BLS line found for this market and timeframe. Open Charts, label your trendline BRS or BLS, and save it.';return}
+  const candidates=lines.map(d=>({role:d.strategyRole,price:projectLinePrice(d,lastCandleTime||Math.floor(Date.now()/1000))})).filter(x=>x.price);
+  const near=candidates.sort((a,b)=>Math.abs(a.price-lastPrice)-Math.abs(b.price-lastPrice));
+  if(!near.length){statusEl.textContent='WAIT · Saved BRS/BLS lines were found, but their current price projection is unavailable.';return}
+  const nearest=near[0],gap=Math.abs(lastPrice-nearest.price);
+  statusEl.textContent='WAIT · '+nearest.role+' line linked ('+nearest.price.toLocaleString('en-US',{maximumFractionDigits:8})+'); current price gap '+gap.toLocaleString('en-US',{maximumFractionDigits:8})+'. Exact rejection/confirmation and SL buffer rules are still needed before calculating SL, TP1 and TP2.';
  });
  loadChart();
 })();
