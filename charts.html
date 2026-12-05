@@ -384,8 +384,9 @@ return `आपने पूछा: “${q}”। मैं इस chart मे�
 }
 function aiSend(){
 const input=$('#aiq'),q=input&&input.value.trim();if(!q)return;
+p.classList.add('alpha-thinking');
 aiAddMessage(q,'user');input.value='';input.style.height='38px';
-const reply=aiAnswer(q);setTimeout(()=>{if(!AI.on)return;aiAddMessage(reply,'bot');aiSay(reply,1)},180);
+const reply=aiAnswer(q);setTimeout(()=>{if(!AI.on){p.classList.remove('alpha-thinking');return}aiAddMessage(reply,'bot');aiSay(reply,1);p.classList.remove('alpha-thinking')},180);
 }
 function aiAskVoice(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -500,6 +501,16 @@ css.textContent+=`
 /* Alpha AI topic hub and chat tools */
 
 /* Cinematic 3D glass environment */
+
+/* Subtle desktop perspective response */
+#aip.alpha-ai-3d{transition:transform .22s ease,box-shadow .3s ease;transform:perspective(1100px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));will-change:transform}
+#aip .ai-welcome,#aip .ai-topic,#aip .ai-history,#aip .ai-analysis{transform:translateZ(4px)}
+#aip .ai-msg.bot{transform:translateZ(7px)}
+#aip .ai-msg.user{transform:translateZ(11px)}
+#aip .ai-compose{transform:translateZ(5px)}
+@media(max-width:640px){#aip.alpha-ai-3d{transform:none!important;transition:box-shadow .3s ease;will-change:auto}}
+@media(prefers-reduced-motion:reduce){#aip.alpha-ai-3d{transform:none!important;transition:none!important}}
+
 #aip.alpha-ai-3d{isolation:isolate;--glow-x:50%;--glow-y:22%;background:radial-gradient(440px circle at var(--glow-x) var(--glow-y),rgba(76,153,255,.16),transparent 48%),linear-gradient(145deg,rgba(20,29,52,.80),rgba(8,13,27,.84) 58%,rgba(39,22,57,.78))!important;box-shadow:0 28px 80px rgba(0,0,0,.58),0 0 38px rgba(85,130,255,.18),inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(150,170,255,.10)!important;transform-style:preserve-3d}
 #aip .alpha-ai-atmosphere{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 18% 8%,rgba(66,121,255,.12),transparent 36%),radial-gradient(ellipse at 88% 76%,rgba(173,76,255,.10),transparent 40%);}
 #aip .alpha-ai-atmosphere:before{content:"";position:absolute;inset:-55%;background:conic-gradient(from 0deg,transparent 0 35%,rgba(80,160,255,.055) 43%,transparent 50% 75%,rgba(190,100,255,.055) 82%,transparent 90%);filter:blur(24px);animation:alphaAmbientSpin 42s linear infinite}
@@ -611,9 +622,9 @@ const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><
  p.prepend(layer);
  p.classList.add('alpha-ai-3d');
  const header=p.querySelector('.aih');if(header)header.title='Drag to move Alpha AI';
- const move=e=>{if(p.classList.contains('dragging'))return;const r=p.getBoundingClientRect();const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));p.style.setProperty('--glow-x',(x*100)+'%');p.style.setProperty('--glow-y',(y*100)+'%')};
+ const move=e=>{if(p.classList.contains('dragging')||e.pointerType!=='mouse')return;const r=p.getBoundingClientRect();const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));p.style.setProperty('--glow-x',(x*100)+'%');p.style.setProperty('--glow-y',(y*100)+'%');p.style.setProperty('--tilt-x',((.5-y)*2.2)+'deg');p.style.setProperty('--tilt-y',((x-.5)*2.8)+'deg')};
  p.addEventListener('pointermove',move,{passive:true});
- p.addEventListener('pointerleave',()=>{p.style.setProperty('--glow-x','50%');p.style.setProperty('--glow-y','22%')},{passive:true});
+ p.addEventListener('pointerleave',()=>{p.style.setProperty('--glow-x','50%');p.style.setProperty('--glow-y','22%');p.style.setProperty('--tilt-x','0deg');p.style.setProperty('--tilt-y','0deg')},{passive:true});
  const send=$('#aiqs');if(send)send.addEventListener('click',()=>{p.classList.add('alpha-thinking');setTimeout(()=>p.classList.remove('alpha-thinking'),950)});
  const input=$('#aiq');if(input)input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){p.classList.add('alpha-thinking');setTimeout(()=>p.classList.remove('alpha-thinking'),950)}});
 })();
