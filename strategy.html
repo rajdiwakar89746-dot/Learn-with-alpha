@@ -862,14 +862,7 @@ function sparkSvg(arr, w = 96, h = 26){
   const pts = c.map((v, i) => (i/(c.length-1)*w).toFixed(1) + "," + (h-2-(v-mn)/rg*(h-4)).toFixed(1)).join(" ");
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${c[c.length-1] >= c[0] ? "var(--up)" : "var(--down)"}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
-function quickView(arr){
-  const n = arr.length; if (n < 52) return null;
-  const sm = len => { let t = 0; for (let i = n-len; i < n; i++) t += arr[i].c; return t/len; };
-  const s20 = sm(20), s50 = sm(50); let tr = 0;
-  for (let i = n-14; i < n; i++){ const c = arr[i], pc = arr[i-1].c; tr += Math.max(c.h-c.l, Math.abs(c.h-pc), Math.abs(c.l-pc)); }
-  const atr = tr/14, long = s20 >= s50, e = arr[n-1].c, d = atr*1.5;
-  return { long, e, s20, s50, stop: long ? e-d : e+d, target: long ? e+2*d : e-2*d };
-}
+function quickView(){ return null; }
 function renderMarkets(){
   $("#pricebar").innerHTML = ["BTC","ETH","SOL","BNB"].map(s => {
     const t = tickers[s]; if (!t) return `<span class="pill"><b>${s}</b> –</span>`;
@@ -897,14 +890,8 @@ async function loadSpark(){
   renderMarkets(); renderDevices();
 }
 function renderDevices(){
-  const rows = ["BTC","ETH","SOL","BNB"].map(s => { const v = SPARK[s] && quickView(SPARK[s]); return v ? [s, v] : null; }).filter(Boolean);
-  $("#dashRows").innerHTML = rows.length ? rows.map(([s,v]) => `<div class="dash-row"><b>${s}</b><span>${sparkSvg(SPARK[s])}</span><span class="pill-v ${v.long?"long":"short"}">${v.long?"LONG":"SHORT"}</span><span>${px(v.e)}</span><span class="hm">${px(v.stop)}</span><span class="hm">${px(v.target)}</span></div>`).join("") : '<div class="dash-row" style="display:block;color:#8B90B0">Waiting for live prices…</div>';
-  const now = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
-  const by = Object.fromEntries(rows), msgs = [];
-  if (by.BTC) msgs.push(`<b>${by.BTC.long?"ENTER LONG":"ENTER SHORT"}</b> · BTC/USDT 1h<br>Entry ${px(by.BTC.e)}<br>Stop ${px(by.BTC.stop)}<br>Target ${px(by.BTC.target)}<small>${now}</small>`);
-  if (by.ETH){ const d = (by.ETH.e - by.ETH.s20)/by.ETH.s20*100; msgs.push(`<b>WATCH</b> · ETH/USDT 1h<br>Price is ${Math.abs(d).toFixed(2)}% ${d>=0?"above":"below"} the 20-average.<small>${now}</small>`); }
-  if (by.SOL) msgs.push(`<b>UPDATE</b> · SOL/USDT 1h<br>Trend rule: ${by.SOL.long?"Up (20 > 50)":"Down (20 < 50)"}.<small>${now}</small>`);
-  $("#chatMsgs").innerHTML = msgs.length ? msgs.map(m => `<div>${m}</div>`).join("") : "<div>Waiting for live prices…</div>";
+  $("#dashRows").innerHTML = '<div class="dash-row">Run Start Analyzing to see the Alpha Strategy result.</div>';
+  $("#chatMsgs").innerHTML = '<div>Alpha Strategy checks Monthly → Weekly → 4H, BRS/BLS, liquidity wicks and candle confirmation. No confirmed setup = WAIT.</div>';
 }
 /* ---------- analysis (teaching rule only) ---------- */
 let A = null;
