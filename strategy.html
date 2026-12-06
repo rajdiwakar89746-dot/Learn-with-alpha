@@ -840,9 +840,8 @@ async function fetchCandles(interval,limit,symbol=coin){
     }
     const rows=await response.json();
     if(!Array.isArray(rows))throw new Error("Binance returned invalid candles for "+productSymbol);
-    let parsed=rows.map(x=>({t:Number(x[0]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite));
-    // Binance includes the still-forming last candle. Strategy uses closed candles only.
-    if(parsed.length&&parsed[parsed.length-1].t+({"1M":30*86400000,"1w":7*86400000,"4h":4*3600000,"1h":3600000,"15m":900000,"1d":86400000}[binanceInterval]||3600000)>Date.now())parsed.pop();
+    let parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...c})=>c);
+    // Binance candle closeTime is authoritative; the active candle is excluded.
     if(parsed.length<50)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol);
     return parsed;
   }finally{clearTimeout(timer);}
