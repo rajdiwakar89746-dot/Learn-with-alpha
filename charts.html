@@ -502,23 +502,57 @@ const css=document.createElement('style');css.textContent=`#aib,#aimic{position:
 @keyframes aiwave{0%,100%{height:3px}50%{height:15px}}
 #aivo,#aix{cursor:pointer;padding:2px 5px;color:var(--mu);user-select:none}
 .aic{display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.08)}.aic label{display:flex;align-items:center;gap:5px;padding:2px 0}
-#aib2{padding:10px 12px}.air{padding:3px 0;line-height:1.55}.ait{margin:10px 0 3px;font-size:10.5px;font-weight:700;color:#ff5272;letter-spacing:.8px;text-transform:uppercase}
+#aib2{padding:10px 12px}.air{padding:3px 0;line-height:1.55}#aichat{border-top:1px solid rgba(255,255,255,.12);padding:9px 10px;display:grid;gap:7px}#aimsgs{max-height:150px;overflow:auto;display:grid;gap:6px}.aimsg{padding:7px 9px;border-radius:10px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.aimsg.user{background:rgba(41,98,255,.18);justify-self:end;max-width:90%}.aimsg.bot{background:rgba(255,255,255,.07);max-width:96%}#airow{display:flex;gap:5px}#aiq{min-width:0;flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:8px;color:inherit;padding:9px;font:inherit}#aiask,#aimic2{width:36px;height:36px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(255,23,68,.18);color:inherit}#aihint{font-size:10px;color:var(--mu)}.ait{margin:10px 0 3px;font-size:10.5px;font-weight:700;color:#ff5272;letter-spacing:.8px;text-transform:uppercase}
 .aibd{border:1px solid;border-radius:8px;padding:6px 8px;font-weight:700;text-align:center;margin-bottom:6px;letter-spacing:.3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .aiscn{color:#ff5272;font-weight:600;padding:12px 0}.aiscn span{animation:aidot 1s infinite}.aiscn span:nth-child(2){animation-delay:.2s}.aiscn span:nth-child(3){animation-delay:.4s}@keyframes aidot{50%{opacity:.1}}
 @media(max-width:640px){#aip{left:4px;right:4px;width:auto;top:auto;bottom:34px;max-height:55%}}`;document.head.appendChild(css);
 const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Hey Alpha voice';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
-const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><b>Alpha AI</b><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div>';$('#cv').appendChild(p);
+const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><b>Alpha AI</b><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div><div id="aichat"><div id="aimsgs" aria-live="polite"></div><div id="airow"><input id="aiq" placeholder="Ask Alpha about the market…" autocomplete="off"><button id="aimic2" title="Speak" type="button">🎙</button><button id="aiask" title="Send" type="button">➤</button></div><div id="aihint">Ask anything about crypto charts and market concepts · Hindi + English</div></div>';$('#cv').appendChild(p);
+function aiChatMessage(role,text){
+ const box=$('#aimsgs');if(!box)return;
+ const el=document.createElement('div');el.className='aimsg '+(role==='user'?'user':'bot');el.textContent=text;box.appendChild(el);box.scrollTop=box.scrollHeight;
+}
+async function aiAsk(question){
+ question=String(question||'').trim();if(!question)return;
+ const input=$('#aiq');if(input)input.value='';
+ aiChatMessage('user',question);
+ aiChatMessage('bot','सोच रहा हूँ… / Thinking…');
+ const box=$('#aimsgs'),pending=box&&box.lastElementChild;
+ try{
+  const R=AI.res||aiAn(),zone=z=>z?aiS(Math.min(z.top,z.bot))+' - '+aiS(Math.max(z.top,z.bot)):'not detected';
+  const candles=D.slice(-80).map(k=>({o:k.o,h:k.h,l:k.l,c:k.c,v:k.v}));
+  const response=await fetch('/api/alpha-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   question,chart:{symbol:sy,timeframe:tf,price:R.c,structure:R.trend>0?'Bullish HH-HL':R.trend<0?'Bearish LH-LL':'Sideways range',
+    lastEvent:R.last?R.last.n+' '+(R.last.d>0?'bullish':'bearish')+' near '+aiF(R.last.p):'No recent BOS/CHoCH',
+    demandZone:zone(R.dz),supplyZone:zone(R.sz),latestPattern:R.latest?R.latest.n:'None on last closed candle',
+    recentPatterns:R.pats.slice(-5).map(p=>p.n),candles}
+  })});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Alpha AI request failed');
+  if(pending)pending.remove();aiChatMessage('bot',data.answer||'अभी जवाब उपलब्ध नहीं है। / No answer is available right now.');
+  if(AI.vo&&data.answer)aiSay(data.answer,1);
+ }catch(e){if(pending)pending.remove();aiChatMessage('bot','माफ़ कीजिए, अभी जवाब नहीं मिल पाया। / Sorry, I could not get an answer right now. '+e.message)}
+}
+function aiChatMic(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('इस browser में voice input support नहीं है। / Voice input is not supported in this browser.');return}
+ const r=new SR();r.lang='hi-IN';r.interimResults=false;r.continuous=false;
+ const b=$('#aimic2');if(b)b.textContent='⏺';
+ r.onresult=e=>{const q=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:'';if($('#aiq'))$('#aiq').value=q;if(q)aiAsk(q)};
+ r.onerror=()=>toast('Mic permission या voice input में समस्या है। / Check microphone permission.');
+ r.onend=()=>{if(b)b.textContent='🎙'};
+ try{r.start()}catch(_){if(b)b.textContent='🎙'}
+}
 aiOff=()=>{AI.on=0;AI.busy=0;p.style.display='none';p.classList.remove('sp');bt.classList.remove('on');if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;req()};
-aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
-AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
-aiSay('नमस्ते! मैं Alpha AI हूँ। मैं आपको मार्केट की जानकारी हिंदी और English दोनों में दूँगा। Welcome! I am Alpha AI. I will explain market information in both Hindi and English.',1);
+aiOpen=()=>{if(AI.on){p.style.display='block';$('#aiq')&&$('#aiq').focus();return}
+AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">मार्केट स्कैन हो रहा है… / Scanning market…<span>.</span><span>.</span><span>.</span></div>';aiChatMessage('bot','नमस्ते! मैं Alpha AI हूँ। मुझसे crypto market, charts, indicators और trading concepts के बारे में पूछिए।\nHello! I am Alpha AI. Ask me about crypto markets, charts, indicators and trading concepts.');
+aiSay('नमस्ते! मैं Alpha AI हूँ। मुझसे मार्केट के बारे में कुछ भी पूछिए। Hello! I am Alpha AI. Ask me anything about the market.',1);
 sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';
-setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}},1200)};
+setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}},1200);if(!AIW.on)aiWakeStart(1)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
-$('#aix').onclick=()=>aiOff();
+$('#aix').onclick=()=>aiOff();$('#aiask').onclick=()=>aiAsk($('#aiq').value);$('#aiq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();aiAsk($('#aiq').value)}};$('#aimic2').onclick=aiChatMic;
 $('#aivo').onclick=e=>{AI.vo=AI.vo?0:1;e.target.textContent=AI.vo?'🔊':'🔇';try{localStorage.setItem('ai_vo',AI.vo)}catch(_){}if(!AI.vo&&window.speechSynthesis)speechSynthesis.cancel()};
 $('#ai1').onchange=e=>{AI.st=e.target.checked?1:0;req()};$('#ai2').onchange=e=>{AI.bs=e.target.checked?1:0;req()};$('#ai3').onchange=e=>{AI.pt=e.target.checked?1:0;req()};
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
