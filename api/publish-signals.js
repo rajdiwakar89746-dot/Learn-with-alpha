@@ -49,10 +49,10 @@ function evaluate(m,w,h){
   const p=lo.slice(-2);
   if(p.length===2&&p[1].price>p[0].price){
    const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line);
+   const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
    const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
    const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=1.2){
     side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;
    }
   }
@@ -60,10 +60,10 @@ function evaluate(m,w,h){
   const p=hi.slice(-2);
   if(p.length===2&&p[1].price<p[0].price){
    const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line);
+   const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
    const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
    const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=1.2){
     side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;
    }
   }
@@ -172,6 +172,7 @@ module.exports = async function publishAlphaSignals(req,res){
         {label:'Target 1',data:labels.map(()=>t1),borderColor:'#22c55e',borderDash:[5,3],borderWidth:2,pointRadius:0},
         ...(t2?[{label:'Target 2',data:labels.map(()=>t2),borderColor:'#10b981',borderDash:[5,3],borderWidth:2,pointRadius:0}]:[])
       ]},options:{plugins:{legend:{display:true,labels:{color:'#e5e7eb'}},title:{display:true,text:symbol.replace(/USDT$/,'')+'/USDT · '+expected+' · '+tf,color:'#f3f4f6',font:{size:20,weight:'bold'}}},scales:{x:{ticks:{color:'#9ca3af',maxTicksLimit:8},grid:{color:'rgba(148,163,184,0.12)'}},y:{position:'right',ticks:{color:'#d1d5db'},grid:{color:'rgba(148,163,184,0.15)'}}}}};
+      let telegramSent=false;
       try{
         let sent,messageType='photo';
         try{sent=await telegramPhoto(token,chat,caption,chart);}
@@ -180,10 +181,12 @@ module.exports = async function publishAlphaSignals(req,res){
           sent=await telegramMessage(token,chat,caption);
           messageType='text';
         }
-        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
+        telegramSent=true;
+        const saved=await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
+        if(!saved.ok)throw new Error('Telegram message sent but message ID could not be saved; manual reconciliation required');
         posted++;
       }catch(sendError){
-        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
+        if(!telegramSent)await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
         throw sendError;
       }
     }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);failed++;}
