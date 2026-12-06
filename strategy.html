@@ -846,6 +846,7 @@ async function fetchCandles(interval,limit,symbol=coin){
     const response=await fetch(url,{cache:"no-store",signal:controller.signal});
     if(!response.ok){
       let detail="";try{const j=await response.json();detail=j.msg||"";}catch(_){}
+      if(response.status===429||response.status===418)throw new Error("Binance rate limit reached while loading "+productSymbol+". Wait a moment and retry.");
       throw new Error("Binance Futures candles HTTP "+response.status+" for "+productSymbol+(detail?": "+detail:""));
     }
     const rows=await response.json();
@@ -993,7 +994,7 @@ async function runAlphaAnalysis(automatic=false){
         }catch(error){scan[idx]={symbol,binanceSymbol,data:null,candidates:[],error:error.message};}
       }
     }
-    await Promise.all(Array.from({length:2},()=>worker()));
+    await Promise.all(Array.from({length:1},()=>worker()));
     const errors=scan.filter(x=>x.error);
     const all=scan.flatMap(x=>x.candidates.filter(c=>c.result&&(c.result.status==="LONG"||c.result.status==="SHORT")).map(c=>({...c.result,symbol:x.symbol,binanceSymbol:x.binanceSymbol,entryTF:c.tf,entryCandles:c.data})));
     const unique=new Map();
