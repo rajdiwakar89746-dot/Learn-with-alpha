@@ -877,28 +877,31 @@ function evaluateAlpha(m,w,h){
   let side=null,stop=null,why=[],gapPoints=null,line=null,z=null;
   // Monthly is the context filter, not a hard veto when it is neutral.
   // Weekly and 4H must agree; an opposite Monthly trend blocks the setup.
-  const trendAligned=wd!=="neutral"&&hd===wd&&(md==="neutral"||md===wd);
+  // More opportunity: 1H/4H entry structure may trigger when Weekly is neutral,
+  // but a clear Weekly trend against the entry still blocks it. Monthly is context only.
+  const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
+  const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
+  const trendAligned=longSide||shortSide;
   if(!trendAligned){
-    if(md!=="neutral"&&wd!==md)blockers.push("Monthly and Weekly directions disagree");
-    if(wd==="neutral"||hd==="neutral")blockers.push("Weekly or 4H structure is not clear");
-    if(wd!=="neutral"&&hd!=="neutral"&&wd!==hd)blockers.push("Weekly and 4H directions disagree");
+    if(wd!=="neutral"&&hd!=="neutral"&&wd!==hd)blockers.push("Entry timeframe conflicts with Weekly trend");
+    if(md!=="neutral"&&((hd==="up"&&md==="down")||(hd==="down"&&md==="up")))blockers.push("Monthly trend strongly opposes the entry");
+    if(hd==="neutral")blockers.push("Entry timeframe structure is not clear");
   }
-  const longSide=trendAligned&&wd==="up",shortSide=trendAligned&&wd==="down";
   if(longSide){
     const p=lo.slice(-2);
     if(p.length===2&&p[1].price>p[0].price){
       line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
       z=wickZone(h,"low",line); gapPoints=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.l<=line*1.005&&c.c>=line);
+      const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
       const bullish=recent.slice(-3);
-      const confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[bullish.length-2].c;
+      const confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
       const gapAllowed=gapPoints<=500;
       if(!z||z.count<2)blockers.push("Need at least two similar lower wicks near BLS");
-      if(z&&Math.abs(z.price-line)/line>.008)blockers.push("Lower-wick liquidity zone is too far from BLS");
+      if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Lower-wick liquidity zone is too far from BLS");
       if(!touch)blockers.push("Price has not retested and closed above BLS");
       if(!confirm)blockers.push("Need 2–3 candle bullish follow-through");
       if(!gapAllowed)blockers.push("Price is more than 500 points from BLS");
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.008&&touch&&confirm&&last.c>line&&gapAllowed){
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapAllowed){
         side="long";stop=Math.min(p[1].price,z.price)-line*.001;
         why=["Weekly and 4H structure are bullish; Monthly is "+md+".","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
@@ -908,9 +911,9 @@ function evaluateAlpha(m,w,h){
     if(p.length===2&&p[1].price<p[0].price){
       line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
       z=wickZone(h,"high",line); gapPoints=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.h>=line*.995&&c.c<=line);
+      const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
       const bearish=recent.slice(-3);
-      const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[bearish.length-2].c;
+      const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
       const gapAllowed=gapPoints<=500;
       if(!z||z.count<2)blockers.push("Need at least two similar upper wicks near BRS");
       if(z&&Math.abs(z.price-line)/line>.008)blockers.push("Upper-wick liquidity zone is too far from BRS");
