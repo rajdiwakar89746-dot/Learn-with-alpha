@@ -15,12 +15,9 @@ for (const token of [
 ]) assert.ok(api.includes(token), 'API is missing required behavior: ' + token);
 
 for (const token of [
-  'alphaScanCredits', 'alphaStartManualScan', 'authorize_scan',
+  'alphaAccessPanel', 'alphaStartManualScan', 'authorize_scan',
   'alphaManualScanPermit', '300000'
-]) {
-  if (token === 'alphaScanCredits') continue; // table name is checked in the SQL migration below
-  assert.ok(html.includes(token), 'Strategy page is missing required behavior: ' + token);
-}
+]) assert.ok(html.includes(token), 'Strategy page is missing required behavior: ' + token);
 
 for (const token of [
   'alpha_scan_credits', 'alpha_scan_credit_ledger', 'alpha_telegram_user_links',
@@ -28,7 +25,7 @@ for (const token of [
   'tokens_balance - p_cost'
 ]) assert.ok(migration.includes(token), 'Migration is missing required schema/logic: ' + token);
 
-const blocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(blocks.length >= 2, 'Expected inline JavaScript blocks in strategy.html');
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'alpha-strategy-check-'));
 try {
@@ -36,11 +33,11 @@ try {
     const file = path.join(tempDir, 'inline-' + i + '.js');
     fs.writeFileSync(file, blocks[i][1]);
     const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-    assert.equal(result.status, 0, 'Inline script ' + i + ' has a syntax error:\\n' + result.stderr);
+    assert.equal(result.status, 0, 'Inline script ' + i + ' has a syntax error:\n' + result.stderr);
   }
 } finally {
   fs.rmSync(tempDir, { recursive: true, force: true });
 }
 const apiCheck = spawnSync(process.execPath, ['--check', 'api/alpha-scan-access.js'], { encoding: 'utf8' });
-assert.equal(apiCheck.status, 0, 'API route has a syntax error:\\n' + apiCheck.stderr);
+assert.equal(apiCheck.status, 0, 'API route has a syntax error:\n' + apiCheck.stderr);
 console.log('Alpha scan access static checks passed.');
