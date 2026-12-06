@@ -174,8 +174,8 @@ module.exports = async function publishAlphaSignals(req,res){
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
-      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['4H','1H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
-      const interval=tf==='1H'?'1h':'4h';
+      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['4H','1H','15M','5M'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
+      const interval=tf==='4H'?'4h':tf==='1H'?'1h':tf==='15M'?'15m':'5m';
       const [m,w,h]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,interval,180)]);
       const baseVerified=evaluate(m,w,h);
       const verified=baseVerified?{...baseVerified,chartData:h.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
