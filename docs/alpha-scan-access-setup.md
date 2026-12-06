@@ -12,7 +12,7 @@ This feature adds server-verified scan credits and Telegram membership checks to
 
 ## Before enabling
 
-1. Apply `supabase/migrations/202612060001_alpha_scan_access.sql` to the Supabase project.
+1. The scan-access migrations `20261206134913_alpha_scan_access.sql` and `20261206134928_lock_down_alpha_scan_credit_trigger.sql` are already applied to the connected production Supabase project. Apply both files in order only when setting up a separate fresh Supabase project.
 2. Confirm the Vercel **Production** environment has these server-side variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`, `BOT_TOKEN`, and `PRIVATE_CHANNEL_ID`. The current project configuration has the sensitive Telegram/service-role variables scoped to Production only; if you want to test a Preview deployment, add the same variables to the Preview environment too. Do not expose `SUPABASE_SECRET_KEY` or `BOT_TOKEN` to browser code.
 3. In Telegram, open **@BotFather**, use `/setdomain`, select **@LearnWithAlphaStrategyBot**, and set the domain to `learn-with-alpha.vercel.app`. This is required for Telegram Login Widget authentication.
 4. Add **@LearnWithAlphaStrategyBot** to **Alpha Premium Signals** as an administrator. The endpoint checks the bot's admin status and each linked user's current membership.
