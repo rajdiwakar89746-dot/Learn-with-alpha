@@ -880,8 +880,7 @@ function renderMarkets(){
       <td>${t ? "$"+Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2}).format(+t.quoteVolume) : "–"}</td>
       <td><button class="link" data-analyze="${s}">Analyze</button></td></tr>`;
   }).join("");
-  const tk = COINS.map(([s]) => { const t = tickers[s]; if (!t) return ""; const ch = +t.priceChangePercent; return `<span><b>${s}</b>$${px(+t.lastPrice)} <span class="${ch>=0?"up":"down"}">${ch>=0?"▲":"▼"} ${Math.abs(ch).toFixed(2)}%</span></span>`; }).join("");
-  $("#tickerTrack").innerHTML = tk ? tk + tk : "<span>Loading live prices…</span>";
+  /* live price ticker removed from the hero */
 }
 async function loadSpark(){
   await Promise.all(COINS.map(async ([s]) => {
@@ -896,23 +895,7 @@ function renderDevices(){
 /* ---------- analysis (teaching rule only) ---------- */
 let A = null;
 const sma = (arr, n, i) => { let s=0; for(let j=i-n+1;j<=i;j++) s+=arr[j].c; return s/n; };
-function analyse(){
-  const n = candles.length, last = candles[n-1];
-  const s20 = sma(candles,20,n-1), s50 = sma(candles,50,n-1);
-  let tr = 0; for (let i=n-14;i<n;i++){ const c=candles[i], pc=candles[i-1].c; tr += Math.max(c.h-c.l, Math.abs(c.h-pc), Math.abs(c.l-pc)); }
-  const atr = tr/14, long = s20 >= s50, e = last.c, d = atr*1.5;
-  A = { long, e, stop: long ? e-d : e+d, target: long ? e+2*d : e-2*d, atr, s20, s50 };
-  const call = $("#vCall"); call.textContent = long ? "LONG" : "SHORT"; call.className = "v-call " + (long?"long":"short");
-  $("#vPair").textContent = `${coin}/USDT · ${tf}`;
-  $("#vSub").textContent = long ? "20-average is above the 50-average: uptrend." : "20-average is below the 50-average: downtrend.";
-  $("#vStop").textContent = px(A.stop); $("#vEntry").textContent = px(A.e); $("#vTarget").textContent = px(A.target);
-  $("#sPrice").textContent = "$" + px(e);
-  $("#sTrend").textContent = long ? "Up (20 > 50)" : "Down (20 < 50)";
-  $("#sAtr").textContent = px(atr);
-  const hi = Math.max(...candles.map(c=>c.h)), lo = Math.min(...candles.map(c=>c.l));
-  $("#sRange").textContent = px(lo) + " – " + px(hi);
-  if (typeof storyRefresh === "function") storyRefresh();
-}
+function analyse(){ A=null; }
 
 /* ---------- canvas chart ---------- */
 const cv = $("#chart"), ctx = cv.getContext("2d");
@@ -1534,8 +1517,8 @@ function storyUpdate(i){
   document.querySelectorAll(".step").forEach(el => el.classList.toggle("on", +el.dataset.i === i));
   const c1 = $("#svC1"), c2 = $("#svC2"), c3 = $("#svC3"), c4 = $("#svC4"); c4.textContent = "";
   if (i < 4){ c1.textContent = STORY[i][1]; c1.style.fontSize = "19px"; c1.style.fill = "#fff"; c2.textContent = "View " + (i+1) + " of 4"; c3.textContent = ""; }
-  else if (A){ c1.textContent = A.long ? "LONG" : "SHORT"; c1.style.fontSize = "30px"; c1.style.fill = A.long ? "#4ADE80" : "#FF7A80"; c2.textContent = coin + "/USDT · " + tf; c3.textContent = "Stop " + px(A.stop); c4.textContent = "Target " + px(A.target); c3.style.fontSize = c4.style.fontSize = "10px"; }
-  else { c1.textContent = "…"; c1.style.fontSize = "30px"; c1.style.fill = "#fff"; c2.textContent = "Reading the market"; c3.textContent = ""; }
+  else if (A && A.status!=="WAIT"){ c1.textContent=A.status;c1.style.fontSize="30px";c1.style.fill=A.long?"#4ADE80":"#FF7A80";c2.textContent=coin+"/USDT · 4H";c3.textContent="Stop "+px(A.stop);c4.textContent="T1 "+px(A.t1)+(A.t2?" · T2 "+px(A.t2):"");c3.style.fontSize=c4.style.fontSize="10px"; }
+  else { c1.textContent="WAIT";c1.style.fontSize="30px";c1.style.fill="#fff";c2.textContent="No confirmed setup";c3.textContent=""; }
 }
 function storyRefresh(){ storyUpdate(storyI); }
 
