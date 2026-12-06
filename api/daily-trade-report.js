@@ -1,0 +1,42 @@
+const json=(res,status,body)=>res.status(status).json(body);
+const OWNER_EMAIL="rajdiwakar89746@gmail.com";
+const IST_OFFSET=330*60*1000;
+const DAY=24*60*60*1000;
+function latestClosedSession(now){
+  const ist=new Date(now+IST_OFFSET);
+  const todaySixUtc=Date.UTC(ist.getUTCFullYear(),ist.getUTCMonth(),ist.getUTCDate(),18,0,0,0)-IST_OFFSET;
+  const end=now>=todaySixUtc?todaySixUtc:todaySixUtc-DAY;
+  return {start:end-DAY,end};
+}
+module.exports=async function dailyTradeReport(req,res){
+  res.setHeader("Cache-Control","no-store");
+  if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{ok:false,error:"Method not allowed"});}
+  const base=(process.env.SUPABASE_URL||"").replace(/\/$/,"");
+  const secret=process.env.SUPABASE_SECRET_KEY||"";
+  const publishable=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||"";
+  const auth=String(req.headers.authorization||"");
+  const token=auth.replace(/^Bearer\s+/i,"");
+  if(!base||!secret||!publishable||!token)return json(res,503,{ok:false,error:"Report service is not configured"});
+  try{
+    const identity=await fetch(base+"/auth/v1/user",{headers:{apikey:publishable,Authorization:"Bearer "+token}});
+    if(!identity.ok)return json(res,401,{ok:false,error:"Sign in required"});
+    const user=await identity.json();
+    if(String(user.email||"").toLowerCase()!==OWNER_EMAIL)return json(res,403,{ok:false,error:"Owner access only"});
+    const headers={apikey:secret,...(secret.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+secret})};
+    const response=await fetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&order=signal_time.desc&limit=2000",{headers});
+    if(!response.ok)throw new Error("Could not read signal history");
+    const rows=await response.json();
+    const now=Date.now(),{start,end}=latestClosedSession(now);
+    const inWindow=(v)=>{const n=Number(v);return Number.isFinite(n)&&n>=start&&n<end;};
+    const inTimestampWindow=(v)=>{if(!v)return false;const n=Date.parse(v);return Number.isFinite(n)&&n>=start&&n<end;};
+    const issued=rows.filter(r=>inWindow(r.signal_time));
+    const t1=rows.filter(r=>inTimestampWindow(r.target_1_hit_at));
+    const t2=rows.filter(r=>inTimestampWindow(r.target_2_hit_at));
+    const sl=rows.filter(r=>inTimestampWindow(r.stop_loss_hit_at));
+    const live=rows.filter(r=>["posted","target_1_hit"].includes(r.status)).length;
+    return json(res,200,{ok:true,timezone:"Asia/Kolkata",window_start:new Date(start).toISOString(),window_end:new Date(end).toISOString(),generated_at:new Date(now).toISOString(),total_trades:issued.length,tp1_hits:t1.length,tp2_hits:t2.length,sl_hits:sl.length,live_trades:live});
+  }catch(error){
+    console.error("Alpha daily trade report:",error.message);
+    return json(res,500,{ok:false,error:"Could not generate daily trade report"});
+  }
+};
