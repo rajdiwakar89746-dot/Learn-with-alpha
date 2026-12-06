@@ -859,7 +859,8 @@ async function fetchCandles(interval,limit,symbol=coin){
       const rows=await response.json();
       if(!Array.isArray(rows))throw new Error("Binance returned invalid candles for "+productSymbol);
       const parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...c})=>c);
-      if(parsed.length<50)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol);
+      const minimum=binanceInterval==="1M"?12:binanceInterval==="1w"?30:50;
+      if(parsed.length<minimum)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol+" ("+parsed.length+"/"+minimum+")");
       return parsed;
     }catch(error){
       lastError=error;
@@ -963,7 +964,7 @@ function evaluateAlpha(m,w,h){
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
   return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop,t1,t2:t2ok?t2raw:null,md,wd,hd,gapPoints,pattern:pattern.label,signalTime:last.t,reason:why.concat(["Stop Loss is beyond the relevant trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only when market structure allows it."])};
 }
-async function loadBinancePerpetualUniverse(){
+async function loadBinanceSpotUniverse(){
   if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
   const response=await fetch("https://api.binance.com/api/v3/exchangeInfo",{cache:"no-store"});
   if(!response.ok)throw new Error("Binance Spot exchange info HTTP "+response.status);
@@ -991,7 +992,7 @@ async function runAlphaAnalysis(automatic=false){
     $("#alphaReason").textContent="Scanning live Binance USDT Spot trading pairs.";
   }
   try{
-    await loadBinancePerpetualUniverse();
+    await loadBinanceSpotUniverse();
     const total=SCAN_COINS.length,scan=new Array(total);let cursor=0;
     async function worker(){
       while(cursor<total){
@@ -1016,7 +1017,7 @@ async function runAlphaAnalysis(automatic=false){
     });
     const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="4H"?-1:1));
     const resultRows=$("#scanResultRows"),countEl=$("#scanCount");
-    if(countEl)countEl.textContent=scan.length+" Binance Spot pairs checked · "+confirmed.length+" setups · "+errors.length+" skipped");
+    if(countEl)countEl.textContent=scan.length+" Binance Spot pairs checked · "+confirmed.length+" setups · "+errors.length+" skipped";
     if(resultRows){
       resultRows.innerHTML=confirmed.length?confirmed.map(x=>'<div class="scan-result"><b>'+esc(x.symbol+'/USDT')+'<small>'+esc(x.entryTF+' · '+x.status)+'</small></b><span class="'+(x.status==="LONG"?"long":"short")+'">'+x.status+'</span><span><small>ENTRY</small>'+px(x.e)+'</span><span><small>STOP LOSS</small>'+px(x.stop)+'</span><span><small>T1</small>'+px(x.t1)+'</span><span><small>T2</small>'+(x.t2?px(x.t2):"—")+'</span></div>').join(""):'<p class="scan-empty">No confirmed setup found in the Binance pairs checked. The result is WAIT, not a forced trade.</p>';
     }
@@ -1035,7 +1036,7 @@ async function runAlphaAnalysis(automatic=false){
       coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed setup found."]};candles=current.data[2];
       buildSegs();mountTradingView();
       $("#vCall").textContent="NO SETUP FOUND";$("#vCall").className="v-call";
-      $("#vPair").textContent="Binance · All live USDT perpetual pairs";
+      $("#vPair").textContent="Binance · All live USDT Spot pairs";
       $("#vSub").textContent="No setup found in any coins.";
       $("#alphaReason").textContent="No confirmed setup found across "+scan.length+" Binance USDT Spot pairs. "+errors.length+" pairs could not be checked.";
     }
