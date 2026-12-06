@@ -754,6 +754,8 @@ const $ = (s, r=document) => r.querySelector(s);
 const fmt = (n, d=2) => Number(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
 const px = n => n >= 1000 ? fmt(n,2) : n >= 1 ? fmt(n,3) : fmt(n,5);
 const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["BNB","BNB","B"],["XRP","XRP","X"],["DOGE","Dogecoin","Ð"],["AVAX","Avalanche","A"],["LINK","Chainlink","L"]];
+let SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USD"]);
+let deltaCatalogLoaded=false;
 const TFS = ["15m","1h","4h","1d"];
 let coin = "BTC", tf = "1h", candles = [], tickers = {};
 
@@ -822,28 +824,32 @@ async function load(){
   draw();
 }
 async function fetchCandles(interval,limit,symbol=coin){
-  const query="symbol="+encodeURIComponent(symbol+"USDT")+"&interval="+encodeURIComponent(interval)+"&limit="+(limit||180);
-  const endpoints=[
-    "https://api.binance.com/api/v3/klines?"+query,
-    "https://data-api.binance.vision/api/v3/klines?"+query,
-    "https://api1.binance.com/api/v3/klines?"+query
-  ];
-  let lastError=null;
-  for(const url of endpoints){
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),9000);
-    try{
-      const response=await fetch(url,{cache:"no-store",signal:controller.signal});
-      if(!response.ok) throw new Error("Market-data server returned HTTP "+response.status);
-      const raw=await response.json();
-      if(!Array.isArray(raw)) throw new Error("Unexpected market-data response");
-      const parsed=raw.filter(x=>Number(x[6])<Date.now()).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));
-      if(parsed.length<50) throw new Error("Not enough completed "+interval+" candles");
-      return parsed;
-    }catch(error){lastError=error;}
-    finally{clearTimeout(timer);}
-  }
-  throw new Error(lastError&&lastError.name==="AbortError"?"Market-data request timed out":(lastError?lastError.message:"All market-data sources failed"));
+  const productSymbol=String(symbol).toUpperCase().endsWith("USD")?String(symbol).toUpperCase():(SCAN_COINS.find(c=>c[0]===symbol)?.[3]||String(symbol).toUpperCase()+"USD");
+  const now=Math.floor(Date.now()/1000),tfSeconds={"1h":3600,"4h":14400,"1w":604800,"1M":86400}[interval]||3600;
+  const rawLimit=interval==="1M"?2000:Math.min(2000,(limit||180)+5);
+  const start=now-tfSeconds*rawLimit;
+  const resolution=interval==="1M"?"1d":interval;
+  const url="https://api.india.delta.exchange/v2/history/candles?resolution="+encodeURIComponent(resolution)+"&symbol="+encodeURIComponent(productSymbol)+"&start="+start+"&end="+now;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const response=await fetch(url,{cache:"no-store",signal:controller.signal});
+    if(!response.ok)throw new Error("Delta candles API HTTP "+response.status+" for "+productSymbol+" "+interval);
+    const payload=await response.json();
+    if(!payload.success||!Array.isArray(payload.result))throw new Error("Delta returned invalid candles for "+productSymbol);
+    let parsed=payload.result.map(x=>({t:Number(x.time)*1000,o:Number(x.open),h:Number(x.high),l:Number(x.low),c:Number(x.close)})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)).sort((a,b)=>a.t-b.t);
+    if(interval==="1M"){
+      const months=new Map();
+      parsed.forEach(c=>{const d=new Date(c.t),key=d.getUTCFullYear()+"-"+d.getUTCMonth();const old=months.get(key);if(!old)months.set(key,{...c});else{old.h=Math.max(old.h,c.h);old.l=Math.min(old.l,c.l);old.c=c.c;old.t=c.t;}});
+      parsed=[...months.values()];
+    }
+    parsed=parsed.slice(-(limit||180));
+    if(parsed.length<50)throw new Error("Not enough completed Delta "+interval+" candles for "+productSymbol);
+    const currentBucket=interval==="1M"?new Date().getUTCFullYear()+"-"+new Date().getUTCMonth():null;
+    if(interval==="1M"&&parsed.length&&(()=>{const d=new Date(parsed[parsed.length-1].t);return d.getUTCFullYear()+"-"+d.getUTCMonth()===currentBucket;})())parsed.pop();
+    else if(interval!=="1M"&&parsed.length&&parsed[parsed.length-1].t+tfSeconds*1000>Date.now())parsed.pop();
+    if(parsed.length<50)throw new Error("Not enough completed candles after removing the live candle for "+productSymbol);
+    return parsed;
+  }finally{clearTimeout(timer);}
 }
 function pivots(arr,type){
   const out=[];
@@ -938,6 +944,33 @@ function evaluateAlpha(m,w,h){
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
   return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop,t1,t2:t2ok?t2raw:null,md,wd,hd,gapPoints,pattern:pattern.label,signalTime:last.t,reason:why.concat(["Stop Loss is beyond the relevant trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only when market structure allows it."])};
 }
+async function loadDeltaPerpetualUniverse(){
+  if(deltaCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
+  const base="https://api.india.delta.exchange/v2/products";
+  let after=null, products=[],pages=0;
+  do{
+    const u=new URL(base);u.searchParams.set("contract_types","perpetual_futures");u.searchParams.set("states","live");u.searchParams.set("page_size","500");
+    if(after)u.searchParams.set("after",after);
+    const r=await fetch(u.toString(),{cache:"no-store"});
+    if(!r.ok)throw new Error("Delta products API HTTP "+r.status);
+    const j=await r.json();if(!j.success||!Array.isArray(j.result))throw new Error("Delta returned an invalid products list");
+    products.push(...j.result);after=j.meta&&j.meta.after||null;pages++;
+  }while(after&&pages<10);
+  const live=products.filter(p=>{
+    const type=p.contract_type||p.product_type||"";
+    const state=(p.state||"live").toLowerCase();
+    const sym=String(p.symbol||"").toUpperCase();
+    return type==="perpetual_futures"&&state==="live"&&/^[A-Z0-9]+USD$/.test(sym);
+  });
+  const seen=new Set();
+  SCAN_COINS=live.map(p=>{
+    const sym=String(p.symbol).toUpperCase(),baseSymbol=String(p.underlying_asset_symbol||p.underlying_asset?.symbol||sym.replace(/USD$/,"")).toUpperCase();
+    return [baseSymbol,p.description||baseSymbol,baseSymbol.slice(0,1),sym,p.id];
+  }).filter(p=>p[0]&&!seen.has(p[0])&&seen.add(p[0])).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!SCAN_COINS.length)throw new Error("No live Delta perpetual contracts were found.");
+  deltaCatalogLoaded=true;
+  return SCAN_COINS;
+}
 async function runAlphaAnalysis(automatic=false){
   if(alphaScanBusy) return;
   alphaScanBusy=true;
@@ -947,62 +980,61 @@ async function runAlphaAnalysis(automatic=false){
   if(!automatic){if(positionTool)positionTool.hidden=true;A=null;applyAnalysisToPosition(null);updateStrategyDashboard(null);}
   if(!automatic){
     $("#vCall").textContent="THINKING…";$("#vCall").className="v-call";
-    $("#vSub").textContent="Scanning 8 coins on 1H and 4H entry timeframes…";
-    $("#alphaReason").textContent="Monthly and Weekly provide the main trend context. BLS retests are checked for LONG; BRS retests for SHORT. Auto-scan refreshes every 60 seconds.";
+    $("#vSub").textContent="Loading every live Delta perpetual contract…";
+    $("#alphaReason").textContent="Only live Delta Exchange India perpetual crypto contracts are scanned. Monthly/Weekly context plus 4H and 1H BLS/BRS checks.";
   }
   try{
-    const scan=await Promise.all(COINS.map(async item=>{
-      const symbol=item[0];
-      try{
-        const d=await Promise.all([fetchCandles("1M",120,symbol),fetchCandles("1w",160,symbol),fetchCandles("4h",180,symbol),fetchCandles("1h",180,symbol)]);
-        const candidates=[
-          {tf:"4H",data:d[2],result:evaluateAlpha(d[0],d[1],d[2])},
-          {tf:"1H",data:d[3],result:evaluateAlpha(d[0],d[1],d[3])}
-        ];
-        return {symbol,data:d,candidates,error:null};
-      }catch(error){return {symbol,data:null,candidates:[],error:error.message};}
-    }));
+    await loadDeltaPerpetualUniverse();
+    const total=SCAN_COINS.length,scan=new Array(total);let cursor=0;
+    async function worker(){
+      while(cursor<total){
+        const idx=cursor++,item=SCAN_COINS[idx],symbol=item[0],deltaSymbol=item[3];
+        try{
+          const d=await Promise.all([fetchCandles("1M",120,deltaSymbol),fetchCandles("1w",160,deltaSymbol),fetchCandles("4h",180,deltaSymbol),fetchCandles("1h",180,deltaSymbol)]);
+          const candidates=[
+            {tf:"4H",data:d[2],result:evaluateAlpha(d[0],d[1],d[2])},
+            {tf:"1H",data:d[3],result:evaluateAlpha(d[0],d[1],d[3])}
+          ];
+          scan[idx]={symbol,deltaSymbol,data:d,candidates,error:null};
+        }catch(error){scan[idx]={symbol,deltaSymbol,data:null,candidates:[],error:error.message};}
+      }
+    }
+    await Promise.all(Array.from({length:8},()=>worker()));
     const errors=scan.filter(x=>x.error).map(x=>x.symbol+": "+x.error);
-    const all=scan.flatMap(x=>x.candidates.filter(c=>c.result&&(c.result.status==="LONG"||c.result.status==="SHORT")).map(c=>({...c.result,symbol:x.symbol,entryTF:c.tf,entryCandles:c.data})));
-    // Collapse repeated refreshes and overlapping same-direction setups on a coin.
+    const all=scan.flatMap(x=>x.candidates.filter(c=>c.result&&(c.result.status==="LONG"||c.result.status==="SHORT")).map(c=>({...c.result,symbol:x.symbol,deltaSymbol:x.deltaSymbol,entryTF:c.tf,entryCandles:c.data})));
     const unique=new Map();
     all.forEach(x=>{
-      const key=x.symbol+"|"+x.status+"|"+Math.round(x.e*100)/100;
-      const prev=unique.get(key);
+      const key=x.symbol+"|"+x.status+"|"+Math.round(x.e*100)/100,prev=unique.get(key);
       if(!prev||x.entryTF==="4H")unique.set(key,x);
     });
     const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="4H"?-1:1));
     const summary=scan.map(x=>x.symbol+" "+(x.error?"DATA ERROR":x.candidates.map(c=>c.tf+":"+c.result.status).join("/"))).join(" · ");
+    const ok=scan.filter(x=>!x.error).length;
     if(confirmed.length){
-      const selected=confirmed[0];
-      coin=selected.symbol;tf=selected.entryTF.toLowerCase();A=selected;
-      candles=selected.entryCandles;
+      const selected=confirmed[0];coin=selected.symbol;tf=selected.entryTF.toLowerCase();A=selected;candles=selected.entryCandles;
       buildSegs();mountTradingView();
-      $("#vSub").textContent=selected.symbol+" confirmed "+selected.status+" on "+selected.entryTF+". "+confirmed.length+" unique setup(s) found. "+summary;
+      $("#vSub").textContent=selected.symbol+" confirmed "+selected.status+" on "+selected.entryTF+". "+confirmed.length+" unique setup(s) across "+ok+"/"+total+" Delta perpetuals. "+summary;
     }else{
       const current=scan.find(x=>x.symbol===coin&&!x.error)||scan.find(x=>!x.error);
-      if(!current)throw new Error(errors.join(" | ")||"Market data unavailable for all coins.");
-      coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed BLS/BRS retest on 1H or 4H yet."]};candles=current.data[2];
+      if(!current)throw new Error(errors.join(" | ")||"Market data unavailable for all Delta perpetuals.");
+      coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed BLS/BRS retest on 1H or 4H across "+ok+" Delta perpetuals."]};candles=current.data[2];
       buildSegs();mountTradingView();
-      $("#vSub").textContent="No confirmed setup across 8 coins and 1H/4H. Auto-scan continues. "+summary;
+      $("#vSub").textContent="No confirmed setup across "+ok+"/"+total+" live Delta perpetuals. Auto-scan continues. "+summary;
     }
-    const call=$("#vCall");
-    call.textContent=A.status;call.className="v-call "+(A.status==="LONG"?"long":A.status==="SHORT"?"short":"");
-    $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → "+(A.entryTF||"4H");
-    $("#vStop").textContent=A.stop?px(A.stop):"–";
-    $("#vEntry").textContent=A.e?px(A.e):"–";
+    const call=$("#vCall");call.textContent=A.status;call.className="v-call "+(A.status==="LONG"?"long":A.status==="SHORT"?"short":"");
+    $("#vPair").textContent=coin+"/USD · Monthly → Weekly → "+(A.entryTF||"4H");
+    $("#vStop").textContent=A.stop?px(A.stop):"–";$("#vEntry").textContent=A.e?px(A.e):"–";
     $("#vTarget").textContent=A.t1?"T1 "+px(A.t1)+(A.t2?" · T2 "+px(A.t2):" · T2 not confirmed"):"–";
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
     $("#sTrend").textContent="Monthly "+A.md+" / Weekly "+A.wd;
     $("#sAtr").textContent=(A.entryTF||"4H")+" structure "+(A.hd||"");
     $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
-    $("#alphaReason").textContent=(A.reason||[]).join(" ")+" Scan: "+summary+(errors.length?" · Data errors: "+errors.join("; "):"");
+    $("#alphaReason").textContent=(A.reason||[]).join(" ")+" Scanned "+ok+"/"+total+" live Delta perpetuals. "+summary+(errors.length?" · Data errors: "+errors.join("; "):"");
     applyAnalysisToPosition(A);updateStrategyDashboard(A);
     if(positionTool)positionTool.hidden=!(A.status==="LONG"||A.status==="SHORT");
-    if(typeof storyRefresh==="function")storyRefresh();
-    draw();
+    if(typeof storyRefresh==="function")storyRefresh();draw();
   }catch(e){
-    if(!automatic){A=null;$("#vCall").textContent="DATA ERROR";$("#vCall").className="v-call";if(positionTool)positionTool.hidden=true;$("#vSub").textContent="Analysis could not finish. No signal has been created.";}
+    if(!automatic){A=null;$("#vCall").textContent="DATA ERROR";$("#vCall").className="v-call";if(positionTool)positionTool.hidden=true;$("#vSub").textContent="Delta market scan could not finish. No signal has been created.";}
     $("#alphaReason").textContent="Analysis error: "+e.message+". Retrying on the next automatic scan.";
   }finally{
     alphaScanBusy=false;
