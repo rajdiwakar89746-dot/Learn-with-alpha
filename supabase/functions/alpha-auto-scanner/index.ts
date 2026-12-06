@@ -42,6 +42,11 @@ async function telegramApi(token:string,method:string,payload:Record<string,unkn
 }
 
 
+function telegramWindowOpen(){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+ const hour=Number(parts.find(p=>p.type==="hour")?.value??"0");
+ return hour>=7;
+}
 function fmtPrice(n:number){return Number(n).toLocaleString("en-US",{maximumFractionDigits:10});}
 async function sendTelegramPhoto(token:string,chatId:string,caption:string,chart:any){
  const rendered=await fetch("https://quickchart.io/chart",{method:"POST",headers:{"Content-Type":"application/json",Accept:"image/png"},body:JSON.stringify({chart,width:1200,height:800,devicePixelRatio:2,version:"4",format:"png",backgroundColor:"#0b1220"}),signal:AbortSignal.timeout(25000)});
@@ -107,15 +112,18 @@ Deno.serve(async(req:Request)=>{
   await Promise.all(Array.from({length:2},()=>worker()));
   const unique=new Map<string,any>();for(const x of found){const k=x.symbol+"|"+x.status+"|"+Math.round(x.e*100)/100,old=unique.get(k);if(!old||(["4H","1H","15M","5M"].indexOf(x.entryTF)<["4H","1H","15M","5M"].indexOf(old.entryTF)))unique.set(k,x);}
   const selected=[...unique.values()].sort((a,b)=>b.signalTime-a.signalTime).map(x=>({symbol:x.binanceSymbol,status:x.status,entryTF:x.entryTF,signalTime:x.signalTime,entry:x.e,stop:x.stop,t1:x.t1,t2:x.t2,chartCandles:x.chartCandles}));
+  const telegramOpen=telegramWindowOpen();
+  let quietHoursSkipped=0;
   const timeframeCounts={ "4H":selected.filter(x=>x.entryTF==="4H").length,"1H":selected.filter(x=>x.entryTF==="1H").length,"15M":selected.filter(x=>x.entryTF==="15M").length,"5M":selected.filter(x=>x.entryTF==="5M").length };
   let posted=0,duplicates=0,invalid=0,failed=0;const publishErrors:string[]=[];
   for(const x of selected){
    const key=[x.symbol,x.entryTF,x.status,x.signalTime].join("|");
    try{
     if(!Number.isFinite(x.entry)||!Number.isFinite(x.stop)||!Number.isFinite(x.t1)||!Number.isFinite(x.signalTime)){invalid++;continue;}
-    const insertedResponse=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?on_conflict=signal_key",{method:"POST",headers:{...dbHeaders,Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({signal_key:key,symbol:x.symbol.replace(/USDT$/,"")+"/USDT",direction:x.status,timeframe:x.entryTF,signal_time:x.signalTime,entry:x.entry,stop_loss:x.stop,target_1:x.t1,target_2:x.t2,status:"posted",last_checked_at:new Date(x.signalTime).toISOString()})});
+    const insertedResponse=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?on_conflict=signal_key",{method:"POST",headers:{...dbHeaders,Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({signal_key:key,symbol:x.symbol.replace(/USDT$/,"")+"/USDT",direction:x.status,timeframe:x.entryTF,signal_time:x.signalTime,entry:x.entry,stop_loss:x.stop,target_1:x.t1,target_2:x.t2,status:"posted",telegram_message_type:telegramOpen?"pending":"quiet_hours",last_checked_at:new Date(x.signalTime).toISOString()})});
     if(!insertedResponse.ok)throw new Error("Signal database insert failed: HTTP "+insertedResponse.status);
     const inserted=await insertedResponse.json();if(!inserted.length){duplicates++;continue;}
+    if(!telegramOpen){quietHoursSkipped++;continue;}
     const side=x.status==="LONG"?"🟢 LONG / BUY":"🔴 SHORT / SELL";
     const message="⚡ <b>LEARN WITH ALPHA · TRADE SETUP</b>\n\n<b>"+x.symbol.replace(/USDT$/,"")+"/USDT</b> · "+side+"\n<b>Market:</b> Binance Spot\n<b>Timeframe:</b> "+x.entryTF+"\n\n<b>ENTRY</b>  "+fmtPrice(x.entry)+"\n<b>STOP LOSS</b>  "+fmtPrice(x.stop)+"\n<b>TARGET 1 (1:2)</b>  "+fmtPrice(x.t1)+"\n<b>TARGET 2 (1:5)</b>  "+(x.t2==null?"Not confirmed":fmtPrice(x.t2))+"\n\n<b>Setup:</b> Trendline retest + liquidity wick + candle confirmation\n<i>Chart uses completed Binance candles. Risk is not guaranteed.</i>";
     let telegramAccepted=false;
@@ -134,7 +142,7 @@ Deno.serve(async(req:Request)=>{
     }
    }catch(e){failed++;const msg=String(e);if(publishErrors.length<5)publishErrors.push(x.symbol+" "+x.entryTF+": "+msg);console.error("alpha direct Telegram publish failed",x.symbol,x.entryTF,msg);}
   }
-  const result={ok:failed===0,scanned,total:pairs.length,shard,shards:shardCount,setups:selected.length,timeframeCounts,posted,duplicates,invalid,failed,scanErrors:samples.length,scanErrorSamples:samples,publishErrors,durationMs:Date.now()-started,telegramChannel:chat.title||chat.username||"configured channel"};
+  const result={ok:failed===0,scanned,total:pairs.length,shard,shards:shardCount,setups:selected.length,timeframeCounts,posted,quietHoursSkipped,telegramWindowOpen:telegramOpen,duplicates,invalid,failed,scanErrors:samples.length,scanErrorSamples:samples,publishErrors,durationMs:Date.now()-started,telegramChannel:chat.title||chat.username||"configured channel"};
   console.log("alpha-auto-scanner",JSON.stringify(result));return Response.json(result,{status:publishErrors.length?207:200});
  }catch(e){console.error("alpha-auto-scanner failed",String(e));return Response.json({ok:false,error:String(e),durationMs:Date.now()-started},{status:500});}
 });
