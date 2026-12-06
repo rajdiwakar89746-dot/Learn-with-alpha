@@ -903,9 +903,9 @@ function evaluateAlpha(m,w,h){
       if(!gapAllowed)blockers.push("Price is more than 500 points from BLS");
       if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapAllowed){
         side="long";stop=Math.min(p[1].price,z.price)-line*.001;
-        why=["Weekly and 4H structure are bullish; Monthly is "+md+".","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
+        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bullish.","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
-    }else blockers.push("Two rising 4H swing lows are not confirmed");
+    }else blockers.push("Two rising swing lows on the selected entry timeframe are not confirmed");
   }else if(shortSide){
     const p=hi.slice(-2);
     if(p.length===2&&p[1].price<p[0].price){
@@ -916,15 +916,15 @@ function evaluateAlpha(m,w,h){
       const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
       const gapAllowed=gapPoints<=500;
       if(!z||z.count<2)blockers.push("Need at least two similar upper wicks near BRS");
-      if(z&&Math.abs(z.price-line)/line>.008)blockers.push("Upper-wick liquidity zone is too far from BRS");
+      if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Upper-wick liquidity zone is too far from BRS");
       if(!touch)blockers.push("Price has not retested and closed below BRS");
       if(!confirm)blockers.push("Need 2–3 candle bearish follow-through");
       if(!gapAllowed)blockers.push("Price is more than 500 points from BRS");
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.008&&touch&&confirm&&last.c<line&&gapAllowed){
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapAllowed){
         side="short";stop=Math.max(p[1].price,z.price)+line*.001;
-        why=["Weekly and 4H structure are bearish; Monthly is "+md+".","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
+        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bearish.","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
-    }else blockers.push("Two falling 4H swing highs are not confirmed");
+    }else blockers.push("Two falling swing highs on the selected entry timeframe are not confirmed");
   }
   if(!side){
     const details=blockers.length?blockers.join("; "):"No valid trendline retest and confirmation yet";
