@@ -920,6 +920,64 @@ async function runAlphaAnalysis(){
     applyAnalysisToPosition(null); updateStrategyDashboard(null);
   }finally{b.disabled=false; b.textContent="Start Analyzing";}
 }
+function tradingViewInterval(){
+  return {"15m":"15","1h":"60","4h":"240","1d":"D"}[tf]||"240";
+}
+function mountTradingView(){
+  const mount=$("#tradingViewChart"); if(!mount) return;
+  mount.replaceChildren();
+  const outer=document.createElement("div"); outer.className="tradingview-widget-container"; outer.style.width="100%"; outer.style.height="100%";
+  const widget=document.createElement("div"); widget.className="tradingview-widget-container__widget"; widget.style.width="100%"; widget.style.height="calc(100% - 32px)"; outer.appendChild(widget);
+  const script=document.createElement("script"); script.type="text/javascript"; script.async=true;
+  script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+  const theme=document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
+  script.textContent=JSON.stringify({autosize:true,symbol:"BINANCE:"+coin+"USDT",interval:tradingViewInterval(),timezone:"Asia/Kolkata",theme:theme,style:"1",locale:"en",allow_symbol_change:true,hide_side_toolbar:false,hide_top_toolbar:false,hide_legend:false,hide_volume:false,withdateranges:true,save_image:true,calendar:false,details:false,hotlist:false,support_host:"https://www.tradingview.com"});
+  outer.appendChild(script); mount.appendChild(outer);
+}
+let positionSide="LONG";
+function setPositionSide(side){
+  positionSide=side;
+  $("#longPosition").classList.toggle("active",side==="LONG"); $("#longPosition").classList.toggle("long",side==="LONG");
+  $("#shortPosition").classList.toggle("active",side==="SHORT"); $("#shortPosition").classList.toggle("short",side==="SHORT");
+  updatePositionPanel();
+}
+function updatePositionPanel(){
+  const entry=Number($("#positionEntry").value), stop=Number($("#positionStop").value);
+  const valid=Number.isFinite(entry)&&entry>0&&Number.isFinite(stop)&&stop>0&&(positionSide==="LONG"?stop<entry:stop>entry);
+  $("#positionEntryValue").textContent=entry>0?px(entry):"–"; $("#positionStopValue").textContent=stop>0?px(stop):"–";
+  if(!valid){
+    $("#positionRiskValue").textContent="–"; $("#positionT1Value").textContent="–"; $("#positionT2Value").textContent="–";
+    $("#positionMessage").textContent="Enter a valid Entry and Stop Loss. For LONG, Stop Loss must be below Entry; for SHORT, it must be above Entry."; return;
+  }
+  const risk=Math.abs(entry-stop), sign=positionSide==="LONG"?1:-1;
+  const sameSignal=A&&A.status===positionSide&&Math.abs(entry-A.e)<1e-9&&Math.abs(stop-A.stop)<1e-9;
+  const t1=sameSignal?A.t1:entry+sign*2*risk, t2=sameSignal?A.t2:entry+sign*5*risk;
+  $("#positionRiskValue").textContent=px(risk)+" ("+(risk/entry*100).toFixed(2)+"%)";
+  $("#positionT1Value").textContent=px(t1); $("#positionT2Value").textContent=t2?px(t2):"Not confirmed";
+  $("#positionMessage").textContent=sameSignal?"Prefilled from the confirmed Alpha Strategy setup. T2 is shown only when the next market structure allows it.":"Manual "+positionSide+" planning only. Targets are calculated at 1:2 and 1:5; this is not an Alpha Strategy signal.";
+}
+function applyAnalysisToPosition(result){
+  if(result&&(result.status==="LONG"||result.status==="SHORT")){
+    positionSide=result.status; $("#positionEntry").value=String(result.e); $("#positionStop").value=String(result.stop);
+    $("#positionStatus").textContent="Alpha Strategy result: "+result.status+" · "+coin+"/USDT";
+  }else{
+    $("#positionStatus").textContent=result&&result.status==="WAIT"?"Alpha Strategy: WAIT — no position prefilled":"No completed strategy result";
+    $("#positionEntry").value=""; $("#positionStop").value="";
+  }
+  $("#longPosition").classList.toggle("active",positionSide==="LONG"); $("#longPosition").classList.toggle("long",positionSide==="LONG");
+  $("#shortPosition").classList.toggle("active",positionSide==="SHORT"); $("#shortPosition").classList.toggle("short",positionSide==="SHORT");
+  updatePositionPanel();
+}
+function updateStrategyDashboard(result){
+  const row=$("#dashRows");
+  if(!result||result.status==="WAIT"){row.innerHTML='<div class="dash-row" style="display:block">WAIT · No confirmed Alpha Strategy setup</div>'; $("#dashNote").textContent="Alpha Strategy · "+coin; return;}
+  row.innerHTML='<div class="dash-row"><b>'+coin+'</b><span>Monthly / Weekly aligned</span><span class="pill-v '+(result.long?"long":"short")+'">'+result.status+'</span><span>'+px(result.e)+'</span><span class="hm">'+px(result.stop)+'</span><span class="hm">'+px(result.t1)+' / '+(result.t2?px(result.t2):"—")+'</span></div>';
+  $("#dashNote").textContent="Alpha Strategy · "+coin+" · 4H";
+}
+$("#longPosition").addEventListener("click",()=>setPositionSide("LONG"));
+$("#shortPosition").addEventListener("click",()=>setPositionSide("SHORT"));
+$("#positionEntry").addEventListener("input",updatePositionPanel);
+$("#positionStop").addEventListener("input",updatePositionPanel);
 async function loadTickers(){
   try {
     const syms = encodeURIComponent(JSON.stringify(COINS.map(c => c[0]+"USDT")));
