@@ -843,6 +843,12 @@ $("#alphaAuthMode").addEventListener("click",()=>{alphaAuthMode=alphaAuthMode===
 $("#alphaLoginForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("#alphaAuthSubmit");button.disabled=true;try{const client=await alphaGetAuthClient(),email=$("#alphaEmail").value.trim(),password=$("#alphaPassword").value;let result;if(alphaAuthMode==="signup"){result=await client.auth.signUp({email,password,options:{data:{full_name:$("#alphaFullName").value.trim()}}});if(result.error)throw result.error;if(!result.data.session){alphaAccessMessage("Account created. Confirm your email, then log in.");return;}}else{result=await client.auth.signInWithPassword({email,password});if(result.error)throw result.error;}alphaAccessMessage("Login successful. Loading your scan balance…");await alphaRefreshAccess();}catch(error){alphaAccessMessage(error.message||"Login failed.");}finally{button.disabled=false;}});
 async function alphaStartManualScan(){if(alphaScanBusy||alphaManualRequestBusy)return;alphaManualRequestBusy=true;try{const session=await alphaSession();if(!session){$("#alphaLoginArea").hidden=false;alphaAccessMessage("Login required before starting a scan.");$("#alphaAccessPanel").scrollIntoView({behavior:"smooth",block:"center"});return;}const access=await alphaCallAccess("authorize_scan");alphaRenderAccess(access);alphaAccessMessage(access.unlimited?"Premium Telegram membership verified.":"10 tokens deducted for this manual scan.");alphaManualScanPermit=true;await runAlphaAnalysis(false);if(alphaAutoScanTimer)clearInterval(alphaAutoScanTimer);alphaAutoScanTimer=setInterval(()=>runAlphaAnalysis(true),300000);}catch(error){alphaAccessMessage(error.message||"Scan access could not be verified.");}finally{alphaManualRequestBusy=false;}}
 alphaRefreshAccess();
+alphaGetAuthClient().then(client=>{
+  client.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_OUT"){alphaRenderAccess(null);alphaAccessMessage("Logged out. Sign in again to use scans.");}
+    else if(event==="SIGNED_IN"){Promise.resolve().then(()=>alphaRefreshAccess());}
+  });
+}).catch(error=>alphaAccessMessage(error.message||"Login service could not initialize."));
 
 /* ---------- controls ---------- */
 function buildSegs(){
