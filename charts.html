@@ -390,11 +390,34 @@ h+='<div class="ait">Base candle zones</div>';
 const zl=R.zones.slice().sort((a,b)=>b.b0-a.b0);
 h+=zl.length?zl.map(z=>`<div class="air"><span style="color:${z.d>0?'#089981':'#f23645'}">●</span> ${z.d>0?'Demand':'Supply'} <b>${z.ty}</b> ${z2(z)} <span style="color:var(--mu)">${z.touch?'tested '+z.touch+'x':'fresh'}${z.near?' · nearest':''}</span></div>`).join(''):'<div class="air" style="color:var(--mu)">Abhi koi valid base zone nahi mila.</div>';
 h+='<div class="air" style="color:var(--mu);font-size:10px;margin-top:8px">ℹ Ye sirf structure aur candle ka description hai. Market upar jayega ya neeche, iski koi prediction ya buy/sell salah nahi.</div>';
-el.innerHTML=h}
+if(R.cloudText)h+='<div class="ait">Alpha AI Deep Insight</div><div class="air" style="white-space:pre-wrap">'+aiEsc(R.cloudText)+'</div>';el.innerHTML=h}
+// ---- OpenAI-powered Alpha AI explanation (keeps existing chart UI unchanged) ----
+function aiEsc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function aiCloudAnalyze(){
+ const R=AI.res;if(!R)return;
+ const key=sy+'|'+tf+'|'+D[0].t+'|'+N;
+ if(AI.apiKey===key||AI.apiBusy)return;
+ AI.apiKey=key;AI.apiBusy=1;R.cloudText='';
+ try{
+  const zone=z=>z?aiS(Math.min(z.top,z.bot))+' - '+aiS(Math.max(z.top,z.bot)):'not detected';
+  const candles=D.slice(-80).map(k=>({o:k.o,h:k.h,l:k.l,c:k.c,v:k.v}));
+  const response=await fetch('/api/alpha-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   chart:{symbol:sy,timeframe:tf,price:R.c,structure:AI.res.trend>0?'Bullish HH-HL':AI.res.trend<0?'Bearish LH-LL':'Sideways range',
+    lastEvent:R.last?R.last.n+' '+(R.last.d>0?'bullish':'bearish')+' near '+aiF(R.last.p):'No recent BOS/CHoCH',
+    demandZone:zone(R.dz),supplyZone:zone(R.sz),latestPattern:R.latest?R.latest.n:'None on last closed candle',
+    recentPatterns:R.pats.slice(-5).map(p=>p.n),candles}
+  })});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Alpha AI request failed');
+  if(AI.res===R&&AI.apiKey===key){R.cloudText=data.answer;aiPanel();if(AI.vo)aiSay(data.answer,1)}
+ }catch(e){
+  if(AI.res===R&&AI.apiKey===key){R.cloudText='AI detail abhi load nahi ho paya. '+(e.message||'Please try again.');aiPanel()}
+ }finally{AI.apiBusy=0}
+}
 // ---- chart overlay ----
 function aiDraw(){
 if(!AI||!AI.on||AI.busy||ct=='renko'||ct=='kagi')return;
-const k=sy+'|'+tf+'|'+N+'|'+D[0].t;if(AI.k!==k){AI.k=k;AI.res=aiAn();aiPanel()}
+const k=sy+'|'+tf+'|'+N+'|'+D[0].t;if(AI.k!==k){AI.k=k;AI.res=aiAn();aiPanel();aiCloudAnalyze()}
 const R=AI.res;if(!R)return;const a=Math.max(0,Math.floor(I(0))-1),b=Math.min(N-1,Math.ceil(I(PW))),hb=Math.max(2,v.bw*.4);
 g.save();g.setLineDash([]);g.textBaseline='middle';g.textAlign='center';g.font='600 10px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
 if(AI.bs)R.zones.forEach(z=>{if(z.b0>b)return;const rgb=z.d>0?'8,153,129':'242,54,69',x0=Math.max(0,X(z.b0)-hb),y0=Y(Math.max(z.top,z.bot)),y1=Y(Math.min(z.top,z.bot)),hh=Math.max(2,y1-y0);
