@@ -125,7 +125,7 @@ async function main(){
   for(let i=0;i<signals.length;i+=30){
     const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:signals.slice(i,i+30)})});
     const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.ok)throw new Error("Signal publisher failed: "+(result.error||response.status));
+    if(!response.ok||!result.ok)throw new Error("Signal publisher failed: "+(result.error||JSON.stringify(result)||response.status));
     posted+=result.posted||0;duplicates+=result.duplicates||0;invalid+=result.invalid||0;
   }
   console.log(JSON.stringify({pairs:done,confirmed:signals.length,posted,duplicates,invalid,skipped,scanErrors:errors}));
