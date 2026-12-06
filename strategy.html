@@ -436,31 +436,32 @@ table{min-width:640px}
       <a class="btn" href="#method">See how it works</a>
     </div>
     <div class="fine"><span>Free to start</span><span>No card required</span><span>Live market data</span></div>
-    <div class="pricebar" id="pricebar" aria-live="off"></div>
+    <div class="pricebar" id="pricebar" aria-live="off" hidden></div>
   </div>
   <div class="hero-r">
   <p class="hint hint-top">Drag the coin to spin it 360°</p>
   <div class="coin-stage"><div class="coin3d xxl" data-coin3d data-drag></div></div>
   <div class="verdict" aria-label="Example verdict on live price">
-    <div class="v-top"><span id="vPair">BTC/USDT · 1h</span><span>Sample analysis</span></div>
-    <div class="v-call long" id="vCall">LONG</div>
-    <div class="v-sub" id="vSub">Reading the latest candles…</div>
+    <div class="v-top"><span id="vPair">BTC/USDT · Monthly → Weekly → 4H</span><span>Alpha Strategy</span></div>
+    <div class="v-call" id="vCall">WAIT</div>
+    <div class="v-sub" id="vSub">Start analysis to check your Monthly, Weekly and 4H rules.</div>
     <div class="v-levels">
-      <div><small>Stop</small><b id="vStop">–</b></div>
+      <div><small>Stop-loss</small><b id="vStop">–</b></div>
       <div><small>Entry</small><b id="vEntry">–</b></div>
-      <div><small>Target</small><b id="vTarget">–</b></div>
+      <div><small>T1 / T2</small><b id="vTarget">–</b></div>
     </div>
-    <div class="v-foot">Risk : reward <b id="vRR">1 : 2.0</b>. Sample levels from recent volatility. Not a guarantee.</div>
+    <button class="btn primary" id="startAnalyzing" type="button">Start Analyzing</button>
+    <div class="v-foot">Only confirmed Alpha Strategy setups are shown. No setup = WAIT.</div>
   </div>
   </div>
 </div></div>
 
-<div class="ticker" aria-label="Live prices"><div class="ticker-track" id="tickerTrack"><span>Loading live prices…</span></div></div>
+
 
 <!-- LIVE CHART -->
 <section id="live" style="padding-top:20px"><div class="wrap">
   <h2>Charts, levels and reasons, together.</h2>
-  <p class="lead">This chart uses live prices. Change the coin or timeframe to see how the levels respond to volatility.</p>
+  <p class="lead">Analysis follows your study: Monthly → Weekly → 4H, BRS/BLS trendline, liquidity wicks and 2–3 candle confirmation.</p>
   <div class="panel">
     <div class="controls">
       <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
@@ -473,7 +474,7 @@ table{min-width:640px}
       <div class="stat"><small>Volatility (ATR 14)</small><b id="sAtr">–</b></div>
       <div class="stat"><small>Range in view</small><b id="sRange">–</b></div>
     </div>
-    <p class="note">Demo chart only. Its sample levels use a simple 20/50 moving-average and ATR illustration; this is separate from the Alpha Strategy Engine. The complete Alpha Strategy Engine learning rules above are free for everyone.</p>
+    <p class="note" id="alphaReason">Press Start Analyzing. If the full strategy conditions are not confirmed, the result stays WAIT. Chart levels are calculated from live 4H candles, not sample prices.</p>
   </div>
 </div></section>
 
