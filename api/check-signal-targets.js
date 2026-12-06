@@ -21,7 +21,7 @@ module.exports=async function monitorTargets(req,res){
   const token=process.env.BOT_TOKEN||"",chat=process.env.PRIVATE_CHANNEL_ID||"",base=(process.env.SUPABASE_URL||"").replace(/\/$/,""),dbSecret=process.env.SUPABASE_SECRET_KEY||"";
   if(!token||!chat||!base||!dbSecret)return json(res,503,{ok:false,error:"Configuration missing"});
   const headers={apikey:dbSecret,...(dbSecret.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+dbSecret}),"Content-Type":"application/json"};
-  const q=await fetch(base+"/rest/v1/alpha_telegram_signals?status=in.(posted,target_1_hit)&telegram_message_id=not.is.null&select=id,symbol,direction,timeframe,signal_time,entry,stop_loss,target_1,target_2,telegram_message_id,telegram_message_type,status,last_checked_at",{headers});
+  const q=await fetch(base+"/rest/v1/alpha_telegram_signals?status=in.(posted,target_1_hit)&telegram_message_id=not.is.null&select=id,symbol,direction,timeframe,signal_time,entry,stop_loss,target_1,target_2,telegram_message_id,telegram_message_type,status,target_1_hit_at,last_checked_at",{headers});
   if(!q.ok)throw new Error("Could not load active signals");
   const rows=await q.json();let checked=0,updated=0,errors=0;
   for(const row of rows){
@@ -32,21 +32,22 @@ module.exports=async function monitorTargets(req,res){
       const completed=candles.filter(c=>Number(c[6])<Date.now());
       if(!completed.length)continue;
       const long=row.direction==="LONG",sl=Number(row.stop_loss),t1=Number(row.target_1),t2=row.target_2==null?null:Number(row.target_2);
-      let hit=null,latestClose=Number(row.last_checked_at?Date.parse(row.last_checked_at):row.signal_time);
-      for(const c of completed){
-        const high=Number(c[2]),low=Number(c[3]),closeTime=Number(c[6]);
+      let hit=null,latestClose=Number(row.last_checked_at?Date.parse(row.last_checked_at):row.signal_time),firstHitAt=null,secondHitAt=null,stopHitAt=null;
+      for(const candle of completed){
+        const high=Number(candle[2]),low=Number(candle[3]),closeTime=Number(candle[6]);
         const stopHit=long?low<=sl:high>=sl;
         const firstHit=long?high>=t1:low<=t1;
         const secondHit=t2==null?false:(long?high>=t2:low<=t2);
-        if(row.status==="posted"&&stopHit){hit="stop_loss_hit";latestClose=closeTime;break;}
-        if(row.status==="posted"&&firstHit){
-          hit=secondHit?"target_2_hit":"target_1_hit";latestClose=closeTime;
-          if(secondHit)break;
-        }else if(row.status==="target_1_hit"&&stopHit){hit="stop_loss_hit";latestClose=closeTime;break;}
-        else if(row.status==="target_1_hit"&&secondHit){hit="target_2_hit";latestClose=closeTime;break;}
+        if(stopHit){hit="stop_loss_hit";stopHitAt=closeTime;latestClose=closeTime;break;}
+        if((row.status==="posted"||row.status==="target_1_hit")&&firstHit&&!row.target_1_hit_at&&!firstHitAt)firstHitAt=closeTime;
+        if(secondHit){hit="target_2_hit";secondHitAt=closeTime;latestClose=closeTime;break;}
         latestClose=closeTime;
       }
+      if(!hit&&row.status==="posted"&&firstHitAt)hit="target_1_hit";
       const patch={last_checked_at:new Date(latestClose).toISOString()};
+      if(firstHitAt)patch.target_1_hit_at=new Date(firstHitAt).toISOString();
+      if(secondHitAt)patch.target_2_hit_at=new Date(secondHitAt).toISOString();
+      if(stopHitAt)patch.stop_loss_hit_at=new Date(stopHitAt).toISOString();
       if(hit){
         const emoji=hit==="target_2_hit"?"🏆":hit==="target_1_hit"?"🎯":"🛑";
         const label=hit==="target_2_hit"?"TARGET 2 HIT":hit==="target_1_hit"?"TARGET 1 HIT":"STOP LOSS HIT";
@@ -68,8 +69,6 @@ module.exports=async function monitorTargets(req,res){
         const photo="https://quickchart.io/chart?width=1000&height=650&format=png&backgroundColor=%23201b27&c="+encodeURIComponent(JSON.stringify(chart));
         await telegram(token,"sendPhoto",{chat_id:chat,photo,caption:text,parse_mode:"HTML"});
         patch.status=hit;
-        patch[hit+"_at"]=new Date(latestClose).toISOString();
-        if(hit==="target_2_hit"&&row.status==="posted")patch.target_1_hit_at=new Date(latestClose).toISOString();
         updated++;
       }
       const saved=await fetch(base+"/rest/v1/alpha_telegram_signals?id=eq."+row.id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify(patch)});
