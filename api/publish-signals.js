@@ -84,6 +84,31 @@ async function getCandles(symbol,interval,limit){
 }
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function telegramApi(token,method,payload){
+  const response=await fetch('https://api.telegram.org/bot'+token+'/'+method,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
+    signal:AbortSignal.timeout(10000)
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok){
+    const error=new Error(result.description||('Telegram '+method+' failed: HTTP '+response.status));
+    error.httpStatus=response.status;
+    throw error;
+  }
+  return result.result;
+}
+async function verifyTelegramTarget(token,chat){
+  const bot=await telegramApi(token,'getMe',{});
+  if(String(bot.username||'').toLowerCase()!=='learnwithalphastrategybot'){
+    throw new Error('BOT_TOKEN belongs to a different bot; expected @LearnWithAlphaStrategyBot.');
+  }
+  const target=await telegramApi(token,'getChat',{chat_id:chat});
+  const membership=await telegramApi(token,'getChatMember',{chat_id:chat,user_id:bot.id});
+  if(!['creator','administrator'].includes(membership.status)){
+    throw new Error('The bot is not an administrator in the configured Telegram channel.');
+  }
+  return {bot:bot.username,channel:target.title||target.username||'configured channel'};
+}
 async function telegramMessage(token,chat,caption){
   for(let attempt=0;attempt<4;attempt++){
     const response=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
@@ -132,6 +157,15 @@ module.exports = async function publishAlphaSignals(req,res){
   const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
   const secret=process.env.SUPABASE_SECRET_KEY||'';
   if(!token||!chat||!base||!secret)return json(res,503,{ok:false,error:'Telegram or database configuration missing'});
+  try{
+    await verifyTelegramTarget(token,chat);
+  }catch(error){
+    console.error('Alpha Telegram configuration check failed:',error.message);
+    const invalidToken=error.httpStatus===404;
+    return json(res,503,{ok:false,error:invalidToken
+      ?'Telegram rejected BOT_TOKEN (HTTP 404). Replace it with the current @LearnWithAlphaStrategyBot token in Vercel.'
+      :error.message});
+  }
   const candidates=Array.isArray(req.body?.signals)?req.body.signals:[];
   if(!candidates.length)return json(res,200,{ok:true,posted:0,duplicates:0,invalid:0});
   if(candidates.length>30)return json(res,400,{ok:false,error:'Too many signals in one request'});
