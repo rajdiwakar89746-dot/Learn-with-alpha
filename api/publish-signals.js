@@ -65,7 +65,7 @@ function evaluate(m,w,h){
   const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
   const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
-  return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd};
+  return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,chartData:h.slice(-45).map(c=>({time:new Date(c.t).toISOString().slice(11,16),price:c.c}))};
 }
 async function getCandles(symbol,interval,limit){
   const rows=await binanceJson('/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit);
@@ -91,8 +91,8 @@ module.exports = async function publishAlphaSignals(req,res){
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
-      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['1H','4H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
-      const interval=tf==='1H'?'1h':'4h';
+      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['5M','15M','1H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
+      const interval=tf==='5M'?'5m':tf==='15M'?'15m':'1h';
       const [m,w,h]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,interval,180)]);
       const verified=evaluate(m,w,h);
       if(!verified||verified.side!==expected||verified.signalTime!==signalTime){invalid++;continue;}
@@ -104,8 +104,17 @@ module.exports = async function publishAlphaSignals(req,res){
       if(!ins.ok)throw new Error('Signal log database insert failed');
       const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
       const label=expected==='LONG'?'🟢 LONG / BUY':'🔴 SHORT / SELL';
-      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> '+tf+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · '+tf+' '+verified.hd+'\n<b>Setup:</b> Trendline retest + liquidity wick + candle confirmation\n\n<i>Verified from fresh completed Binance candles. Educational signal; manage risk.</i>';
-      try{const sent=await telegram(token,'sendMessage',{chat_id:chat,text:caption,parse_mode:'HTML',disable_web_page_preview:true});
+      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> '+tf+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · '+tf+' '+verified.hd+'\n<b>Setup:</b> Trendline retest + liquidity wick + candle confirmation\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
+      const labels=verified.chartData.map(x=>x.time),prices=verified.chartData.map(x=>x.price),level=(v)=>labels.map(()=>v);
+      const chart={type:'line',data:{labels,datasets:[
+        {label:'Price',data:prices,borderColor:'#60a5fa',borderWidth:3,pointRadius:0,tension:.18},
+        {label:'Entry',data:level(verified.entry),borderColor:'#facc15',borderDash:[7,5],pointRadius:0,borderWidth:2},
+        {label:'Stop Loss',data:level(verified.stop),borderColor:'#ef4444',borderDash:[5,4],pointRadius:0,borderWidth:2},
+        {label:'Target 1',data:level(verified.t1),borderColor:'#22c55e',borderDash:[5,4],pointRadius:0,borderWidth:2},
+        ...(verified.t2?[{label:'Target 2',data:level(verified.t2),borderColor:'#16a34a',borderDash:[3,4],pointRadius:0,borderWidth:2}]:[])
+      ]},options:{plugins:{legend:{labels:{color:'#ffffff'}},title:{display:true,text:symbol.replace(/USDT$/,'')+'/USDT · '+expected+' POSITION · '+tf,color:'#ffffff',font:{size:20}}},scales:{x:{ticks:{color:'#cbd5e1',maxTicksLimit:8},grid:{color:'#374151'}},y:{ticks:{color:'#cbd5e1'},grid:{color:'#374151'}}}}};
+      const photo='https://quickchart.io/chart?width=1000&height=650&format=png&backgroundColor=%23201b27&c='+encodeURIComponent(JSON.stringify(chart));
+      try{const sent=await telegram(token,'sendPhoto',{chat_id:chat,photo,caption,parse_mode:'HTML'});
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id})});
         posted++;
       }catch(sendError){
