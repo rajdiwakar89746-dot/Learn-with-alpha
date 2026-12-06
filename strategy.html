@@ -719,10 +719,7 @@ const PROOF = [
 ];
 
 const PLANS = [
-  { name: "Free", price: "₹0", per: "to start", blurb: ["Sample analysis", "Live chart with levels", "News map", "No card required"], cta: "Start free" },
-  { name: "Starter", price: "₹999", per: "a month", blurb: ["Long, short or wait view per coin", "Entry, stop and target levels", "The reasons behind each view", "Community access"], cta: "Choose Starter" },
-  { name: "Pro", price: "₹1,999", per: "a month", rec: true, blurb: ["Everything in Starter", "Telegram alerts as the strategy triggers", "Backtest reports", "Priority replies to your questions"], cta: "Choose Pro" },
-  { name: "Elite", price: "₹4,999", per: "a month", blurb: ["Everything in Pro", "Monthly 1-on-1 review", "Trade journal feedback", "Limited seats"], cta: "Choose Elite" }
+  { name: "Alpha Strategy", price: "₹299", per: "one-time access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly and 4H market structure", "Entry, stop-loss and target planning tools", "One-time payment · no recurring subscription"], cta: "Buy Alpha Strategy · ₹299" }
 ];
 
 const ABOUT = {
@@ -779,7 +776,7 @@ $("#plans").innerHTML = PLANS.map(p => `
     <h3>${p.name}${p.rec?'<span class="badge">Recommended</span>':""}</h3>
     <div class="price">${p.price} <small>${p.per}</small></div>
     <ul>${p.blurb.map(b=>`<li>${b}</li>`).join("")}</ul>
-    <a class="btn ${p.rec?"primary":""}" href="${BRAND.join}" target="_blank" rel="noopener">${p.cta}</a>
+    <button class="btn ${p.rec?"primary":""}" type="button" data-alpha-strategy-buy>${p.cta}</button>
   </div>`).join("");
 $("#faqList").innerHTML = FAQ.map(([q,a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
 
@@ -1764,5 +1761,39 @@ applyTheme(root.getAttribute("data-theme") || "light");
 buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit(); applyAnalysisToPosition(null);
 setInterval(() => { loadTickers(); }, 30000);
 </script>
+
+<script>
+(function(){
+  const loadScript = src => new Promise((resolve,reject)=>{
+    const existing=document.querySelector('script[src="'+src+'"]');
+    if(existing){ if(src.includes('razorpay') && window.Razorpay) return resolve(); existing.addEventListener('load',resolve,{once:true}); existing.addEventListener('error',reject,{once:true}); return; }
+    const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('Payment library could not load.'));document.head.appendChild(s);
+  });
+  let busy=false;
+  document.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-alpha-strategy-buy]'); if(!btn||busy)return;
+    busy=true;const label=btn.textContent;btn.disabled=true;btn.textContent='Connecting securely…';
+    const reset=()=>{busy=false;btn.disabled=false;btn.textContent=label;};
+    try{
+      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+      const client=window.alphaSupabaseClient || window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL');
+      const {data:{session}}=await client.auth.getSession();
+      if(!session?.access_token) throw new Error('पहले Learn With Alpha में login करें, फिर Alpha Strategy खरीदें।');
+      await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+      const orderRes=await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({course:'Alpha Strategy'})});
+      const order=await orderRes.json();if(!orderRes.ok)throw new Error(order.error||'Payment order नहीं बन पाया।');
+      const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Learn With Alpha',description:'Alpha Strategy · One-time access',order_id:order.orderId,theme:{color:'#b6ff3b'},handler:async response=>{
+        try{
+          const vr=await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({...response,course:'Alpha Strategy'})});
+          const result=await vr.json();if(!vr.ok||!result.verified)throw new Error(result.error||'Payment verification pending.');
+          alert('Payment successful! Alpha Strategy access activated.');window.location.href='/student.html';
+        }catch(err){alert(err.message||'Payment verification pending. Please contact support.');}finally{reset();}
+      },modal:{ondismiss:reset}});
+      checkout.on('payment.failed',r=>{alert(r.error?.description||'Payment was not completed.');reset();});checkout.open();
+    }catch(err){alert(err.message||'Could not start Razorpay checkout.');reset();}
+  });
+})();
+</script>
+
 </body>
 </html>
