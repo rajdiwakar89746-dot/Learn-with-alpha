@@ -38,7 +38,7 @@ Deno.serve(async(req:Request)=>{
   const pairs=info.symbols.filter((p:any)=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
   const found:any[]=[],samples:string[]=[];let cursor=0,scanned=0;
   async function worker(){while(true){const i=cursor++;if(i>=pairs.length)return;const p=pairs[i];try{
-    const [m,w,h4,h1,m15,m5]=await Promise.all([getCandles(p.symbol,"1M",120),getCandles(p.symbol,"1w",160),getCandles(p.symbol,"4h",180),getCandles(p.symbol,"1h",180),getCandles(p.symbol,"15m",180),getCandles(p.symbol,"5m",180)]);
+    const [m,w,h4,h1,m15,m5]=await Promise.all([getCandles(p.symbol,"1M",60),getCandles(p.symbol,"1w",80),getCandles(p.symbol,"4h",80),getCandles(p.symbol,"1h",80),getCandles(p.symbol,"15m",80),getCandles(p.symbol,"5m",80)]);
     for(const [tf,h] of [["4H",h4],["1H",h1],["15M",m15],["5M",m5]] as [string,C[]][]){const x=evaluate(m,w,h,tf);if(x)found.push({...x,symbol:p.baseAsset,binanceSymbol:p.symbol});}
    }catch(e){if(samples.length<8)samples.push(p.symbol+": "+String(e));}scanned++;await sleep(90);}}
   await Promise.all(Array.from({length:2},()=>worker()));
