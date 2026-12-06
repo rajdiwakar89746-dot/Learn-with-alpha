@@ -438,7 +438,7 @@ async function aiSay(t,flush){
  alphaVoiceBusy=true;AIW.mute=1;const pn=$('#aip');pn&&pn.classList.add('sp');
  try{
   const response=await fetch('/api/alpha-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'speech',text:String(t).slice(0,1800)})});
-  if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'OpenAI voice unavailable')}
+  if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'Alpha AI voice unavailable')}
   const blob=await response.blob();
   if(alphaAudioUrl)URL.revokeObjectURL(alphaAudioUrl);
   alphaAudioUrl=URL.createObjectURL(blob);alphaAudio=new Audio(alphaAudioUrl);
