@@ -65,11 +65,11 @@ function evaluate(m,w,h){
   const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
   const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
-  return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,chartData:h.slice(-45).map(c=>({time:new Date(c.t).toISOString().slice(11,16),price:c.c}))};
+  return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,chartData:h.slice(-55).map(c=>({time:new Date(c.t).toISOString().slice(11,16),x:c.t,o:c.o,h:c.h,l:c.l,c:c.c,v:c.v}))};
 }
 async function getCandles(symbol,interval,limit){
   const rows=await binanceJson('/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit);
-  return rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
+  return rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4]),v:Number(x[5])}))
     .filter(x=>x.t&&x.closeTime<Date.now()).map(({closeTime,...x})=>x);
 }
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
@@ -105,14 +105,20 @@ module.exports = async function publishAlphaSignals(req,res){
       const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
       const label=expected==='LONG'?'🟢 LONG / BUY':'🔴 SHORT / SELL';
       const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> '+tf+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · '+tf+' '+verified.hd+'\n<b>Setup:</b> Trendline retest + liquidity wick + candle confirmation\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
-      const labels=verified.chartData.map(x=>x.time),prices=verified.chartData.map(x=>x.price),level=(v)=>labels.map(()=>v);
-      const chart={type:'line',data:{labels,datasets:[
-        {label:'Price',data:prices,borderColor:'#60a5fa',borderWidth:3,pointRadius:0,tension:.18},
-        {label:'Entry',data:level(verified.entry),borderColor:'#facc15',borderDash:[7,5],pointRadius:0,borderWidth:2},
-        {label:'Stop Loss',data:level(verified.stop),borderColor:'#ef4444',borderDash:[5,4],pointRadius:0,borderWidth:2},
-        {label:'Target 1',data:level(verified.t1),borderColor:'#22c55e',borderDash:[5,4],pointRadius:0,borderWidth:2},
-        ...(verified.t2?[{label:'Target 2',data:level(verified.t2),borderColor:'#16a34a',borderDash:[3,4],pointRadius:0,borderWidth:2}]:[])
-      ]},options:{plugins:{legend:{labels:{color:'#ffffff'}},title:{display:true,text:symbol.replace(/USDT$/,'')+'/USDT · '+expected+' POSITION · '+tf,color:'#ffffff',font:{size:20}}},scales:{x:{ticks:{color:'#cbd5e1',maxTicksLimit:8},grid:{color:'#374151'}},y:{ticks:{color:'#cbd5e1'},grid:{color:'#374151'}}}}};
+      const labels=verified.chartData.map(x=>x.time),ohlc=verified.chartData.map(x=>({x:x.time,o:x.o,h:x.h,l:x.l,c:x.c})),volumes=verified.chartData.map(x=>x.v),level=v=>labels.map(()=>v);
+      const long=expected==='LONG',entry=verified.entry,stop=verified.stop,t1=verified.t1,t2=verified.t2;
+      const positionAnnotations={
+        positionProfit:{type:'box',yMin:long?entry:t2??t1,yMax:long?(t2??t1):entry,backgroundColor:'rgba(16,185,129,0.18)',borderWidth:0},
+        positionRisk:{type:'box',yMin:Math.min(entry,stop),yMax:Math.max(entry,stop),backgroundColor:'rgba(239,68,68,0.20)',borderWidth:0},
+        entryLine:{type:'line',yMin:entry,yMax:entry,borderColor:'#facc15',borderWidth:2,borderDash:[6,4],label:{display:true,content:'ENTRY '+fmt(entry),color:'#111827',backgroundColor:'#facc15',position:'end'}},
+        stopLine:{type:'line',yMin:stop,yMax:stop,borderColor:'#ef4444',borderWidth:2,label:{display:true,content:'STOP '+fmt(stop),color:'#ffffff',backgroundColor:'#dc2626',position:'end'}},
+        target1Line:{type:'line',yMin:t1,yMax:t1,borderColor:'#22c55e',borderWidth:2,borderDash:[5,3],label:{display:true,content:'TARGET 1 '+fmt(t1),color:'#ffffff',backgroundColor:'#15803d',position:'end'}},
+        ...(t2?{target2Line:{type:'line',yMin:t2,yMax:t2,borderColor:'#10b981',borderWidth:2,borderDash:[5,3],label:{display:true,content:'TARGET 2 '+fmt(t2),color:'#ffffff',backgroundColor:'#047857',position:'end'}}}:{})
+      };
+      const chart={type:'candlestick',data:{datasets:[
+        {label:symbol.replace(/USDT$/,'')+'/USDT',data:ohlc,color:{up:'#26a69a',down:'#ef5350',unchanged:'#9ca3af'},borderColor:{up:'#26a69a',down:'#ef5350',unchanged:'#9ca3af'}},
+        {type:'bar',label:'Volume',data:volumes,backgroundColor:verified.chartData.map(x=>x.c>=x.o?'rgba(38,166,154,0.45)':'rgba(239,83,80,0.45)'),yAxisID:'volume',barPercentage:.85}
+      ]},options:{plugins:{legend:{display:false},title:{display:true,text:symbol.replace(/USDT$/,'')+'/USDT  ·  '+expected+' POSITION  ·  '+tf,color:'#f3f4f6',font:{size:20,weight:'bold'}},annotation:{annotations:positionAnnotations}},scales:{x:{type:'category',ticks:{color:'#9ca3af',maxTicksLimit:8},grid:{color:'rgba(148,163,184,0.12)'}},y:{position:'right',ticks:{color:'#d1d5db'},grid:{color:'rgba(148,163,184,0.15)'}},volume:{position:'left',display:false,beginAtZero:true,grid:{display:false}}}}};
       const photo='https://quickchart.io/chart?width=1000&height=650&format=png&backgroundColor=%23201b27&c='+encodeURIComponent(JSON.stringify(chart));
       try{const sent=await telegram(token,'sendPhoto',{chat_id:chat,photo,caption,parse_mode:'HTML'});
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:'photo'})});
