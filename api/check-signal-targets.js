@@ -69,6 +69,7 @@ module.exports=async function monitorTargets(req,res){
         await telegram(token,"sendPhoto",{chat_id:chat,photo,caption:text,parse_mode:"HTML"});
         patch.status=hit;
         patch[hit+"_at"]=new Date(latestClose).toISOString();
+        if(hit==="target_2_hit"&&row.status==="posted")patch.target_1_hit_at=new Date(latestClose).toISOString();
         updated++;
       }
       const saved=await fetch(base+"/rest/v1/alpha_telegram_signals?id=eq."+row.id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify(patch)});
