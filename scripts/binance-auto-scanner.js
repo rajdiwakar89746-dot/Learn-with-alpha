@@ -1,5 +1,5 @@
 const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
-const BASES = ["https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
+const BASES = ["https://data-api.binance.vision","https://api-gcp.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
 async function binanceJson(path){
   let last;
   for(const base of BASES){
@@ -107,10 +107,10 @@ async function main(){
       }catch(e){errors++;console.warn(item.symbol,e.message);}
       done++;
       if(done%25===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; errors ${errors}`);
-      await sleep(1500);
+      await sleep(500);
     }
   }
-  await Promise.all(Array.from({length:3},worker));
+  await Promise.all(Array.from({length:6},worker));
   const unique=new Map();
   for(const s of found){
     const key=[s.symbol,s.status,s.signalTime].join("|"),prev=unique.get(key);
