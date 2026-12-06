@@ -13,7 +13,7 @@ module.exports=async function dailyTradeReport(req,res){
   if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{ok:false,error:"Method not allowed"});}
   const base=(process.env.SUPABASE_URL||"").replace(/\/$/,"");
   const secret=process.env.SUPABASE_SECRET_KEY||"";
-  const publishable=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||"";
+  const publishable="sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
   const auth=String(req.headers.authorization||"");
   const token=auth.replace(/^Bearer\s+/i,"");
   if(!base||!secret||!publishable||!token)return json(res,503,{ok:false,error:"Report service is not configured"});
