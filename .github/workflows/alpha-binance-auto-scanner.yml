@@ -1,0 +1,17 @@
+name: Alpha Binance Auto Scanner
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: alpha-binance-auto-scanner
+  cancel-in-progress: true
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Run Binance Alpha Strategy scanner
+        run: node scripts/binance-auto-scanner.js
