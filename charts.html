@@ -650,6 +650,27 @@ css.textContent+=`
 
 `;
 document.head.appendChild(css);
+
+const alphaMascotFocus=document.createElement('style');
+alphaMascotFocus.textContent=`
+#aip{width:min(430px,calc(100vw - 18px))!important;max-height:calc(100dvh - 18px)!important}
+#aip .ai-scroll{max-height:min(78dvh,760px)!important;display:flex;flex-direction:column;gap:12px;padding:14px 16px 10px!important}
+#aip .ai-welcome{min-height:clamp(300px,48dvh,470px)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:16px 12px!important;border-radius:20px!important;background:radial-gradient(ellipse at 50% 40%,rgba(30,145,255,.2),rgba(11,17,38,.88) 62%,rgba(7,10,20,.96))!important;border-color:rgba(90,175,255,.28)!important}
+#aip .ai-mascot-stage{height:clamp(220px,37dvh,350px)!important;width:100%;margin:0 auto 4px!important}
+#aip .ai-mascot-stage img{width:clamp(210px,34dvh,330px)!important;height:clamp(210px,34dvh,330px)!important;filter:drop-shadow(0 16px 28px rgba(0,0,0,.48)) drop-shadow(0 0 24px rgba(44,157,255,.28))!important}
+#aip .ai-mascot-halo{width:clamp(170px,27dvh,270px)!important;height:clamp(170px,27dvh,270px)!important;background:radial-gradient(circle,rgba(42,158,255,.38),rgba(97,76,255,.17) 58%,transparent 74%)!important}
+#aip .ai-welcome strong{font-size:17px!important;margin-top:3px}
+#aip .ai-welcome p{font-size:13px!important;max-width:290px}
+#aip .ai-live-caption{margin-top:3px}
+#aip .ai-chat{max-height:130px;overflow:auto;flex:0 0 auto}
+#aip .ai-suggestions,#aip .ai-analysis{display:none!important}
+#aip .ai-compose{position:sticky;bottom:0;z-index:4;background:rgba(7,10,20,.97)!important;backdrop-filter:blur(16px);padding:12px 14px max(12px,env(safe-area-inset-bottom))!important}
+#aip .aiav.alpha-male-avatar{width:42px!important;height:42px!important}
+@media(max-width:520px){#aip{width:calc(100vw - 12px)!important;right:6px!important;left:6px!important;max-height:calc(100dvh - 12px)!important}#aip .ai-welcome{min-height:clamp(270px,44dvh,410px)!important}#aip .ai-mascot-stage{height:clamp(195px,34dvh,300px)!important}#aip .ai-mascot-stage img{width:clamp(190px,31dvh,285px)!important;height:clamp(190px,31dvh,285px)!important}}
+@media(prefers-reduced-motion:reduce){#aip .ai-mascot-stage img,#aip .ai-mascot-halo{animation:none!important}}
+`;
+document.head.appendChild(alphaMascotFocus);
+
 const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Hey Alpha voice';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
