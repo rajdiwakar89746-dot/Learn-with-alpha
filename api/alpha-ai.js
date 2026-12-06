@@ -12,25 +12,32 @@ module.exports = async function alphaAI(req, res) {
   try {
     const body = req.body || {};
     if (body.action === 'speech') {
+      const voiceKey = process.env.Alpha_voice_api;
+      if (!voiceKey) return json(res, 503, { error: 'Alpha AI voice is not configured yet.' });
       const text = typeof body.text === 'string' ? body.text.trim().slice(0, 1800) : '';
       if (!text) return json(res, 400, { error: 'Text is required for speech.' });
-      const spoken = await fetch('https://api.openai.com/v1/audio/speech', {
+
+      const spoken = await fetch('https://openrouter.ai/api/v1/audio/speech', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer ' + voiceKey,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://learn-with-alpha.vercel.app',
+          'X-Title': 'Learn With Alpha'
+        },
         body: JSON.stringify({
-          model: process.env.ALPHA_AI_TTS_MODEL || 'gpt-4o-mini-tts',
-          voice: process.env.ALPHA_AI_TTS_VOICE || 'alloy',
+          model: 'elevenlabs/eleven-v4',
           input: text,
-          instructions: 'Speak clearly and naturally in Hindi. Keep a friendly, calm, knowledgeable Indian Hindi voice. Preserve English trading terms naturally.',
+          voice: 'adam',
           response_format: 'mp3'
         })
       });
       if (!spoken.ok) {
-        const err = await spoken.json().catch(() => ({}));
-        console.error('Alpha AI speech upstream error:', spoken.status, err?.error?.code || err?.error?.type || 'unknown');
+        const errText = await spoken.text().catch(() => '');
+        console.error('Alpha AI voice upstream error:', spoken.status, errText.slice(0, 300));
         return json(res, spoken.status === 429 ? 429 : 502, {
-          error: spoken.status === 401 ? 'OpenAI API key is not valid.' :
-            spoken.status === 429 ? 'Alpha AI voice is busy. Please try again shortly.' :
+          error: spoken.status === 401 || spoken.status === 403 ? 'OpenRouter voice API key is not valid or has no access.' :
+            spoken.status === 429 ? 'Alpha AI voice is busy or the voice API quota is exhausted. Please try again shortly.' :
             'Alpha AI voice is temporarily unavailable.'
         });
       }
@@ -40,6 +47,7 @@ module.exports = async function alphaAI(req, res) {
       const audio = Buffer.from(await spoken.arrayBuffer());
       return res.status(200).send(audio);
     }
+
     const question = typeof body.question === 'string' ? body.question.trim().slice(0, 1200) : '';
     const chart = body.chart && typeof body.chart === 'object' ? body.chart : {};
     const safe = {
@@ -60,7 +68,8 @@ module.exports = async function alphaAI(req, res) {
     if (!question && !safe.symbol) return json(res, 400, { error: 'Chart context is required.' });
     const prompt = [
       'You are Alpha AI, a careful crypto chart-reading and education assistant inside Learn With Alpha.',
-      'Explain the supplied chart context in clear, concise Hindi/Hinglish. Use only the supplied data; do not invent live prices, indicators, news, or events.',
+      'Reply in the same language and style the user uses: Hindi for Hindi, English for English, and natural Hinglish when the user mixes both. Do not force every answer into Hindi.',
+      'Use only the supplied chart data; do not invent live prices, indicators, news, or events.',
       'Describe market structure, BOS/CHoCH, supply-demand zones, candle patterns, volatility and uncertainty where relevant.',
       'Do not issue buy/sell calls, entry prices, targets, stop losses, or guaranteed predictions. If data is insufficient, say so.',
       'If the user asks a general concept question, explain it simply and relate it to the chart only when useful.',
