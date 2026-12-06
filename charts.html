@@ -779,7 +779,7 @@ const launch=document.createElement('div');launch.id='alphalaunch';launch.innerH
 document.body.appendChild(launch);
 aiOff=()=>{AI.on=0;AI.busy=0;launch.classList.remove('show');p.style.display='none';voiceSettings.classList.remove('show');p.classList.remove('sp');bt.classList.remove('on');if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;req()};
 aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
-AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');try{if(window.aiLoadHistory)window.aiLoadHistory()}catch(_){}
+AI.on=1;AI.busy=1;AI.k='';p.classList.remove('mini');bt.classList.add('on');try{if(window.aiLoadHistory)window.aiLoadHistory()}catch(_){}
 launch.classList.remove('show');void launch.offsetWidth;launch.classList.add('show');
 $('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
 aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
@@ -852,9 +852,20 @@ alphaResponsiveStyle.textContent=`
 @media(prefers-reduced-motion:reduce){#aip .ai-mascot-stage img,#aip .ai-mascot-halo{animation:none!important}}
 `;
 document.head.appendChild(alphaResponsiveStyle);
+/* Mobile-first Sheru bubble: keep the chart clear and show only the talking mascot */
+alphaResponsiveStyle.textContent += `
+@keyframes sheruFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.035)}}
+@keyframes sheruHalo{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
+#aip.mini{width:72px!important;height:72px!important;min-width:72px!important;max-width:72px!important;max-height:72px!important;right:12px!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+#aip.mini .ai-mascot-stage img{animation:sheruFloat 1.8s ease-in-out infinite!important}
+#aip.mini .ai-mascot-halo{animation:sheruHalo 1.8s ease-in-out infinite!important}
+@media(max-width:700px){#aip.mini{display:flex!important}}
+`;
 const minBtn=document.createElement('button');minBtn.id='aimin';minBtn.type='button';minBtn.title='Minimize Sheru Bhai';minBtn.textContent='−';
 $('#aix').before(minBtn);
 minBtn.addEventListener('click',()=>p.classList.add('mini'));
+/* On phones, show the compact mascot immediately instead of opening the oversized panel */
+if(window.matchMedia&&window.matchMedia('(max-width:700px)').matches){p.classList.add('mini');p.style.display='flex';}
 p.addEventListener('click',e=>{if(p.classList.contains('mini')){p.classList.remove('mini');e.stopPropagation()}});
 p.querySelector('.ai-mascot-stage')?.addEventListener('click',()=>p.classList.remove('mini'));
 
