@@ -51,9 +51,16 @@ module.exports=async function monitorTargets(req,res){
         const emoji=hit==="target_2_hit"?"🏆":hit==="target_1_hit"?"🎯":"🛑";
         const label=hit==="target_2_hit"?"TARGET 2 HIT":hit==="target_1_hit"?"TARGET 1 HIT":"STOP LOSS HIT";
         const text="⚡ <b>LEARN WITH ALPHA · "+emoji+" "+label+"</b>\n\n<b>"+row.symbol+"</b> · "+(long?"🟢 LONG / BUY":"🔴 SHORT / SELL")+"\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> "+row.timeframe+"\n<b>Entry:</b> "+fmt(row.entry)+"\n<b>Stop Loss:</b> "+fmt(sl)+"\n<b>T1 (1:2):</b> "+fmt(t1)+"\n<b>T2 (1:5):</b> "+(t2==null?"Not confirmed":fmt(t2))+"\n\n<b>Status:</b> "+emoji+" <b>"+label+"</b>\n<i>Target/stop checked against completed Binance 1-minute candles. Educational signal; manage risk.</i>";
-        const method=row.telegram_message_type==="photo"?"editMessageCaption":"editMessageText";
-        const payload={chat_id:chat,message_id:row.telegram_message_id,parse_mode:"HTML",...(method==="editMessageCaption"?{caption:text}:{text})};
-        await telegram(token,method,payload);
+        const chartCandles=completed.slice(-60),labels=chartCandles.map(c=>new Date(Number(c[0])).toISOString().slice(11,16)),prices=chartCandles.map(c=>Number(c[4])),level=v=>labels.map(()=>v);
+        const chart={type:"line",data:{labels,datasets:[
+          {label:"Price",data:prices,borderColor:"#60a5fa",borderWidth:3,pointRadius:0,tension:.18},
+          {label:"Entry",data:level(Number(row.entry)),borderColor:"#facc15",borderDash:[7,5],pointRadius:0,borderWidth:2},
+          {label:"Stop Loss",data:level(sl),borderColor:"#ef4444",borderDash:[5,4],pointRadius:0,borderWidth:2},
+          {label:"Target 1",data:level(t1),borderColor:"#22c55e",borderDash:[5,4],pointRadius:0,borderWidth:2},
+          ...(t2==null?[]:[{label:"Target 2",data:level(t2),borderColor:"#16a34a",borderDash:[3,4],pointRadius:0,borderWidth:2}])
+        ]},options:{plugins:{legend:{labels:{color:"#ffffff"}},title:{display:true,text:row.symbol+" · "+row.direction+" · "+row.timeframe+" · "+label,color:"#ffffff",font:{size:20}}},scales:{x:{ticks:{color:"#cbd5e1",maxTicksLimit:8},grid:{color:"#374151"}},y:{ticks:{color:"#cbd5e1"},grid:{color:"#374151"}}}}};
+        const photo="https://quickchart.io/chart?width=1000&height=650&format=png&backgroundColor=%23201b27&c="+encodeURIComponent(JSON.stringify(chart));
+        await telegram(token,"sendPhoto",{chat_id:chat,photo,caption:text,parse_mode:"HTML"});
         patch.status=hit;
         patch[hit+"_at"]=new Date(latestClose).toISOString();
         updated++;
