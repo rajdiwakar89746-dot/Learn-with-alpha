@@ -1,0 +1,18 @@
+name: Alpha Telegram Target Monitor
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check open signal targets and update original Telegram messages
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET" || (echo "CRON_SECRET GitHub Actions secret is missing" && exit 1)
+          curl --fail-with-body --silent --show-error -X POST \
+            -H "x-cron-secret: $CRON_SECRET" \
+            https://learn-with-alpha.vercel.app/api/check-signal-targets
