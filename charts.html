@@ -870,6 +870,43 @@ p.addEventListener('click',e=>{if(p.classList.contains('mini')){p.classList.remo
 p.querySelector('.ai-mascot-stage')?.addEventListener('click',()=>p.classList.remove('mini'));
 
 })();
+
+/* Alpha AI compact panel default fix: preserve chart view; fullscreen is opt-in */
+alphaResponsiveStyle.textContent += `
+#aip:not(.mini):not(.alpha-fullscreen){
+ position:fixed!important;inset:auto!important;left:16px!important;top:76px!important;
+ right:auto!important;bottom:auto!important;width:min(var(--alpha-width,370px),calc(100vw - 32px))!important;
+ height:min(680px,calc(100dvh - 100px))!important;max-height:calc(100dvh - 100px)!important;
+ min-width:260px!important;border-radius:18px!important;overflow:hidden!important;
+ box-shadow:0 18px 58px rgba(0,0,0,.62),0 0 24px rgba(255,45,75,.18)!important;
+}
+#aip:not(.mini):not(.alpha-fullscreen) .ai-scroll{
+ display:flex!important;flex-direction:column!important;gap:10px!important;
+ height:auto!important;max-height:none!important;flex:1 1 auto!important;min-height:0!important;
+ overflow:auto!important;padding:12px!important;
+}
+#aip:not(.mini):not(.alpha-fullscreen) .ai-welcome{
+ display:block!important;min-height:0!important;flex:0 0 auto!important;padding:10px!important;
+}
+#aip:not(.mini):not(.alpha-fullscreen) .ai-mascot-stage{height:150px!important;min-height:120px!important}
+#aip:not(.mini):not(.alpha-fullscreen) .ai-mascot-stage img{width:145px!important;height:145px!important;max-height:145px!important}
+#aip:not(.mini):not(.alpha-fullscreen) .ai-chat{max-height:190px!important;min-height:70px!important;overflow:auto!important}
+#aip.alpha-fullscreen{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ max-height:100dvh!important;border-radius:0!important;left:0!important;top:0!important;
+}
+#aip .ai-resize-grip{position:absolute;right:2px;bottom:2px;width:22px;height:22px;z-index:12;cursor:nwse-resize;touch-action:none;border-right:3px solid rgba(255,100,125,.8);border-bottom:3px solid rgba(255,100,125,.8);border-radius:0 0 5px 0}
+#aip .aih{cursor:grab;touch-action:pan-y}
+#aip.dragging .aih{cursor:grabbing}
+@media(max-width:700px){
+ #aip:not(.mini):not(.alpha-fullscreen){left:8px!important;top:8px!important;width:calc(100vw - 16px)!important;height:min(72dvh,620px)!important;max-height:calc(100dvh - 16px)!important;right:auto!important;bottom:auto!important}
+ #aip:not(.mini):not(.alpha-fullscreen) .ai-welcome{min-height:0!important}
+ #aip:not(.mini):not(.alpha-fullscreen) .ai-mascot-stage{height:clamp(112px,18vh,155px)!important;min-height:100px!important}
+ #aip:not(.mini):not(.alpha-fullscreen) .ai-mascot-stage img{width:clamp(108px,30vw,150px)!important;height:clamp(108px,30vw,150px)!important;max-height:150px!important}
+ #aip:not(.mini):not(.alpha-fullscreen) .ai-chat{max-height:22vh!important}
+}
+`;
+
 // ---- main draw ----
 function vw(a,b){if(!IND.vwap)return;pn();g.setLineDash([]);g.strokeStyle='#e91e63';g.lineWidth=1.5;g.beginPath();for(let i=a;i<=b;i++)i==a?g.moveTo(X(i),Y(memo.vwap[i])):g.lineTo(X(i),Y(memo.vwap[i]));g.stroke()}
 function draw(){
