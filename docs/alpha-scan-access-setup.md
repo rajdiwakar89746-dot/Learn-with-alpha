@@ -26,3 +26,7 @@ This feature adds server-verified scan credits and Telegram membership checks to
 - Join Alpha Premium Signals, sign in, and link the Telegram account using the widget; the UI should show **UNLIMITED SCANS**.
 - Remove the linked Telegram account from the group; refresh access and verify unlimited status is revoked.
 - Confirm a user with fewer than 10 tokens cannot start a manual scan.
+
+## Enforcement boundary
+
+The credit deduction and membership decision are server-side and atomic. The current market scan calculations still execute in the browser, so this protects the normal website controls but is not a tamper-proof paywall against a technically advanced user who manually invokes client-side code. Strict anti-bypass enforcement would require moving scan execution to a server-side worker/API before relying on tokens as a hard access boundary.
