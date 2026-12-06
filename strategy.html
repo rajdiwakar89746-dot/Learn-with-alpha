@@ -799,6 +799,7 @@ $("#startAnalyzing").addEventListener("click", () => runAlphaAnalysis());
 /* ---------- data ---------- */
 async function load(){
   A=null;
+  const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
   $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
   $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → 4H";
   $("#vSub").textContent="Press Start Analyzing to check your study rules.";
