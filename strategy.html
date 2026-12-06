@@ -1022,13 +1022,16 @@ async function runAlphaAnalysis(automatic=false){
       if(!prev||x.entryTF==="4H")unique.set(key,x);
     });
     const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="4H"?-1:1));
-    // Publish only confirmed candidates; the server independently rechecks fresh completed Binance candles.
+    // Website results render immediately; the exact same confirmed list is sent to Telegram in the background.
+    // The server independently rechecks fresh completed Binance candles before publishing.
     if(confirmed.length){
-      try{
-        const publishResponse=await fetch("/api/publish-signals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:confirmed.map(x=>({symbol:x.binanceSymbol,status:x.status,entryTF:x.entryTF,signalTime:x.signalTime}))})});
-        if(!publishResponse.ok) console.warn("Telegram signal publishing unavailable:",await publishResponse.text());
-        else console.info("Alpha Telegram signal publisher:",await publishResponse.json());
-      }catch(publishError){console.warn("Alpha Telegram signal publishing unavailable:",publishError.message);}
+      fetch("/api/publish-signals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:confirmed.map(x=>({symbol:x.binanceSymbol,status:x.status,entryTF:x.entryTF,signalTime:x.signalTime}))})})
+        .then(async response=>{
+          const payload=await response.json().catch(()=>({}));
+          if(!response.ok||!payload.ok) console.warn("Telegram signal publishing unavailable:",payload.error||response.status);
+          else console.info("Alpha Telegram signal publisher:",payload);
+        })
+        .catch(error=>console.warn("Telegram signal publishing unavailable:",error.message));
     }
     const resultRows=$("#scanResultRows"),countEl=$("#scanCount");
     if(countEl)countEl.textContent=scan.length+" Binance Spot pairs checked · "+confirmed.length+" setups · "+errors.length+" skipped";
