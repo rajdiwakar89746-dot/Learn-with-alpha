@@ -5,11 +5,11 @@ async function getJson(path:string){
  for(const base of BASES){try{const r=await fetch(base+path,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json();}catch(e){last=e;}}
  throw new Error("Binance endpoints failed: "+String(last));
 }
-type C={t:number;o:number;h:number;l:number;c:number};
+type C={t:number;o:number;h:number;l:number;c:number;v:number};
 async function getCandles(symbol:string,interval:string,limit:number):Promise<C[]>{
  const rows:any=await getJson("/api/v3/klines?symbol="+encodeURIComponent(symbol)+"&interval="+interval+"&limit="+limit);
  if(!Array.isArray(rows))throw new Error("Invalid klines "+symbol);
- const a=rows.map((x:any)=>({t:+x[0],closeTime:+x[6],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter((x:any)=>x.t>0&&x.closeTime<Date.now()&&[x.o,x.h,x.l,x.c].every(Number.isFinite)).map(({closeTime,...x}:any)=>x as C);
+ const a=rows.map((x:any)=>({t:+x[0],closeTime:+x[6],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]})).filter((x:any)=>x.t>0&&x.closeTime<Date.now()&&[x.o,x.h,x.l,x.c,x.v].every(Number.isFinite)).map(({closeTime,...x}:any)=>x as C);
  const min=interval==="1M"?7:interval==="1w"?30:50;
  if(a.length<min)throw new Error("Insufficient candles "+symbol+" "+interval);
  return a;
@@ -62,17 +62,24 @@ async function sendTelegramPhoto(token:string,chatId:string,caption:string,chart
 }
 function buildPositionChart(x:any){
  const long=x.status==="LONG",entry=x.entry,stop=x.stop,t1=x.t1,t2=x.t2;
+ const levels=[entry,stop,t1,...(t2!==null&&t2!==undefined?[t2]:[])];
+ const low=Math.min(...x.chartCandles.map((c:any)=>c.l),...levels),high=Math.max(...x.chartCandles.map((c:any)=>c.h),...levels),pad=Math.max((high-low)*0.06,Math.abs(entry)*0.001);
+ const maxVolume=Math.max(1,...x.chartCandles.map((c:any)=>c.v));
+ const rr1=(Math.abs(t1-entry)/Math.abs(entry-stop)).toFixed(1);
+ const rr2=t2!==null&&t2!==undefined?(Math.abs(t2-entry)/Math.abs(entry-stop)).toFixed(1):null;
  const annotations:any={
-  reward:{type:"box",yMin:long?entry:t1,yMax:long?t1:entry,backgroundColor:"rgba(34,197,94,0.16)",borderWidth:0},
-  risk:{type:"box",yMin:Math.min(entry,stop),yMax:Math.max(entry,stop),backgroundColor:"rgba(239,68,68,0.18)",borderWidth:0},
-  entry:{type:"line",yMin:entry,yMax:entry,borderColor:"#facc15",borderWidth:2,borderDash:[7,4],label:{display:true,content:"ENTRY  "+fmtPrice(entry),position:"end",color:"#111827",backgroundColor:"#facc15"}},
-  stop:{type:"line",yMin:stop,yMax:stop,borderColor:"#ef4444",borderWidth:2,label:{display:true,content:"STOP LOSS  "+fmtPrice(stop),position:"end",color:"#ffffff",backgroundColor:"#dc2626"}},
-  target1:{type:"line",yMin:t1,yMax:t1,borderColor:"#22c55e",borderWidth:2,borderDash:[6,3],label:{display:true,content:"TARGET 1  "+fmtPrice(t1),position:"end",color:"#ffffff",backgroundColor:"#15803d"}}
+  reward:{type:"box",yMin:long?entry:(t2??t1),yMax:long?(t2??t1):entry,backgroundColor:"rgba(34,197,94,0.20)",borderWidth:0},
+  risk:{type:"box",yMin:Math.min(entry,stop),yMax:Math.max(entry,stop),backgroundColor:"rgba(239,68,68,0.22)",borderWidth:0},
+  entry:{type:"line",yMin:entry,yMax:entry,borderColor:"#facc15",borderWidth:2,borderDash:[7,4],label:{display:true,content:"ENTRY  "+fmtPrice(entry),position:"end",color:"#111827",backgroundColor:"#facc15",font:{weight:"bold"}}},
+  stop:{type:"line",yMin:stop,yMax:stop,borderColor:"#ef4444",borderWidth:2,label:{display:true,content:"STOP LOSS  "+fmtPrice(stop),position:"end",color:"#ffffff",backgroundColor:"#dc2626",font:{weight:"bold"}}},
+  target1:{type:"line",yMin:t1,yMax:t1,borderColor:"#22c55e",borderWidth:2,borderDash:[6,3],label:{display:true,content:"TARGET 1  "+fmtPrice(t1),position:"end",color:"#ffffff",backgroundColor:"#15803d",font:{weight:"bold"}}}
  };
- if(t2!==null&&t2!==undefined)annotations.target2={type:"line",yMin:t2,yMax:t2,borderColor:"#10b981",borderWidth:2,borderDash:[6,3],label:{display:true,content:"TARGET 2  "+fmtPrice(t2),position:"end",color:"#ffffff",backgroundColor:"#047857"}};
- return {type:"candlestick",data:{datasets:[{label:x.symbol+" · "+x.entryTF,data:x.chartCandles.map((c:any)=>({x:c.t,o:c.o,h:c.h,l:c.l,c:c.c})),color:{up:"#16a34a",down:"#ef4444",unchanged:"#94a3b8"},borderColor:{up:"#16a34a",down:"#ef4444",unchanged:"#94a3b8"}}]},options:{responsive:false,plugins:{legend:{display:false},title:{display:true,text:x.symbol+"  |  "+x.status+" / "+(long?"BUY":"SELL")+"  |  "+x.entryTF,color:"#f8fafc",font:{size:22,weight:"bold"},padding:{top:18,bottom:18}},annotation:{annotations}},scales:{x:{type:"timeseries",time:{displayFormats:{minute:"HH:mm",hour:"dd HH:mm",day:"dd MMM"}},ticks:{color:"#94a3b8",maxTicksLimit:8},grid:{color:"rgba(148,163,184,0.10)"}},y:{position:"right",ticks:{color:"#cbd5e1"},grid:{color:"rgba(148,163,184,0.12)"}}}}};
+ if(t2!==null&&t2!==undefined)annotations.target2={type:"line",yMin:t2,yMax:t2,borderColor:"#10b981",borderWidth:2,borderDash:[6,3],label:{display:true,content:"TARGET 2  "+fmtPrice(t2),position:"end",color:"#ffffff",backgroundColor:"#047857",font:{weight:"bold"}}};
+ return {type:"candlestick",data:{datasets:[
+  {label:x.symbol+" · "+x.entryTF,data:x.chartCandles.map((c:any)=>({x:c.t,o:c.o,h:c.h,l:c.l,c:c.c})),color:{up:"#16a34a",down:"#ef4444",unchanged:"#94a3b8"},borderColor:{up:"#16a34a",down:"#ef4444",unchanged:"#94a3b8"}},
+  {type:"bar",label:"Volume",yAxisID:"volume",data:x.chartCandles.map((c:any)=>({x:c.t,y:c.v})),backgroundColor:x.chartCandles.map((c:any)=>c.c>=c.o?"rgba(34,197,94,0.42)":"rgba(239,68,68,0.42)"),borderWidth:0,barPercentage:0.85,categoryPercentage:0.9}
+ ]},options:{responsive:false,plugins:{legend:{display:false},title:{display:true,text:[x.symbol+"  |  "+(long?"LONG POSITION · BUY":"SHORT POSITION · SELL")+"  |  "+x.entryTF,"R:R  "+rr1+"  "+(rr2?"·  T2 R:R  "+rr2:"")],color:"#f8fafc",font:{size:21,weight:"bold"},padding:{top:18,bottom:18}},annotation:{annotations}},scales:{x:{type:"timeseries",time:{displayFormats:{minute:"HH:mm",hour:"dd HH:mm",day:"dd MMM"}},ticks:{color:"#94a3b8",maxTicksLimit:8},grid:{color:"rgba(148,163,184,0.10)"}},y:{position:"right",min:low-pad,max:high+pad,ticks:{color:"#f1f5f9"},grid:{color:"rgba(148,163,184,0.12)"}},volume:{position:"left",display:false,min:0,max:maxVolume*5,grid:{display:false}}}}};
 }
-
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return Response.json({ok:false,error:"POST required"},{status:405});
  const started=Date.now();
