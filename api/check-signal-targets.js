@@ -66,8 +66,28 @@ module.exports=async function monitorTargets(req,res){
           {label:row.symbol,data:ohlc,color:{up:"#26a69a",down:"#ef5350",unchanged:"#9ca3af"},borderColor:{up:"#26a69a",down:"#ef5350",unchanged:"#9ca3af"}},
           {type:"bar",label:"Volume",data:volumes,backgroundColor:chartCandles.map(c=>Number(c[4])>=Number(c[1])?"rgba(38,166,154,0.45)":"rgba(239,83,80,0.45)"),yAxisID:"volume",barPercentage:.85}
         ]},options:{plugins:{legend:{display:false},title:{display:true,text:row.symbol+"  ·  "+row.direction+" POSITION  ·  "+row.timeframe+"  ·  "+label,color:"#f3f4f6",font:{size:20,weight:"bold"}},annotation:{annotations:positionAnnotations}},scales:{x:{type:"category",ticks:{color:"#9ca3af",maxTicksLimit:8},grid:{color:"rgba(148,163,184,0.12)"}},y:{position:"right",ticks:{color:"#d1d5db"},grid:{color:"rgba(148,163,184,0.15)"}},volume:{position:"left",display:false,beginAtZero:true,grid:{display:false}}}}};
-        const photo="https://quickchart.io/chart?width=1000&height=650&format=png&backgroundColor=%23201b27&c="+encodeURIComponent(JSON.stringify(chart));
-        await telegram(token,"sendPhoto",{chat_id:chat,photo,caption:text,parse_mode:"HTML"});
+        try {
+          const chartResponse=await fetch("https://quickchart.io/chart",{
+            method:"POST",
+            headers:{"Content-Type":"application/json",Accept:"image/png"},
+            body:JSON.stringify({chart,width:1000,height:650,format:"png",backgroundColor:"#201b27"})
+          });
+          if(!chartResponse.ok)throw new Error("QuickChart HTTP "+chartResponse.status);
+          const imageType=chartResponse.headers.get("content-type")||"";
+          if(!imageType.includes("image/"))throw new Error("QuickChart returned non-image content: "+imageType);
+          const imageBytes=await chartResponse.arrayBuffer();
+          const form=new FormData();
+          form.append("chat_id",chat);
+          form.append("caption",text);
+          form.append("parse_mode","HTML");
+          form.append("photo",new Blob([imageBytes],{type:"image/png"}),"alpha-target-update.png");
+          const photoResponse=await fetch("https://api.telegram.org/bot"+token+"/sendPhoto",{method:"POST",body:form});
+          const photoResult=await photoResponse.json();
+          if(!photoResponse.ok||!photoResult.ok)throw new Error(photoResult.description||"Telegram sendPhoto failed");
+        } catch(photoError) {
+          console.error("Alpha target chart failed; sending text update fallback:",photoError.message);
+          await telegram(token,"sendMessage",{chat_id:chat,text,parse_mode:"HTML",disable_web_page_preview:true});
+        }
         patch.status=hit;
         updated++;
       }
