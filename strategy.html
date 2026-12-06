@@ -858,34 +858,56 @@ function wickZone(arr,side,near){
   let best=null;vals.forEach(v=>{const g=vals.filter(x=>Math.abs(x.p-v.p)<=tol);if(g.length>=2&&(!best||g.length>best.length))best=g;});
   return best?{price:best.reduce((a,x)=>a+x.p,0)/best.length,count:best.length}:null;
 }
+function candleContext(arr){
+  const c=arr[arr.length-1],prev=arr.slice(-3),range=Math.max(c.h-c.l,1e-9),body=Math.abs(c.c-c.o);
+  const upper=c.h-Math.max(c.o,c.c),lower=Math.min(c.o,c.c)-c.l;
+  const doji=body/range<=.10;
+  const hammer=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c>=c.o;
+  const hangingMan=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c<c.o;
+  const threeSoldiers=prev.length===3&&prev.every((x,i)=>x.c>x.o&&(i===0||x.c>prev[i-1].c));
+  return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
+}
 function evaluateAlpha(m,w,h){
-  const md=direction(m),wd=direction(w),n=h.length,last=h[n-1],recent=h.slice(-3),hi=pivots(h,"high"),lo=pivots(h,"low");
-  let side=null,stop=null,why=[];
+  const md=direction(m),wd=direction(w),n=h.length,last=h[n-1],recent=h.slice(-3),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
+  let side=null,stop=null,why=[],gapPoints=null;
   if(md==="up"&&wd==="up"){
     const p=lo.slice(-2);
     if(p.length===2&&p[1].price>p[0].price){
       const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i),z=wickZone(h,"low",line);
+      gapPoints=Math.abs(last.c-line);
       const touch=recent.some(c=>c.l<=line*1.003&&c.c>line);
       const confirm=recent.slice(-2).every((c,i,a)=>c.c>c.o&&(i===0||c.c>a[i-1].c));
-      if(z&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c>line){side="long";stop=Math.min(p[1].price,z.price)-line*.001;why=["Monthly and Weekly swings are rising.","4H BLS rising support line is identified.","Similar lower wicks mark a nearby liquidity zone.","Support retest and two bullish follow-through candles are confirmed."];}
+      const gapAllowed=gapPoints<=500;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c>line&&gapAllowed){
+        side="long";stop=Math.min(p[1].price,z.price)-line*.001;
+        why=["Monthly and Weekly swings are rising.","4H BLS rising support line is identified.","Similar lower wicks mark a liquidity zone ("+z.count+" matching wicks).","Support retest and two bullish follow-through candles are confirmed.","Gap from the 4H trendline: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; pattern is supporting context, not a standalone signal."];
+      }
     }
   }else if(md==="down"&&wd==="down"){
     const p=hi.slice(-2);
     if(p.length===2&&p[1].price<p[0].price){
       const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i),z=wickZone(h,"high",line);
+      gapPoints=Math.abs(last.c-line);
       const touch=recent.some(c=>c.h>=line*.997&&c.c<line);
       const confirm=recent.slice(-2).every((c,i,a)=>c.c<c.o&&(i===0||c.c<a[i-1].c));
-      if(z&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c<line){side="short";stop=Math.max(p[1].price,z.price)+line*.001;why=["Monthly and Weekly swings are falling.","4H BRS falling resistance line is identified.","Similar upper wicks mark a nearby liquidity zone.","Resistance rejection and two bearish follow-through candles are confirmed."];}
+      const gapAllowed=gapPoints<=500;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c<line&&gapAllowed){
+        side="short";stop=Math.max(p[1].price,z.price)+line*.001;
+        why=["Monthly and Weekly swings are falling.","4H BRS falling resistance line is identified.","Similar upper wicks mark a liquidity zone ("+z.count+" matching wicks).","Resistance rejection and two bearish follow-through candles are confirmed.","Gap from the 4H trendline: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; pattern is supporting context, not a standalone signal."];
+      }
     }
   }
-  if(!side)return {status:"WAIT",md,wd,reason:["The full setup is not confirmed: aligned Monthly/Weekly structure, a 4H BRS/BLS line, similar-wick liquidity and 2–3 candle confirmation are all required."]};
+  if(!side){
+    const gapNote=gapPoints!==null&&gapPoints>500?" The trendline gap is "+px(gapPoints)+" points, above the 500-point limit.":"";
+    return {status:"WAIT",md,wd,reason:["No complete setup: Monthly/Weekly alignment, 4H BRS/BLS trendline, at least two similar wicks, trendline retest, 2–3 candle follow-through and a gap no larger than 500 points are required."+gapNote+" Candle context ("+pattern.label+") cannot create a trade by itself."]};
+  }
   const entry=last.c,risk=Math.abs(entry-stop);
   if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,reason:["The trendline stop is not valid. Waiting for a clearer setup."]};
   const sign=side==="long"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
   const opposing=side==="long"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
   const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
-  return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop:stop,t1:t1,t2:t2ok?t2raw:null,md:md,wd:wd,reason:why.concat(["Stop-loss is beyond the trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only if market structure allows it."])};
+  return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop:stop,t1:t1,t2:t2ok?t2raw:null,md:md,wd:wd,gapPoints,pattern:pattern.label,reason:why.concat(["Stop-loss is beyond the trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only if the next market-structure level allows it."])};
 }
 async function runAlphaAnalysis(){
   const b=$("#startAnalyzing");
