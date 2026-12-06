@@ -1,4 +1,14 @@
 const json = (res, status, body) => res.status(status).json(body);
+const BINANCE_BASES = ["https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
+async function binanceJson(path){
+  let last;
+  for(const base of BINANCE_BASES){
+    try{const r=await fetch(base+path,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error("HTTP "+r.status+" from "+base);return await r.json();}
+    catch(e){last=e;}
+  }
+  throw new Error("All Binance public endpoints failed: "+(last?.message||"unknown error"));
+}
+
 const pivots = (a, type) => {
   const out=[];
   for(let i=2;i<a.length-2;i++){
@@ -58,10 +68,7 @@ function evaluate(m,w,h){
   return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd};
 }
 async function getCandles(symbol,interval,limit){
-  const u='https://data-api.binance.vision/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit;
-  const r=await fetch(u,{headers:{'Accept':'application/json'}});
-  if(!r.ok)throw new Error('Binance HTTP '+r.status);
-  const rows=await r.json();
+  const rows=await binanceJson('/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit);
   return rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
     .filter(x=>x.t&&x.closeTime<Date.now()).map(({closeTime,...x})=>x);
 }
