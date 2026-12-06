@@ -22,31 +22,40 @@ const wickZone = (a,side,near) => {
 };
 function evaluate(m,w,h){
   const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low");
-  let side=null,stop=null,line=null,z=null,gap=null;
-  const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&md!=="down";
-  const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&md!=="up";
+  const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
+  const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
+  let side=null,stop=null;
   if(longSide){
     const p=lo.slice(-2);
     if(p.length===2&&p[1].price>p[0].price){
-      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);z=wickZone(h,"low",line);gap=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line),bull=recent.slice(-3),confirm=bull.filter(c=>c.c>c.o).length>=2&&last.c>bull[0].o;
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gap<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
+      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+      const z=wickZone(h,"low",line),gapPoints=Math.abs(last.c-line);
+      const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line),bullish=recent.slice(-3);
+      const confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){
+        side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;
+      }
     }
-  } else if(shortSide){
+  }else if(shortSide){
     const p=hi.slice(-2);
     if(p.length===2&&p[1].price<p[0].price){
-      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);z=wickZone(h,"high",line);gap=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.h>=line*.99&&c.c<=line),bear=recent.slice(-3),confirm=bear.filter(c=>c.c<c.o).length>=2&&last.c<bear[0].o;
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gap<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
+      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+      const z=wickZone(h,"high",line),gapPoints=Math.abs(last.c-line);
+      const touch=recent.some(c=>c.h>=line*.99&&c.c<=line),bearish=recent.slice(-3);
+      const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){
+        side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;
+      }
     }
   }
   if(!side||!stop||!Number.isFinite(stop))return null;
-  const entry=last.c,risk=Math.abs(entry-stop);if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
+  const entry=last.c,risk=Math.abs(entry-stop);
+  if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
   const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
   const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
   const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
-  return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gap};
+  return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd};
 }
 async function getCandles(symbol,interval,limit){
   const u='https://api.binance.com/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit;
