@@ -131,10 +131,17 @@ module.exports = async function alphaScanAccess(req, res) {
       const link = await findTelegramLink(url, secret, user.id);
       let unlimited = false, membership = 'not_linked';
       if (link) {
-        await verifyBotAdmin(botToken, chatId);
-        const result = await getMembership(botToken, chatId, Number(link.telegram_user_id));
-        membership = result.status;
-        unlimited = result.active;
+        try {
+          await verifyBotAdmin(botToken, chatId);
+          const result = await getMembership(botToken, chatId, Number(link.telegram_user_id));
+          membership = result.status;
+          unlimited = result.active;
+        } catch (membershipError) {
+          // Fail closed for unlimited access, but do not block a token-paid scan
+          // when Telegram is temporarily unavailable or the bot admin role is missing.
+          membership = 'verification_unavailable';
+          console.warn('Telegram membership could not be verified; using token access:', membershipError.message);
+        }
       }
       if (action === 'authorize_scan' && !unlimited) {
         const consumed = await db(url, secret, 'rpc/alpha_consume_scan_tokens', {
