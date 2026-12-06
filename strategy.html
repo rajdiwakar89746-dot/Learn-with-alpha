@@ -917,13 +917,13 @@ function analyse(){
 /* ---------- canvas chart ---------- */
 const cv = $("#chart"), ctx = cv.getContext("2d");
 function draw(){
-  if (!candles.length || !A) return;
+  if (!candles.length) return;
   const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
   const C = {grid:g("--grid"), muted:g("--muted"), up:g("--up"), down:g("--down"), blue:g("--blue"), ink:g("--ink"), onLabel: document.documentElement.dataset.theme==="dark" ? "#0B0E24" : "#fff"};
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   const view = candles.slice(-80), R = 74, B = 6, T = 8, cw = (W-R)/view.length;
-  let hi = Math.max(...view.map(c=>c.h), A.target, A.stop), lo = Math.min(...view.map(c=>c.l), A.target, A.stop);
+  const lv = A && A.status!=="WAIT" ? [A.e,A.stop,A.t1,A.t2].filter(Number.isFinite) : []; let hi = Math.max(...view.map(c=>c.h), ...lv), lo = Math.min(...view.map(c=>c.l), ...lv);
   const pad = (hi-lo)*.06; hi += pad; lo -= pad;
   const y = v => T + (hi-v)/(hi-lo)*(H-T-B);
   ctx.font = "12px IBM Plex Sans, sans-serif"; ctx.textBaseline = "middle";
@@ -933,15 +933,12 @@ function draw(){
     ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x,y(c.h)); ctx.lineTo(x,y(c.l)); ctx.stroke();
     const top = y(Math.max(c.o,c.c)), h = Math.max(1, Math.abs(y(c.o)-y(c.c))); ctx.fillRect(x-cw*.32, top, cw*.64, h);
   });
-  [[20,C.blue],[50,"#8A92B8"]].forEach(([n,col]) => {
-    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
-    view.forEach((c,i) => { const idx = candles.length - view.length + i; if (idx < n) return; const x = i*cw+cw/2, yy = y(sma(candles,n,idx)); i===0||idx===n ? ctx.moveTo(x,yy) : ctx.lineTo(x,yy); });
-    ctx.stroke();
-  });
-  [["Target",A.target,C.up],["Entry",A.e,C.ink],["Stop",A.stop,C.down]].forEach(([l,v,col]) => {
-    const yy = y(v); ctx.strokeStyle = col; ctx.setLineDash([6,4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(W-R,yy); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = col; ctx.fillRect(W-R+2, yy-10, R-4, 20); ctx.fillStyle = C.onLabel; ctx.fillText(l, W-R+8, yy);
-  });
+  if(A && A.status!=="WAIT"){
+    [["T2",A.t2,"#8A92B8"],["T1",A.t1,C.up],["Entry",A.e,C.ink],["Stop",A.stop,C.down]].filter(x=>Number.isFinite(x[1])).forEach(([l,v,col])=>{
+      const yy=y(v);ctx.strokeStyle=col;ctx.setLineDash([6,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(W-R,yy);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=col;ctx.fillRect(W-R+2,yy-10,R-4,20);ctx.fillStyle=C.onLabel;ctx.fillText(l,W-R+8,yy);
+    });
+  }
 }
 window.addEventListener("resize", draw);
 
