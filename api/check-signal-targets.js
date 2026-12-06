@@ -14,7 +14,7 @@ async function telegram(token,method,payload){
 }
 const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
 module.exports=async function monitorTargets(req,res){
-  if(req.method!=="POST"){res.setHeader("Allow","POST");return json(res,405,{ok:false});}
+  if(req.method!=="POST"&&req.method!=="GET"){res.setHeader("Allow","GET, POST");return json(res,405,{ok:false});}
   const secret=process.env.CRON_SECRET||"";
   const supplied=String(req.headers["x-cron-secret"]||req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!secret||supplied!==secret)return json(res,401,{ok:false,error:"Unauthorized"});
