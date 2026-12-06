@@ -1,0 +1,102 @@
+const json = (res, status, body) => res.status(status).json(body);
+const pivots = (a, type) => {
+  const out=[];
+  for(let i=2;i<a.length-2;i++){
+    let ok=true;
+    for(let j=i-2;j<=i+2;j++){if(i===j)continue;if(type==="low"&&a[j].l<=a[i].l)ok=false;if(type==="high"&&a[j].h>=a[i].h)ok=false;}
+    if(ok)out.push({i,price:type==="low"?a[i].l:a[i].h});
+  }
+  return out;
+};
+const direction = a => {
+  const h=pivots(a,"high").slice(-2),l=pivots(a,"low").slice(-2);
+  if(h.length<2||l.length<2)return "neutral";
+  if(h[1].price>h[0].price&&l[1].price>l[0].price)return "up";
+  if(h[1].price<h[0].price&&l[1].price<l[0].price)return "down";
+  return "neutral";
+};
+const wickZone = (a,side,near) => {
+  const tail=a.slice(-36),tol=near*.003,vals=tail.map((c,i)=>({i:a.length-tail.length+i,p:side==="low"?c.l:c.h}));
+  let best=null;vals.forEach(v=>{const g=vals.filter(x=>Math.abs(x.p-v.p)<=tol);if(g.length>=2&&(!best||g.length>best.length))best=g;});
+  return best?{price:best.reduce((s,x)=>s+x.p,0)/best.length,count:best.length}:null;
+};
+function evaluate(m,w,h){
+  const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low");
+  let side=null,stop=null,line=null,z=null,gap=null;
+  const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&md!=="down";
+  const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&md!=="up";
+  if(longSide){
+    const p=lo.slice(-2);
+    if(p.length===2&&p[1].price>p[0].price){
+      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);z=wickZone(h,"low",line);gap=Math.abs(last.c-line);
+      const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line),bull=recent.slice(-3),confirm=bull.filter(c=>c.c>c.o).length>=2&&last.c>bull[0].o;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gap<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
+    }
+  } else if(shortSide){
+    const p=hi.slice(-2);
+    if(p.length===2&&p[1].price<p[0].price){
+      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);z=wickZone(h,"high",line);gap=Math.abs(last.c-line);
+      const touch=recent.some(c=>c.h>=line*.99&&c.c<=line),bear=recent.slice(-3),confirm=bear.filter(c=>c.c<c.o).length>=2&&last.c<bear[0].o;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gap<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
+    }
+  }
+  if(!side||!stop||!Number.isFinite(stop))return null;
+  const entry=last.c,risk=Math.abs(entry-stop);if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
+  const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
+  const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
+  const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
+  const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
+  return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gap};
+}
+async function getCandles(symbol,interval,limit){
+  const u='https://api.binance.com/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit;
+  const r=await fetch(u,{headers:{'Accept':'application/json'}});
+  if(!r.ok)throw new Error('Binance HTTP '+r.status);
+  const rows=await r.json();
+  return rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
+    .filter(x=>x.t&&x.closeTime<Date.now()).map(({closeTime,...x})=>x);
+}
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
+async function telegram(token,method,payload){
+  const r=await fetch('https://api.telegram.org/bot'+token+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.description||'Telegram '+method+' failed');return d.result;
+}
+module.exports = async function publishAlphaSignals(req,res){
+  if(req.method!=='POST'){res.setHeader('Allow','POST');return json(res,405,{ok:false});}
+  const token=process.env.BOT_TOKEN||'',chat=process.env.PRIVATE_CHANNEL_ID||'';
+  const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
+  const secret=process.env.SUPABASE_SECRET_KEY||'';
+  if(!token||!chat||!base||!secret)return json(res,503,{ok:false,error:'Telegram or database configuration missing'});
+  const candidates=Array.isArray(req.body?.signals)?req.body.signals:[];
+  if(!candidates.length)return json(res,200,{ok:true,posted:0,duplicates:0,invalid:0});
+  if(candidates.length>30)return json(res,400,{ok:false,error:'Too many signals in one request'});
+  const dbHeaders={apikey:secret,...(secret.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+secret}),'Content-Type':'application/json'};
+  let posted=0,duplicates=0,invalid=0;
+  for(const c of candidates){
+    try{
+      const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
+      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['1H','4H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
+      const interval=tf==='1H'?'1h':'4h';
+      const [m,w,h]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,interval,180)]);
+      const verified=evaluate(m,w,h);
+      if(!verified||verified.side!==expected||verified.signalTime!==signalTime){invalid++;continue;}
+      const key=[symbol,tf,expected,signalTime].join('|');
+      const ins=await fetch(base+'/rest/v1/alpha_telegram_signals?on_conflict=signal_key',{
+        method:'POST',headers:{...dbHeaders,Prefer:'resolution=ignore-duplicates,return=representation'},
+        body:JSON.stringify({signal_key:key,symbol:symbol.replace(/USDT$/,'')+'/USDT',direction:expected,timeframe:tf,signal_time:signalTime,entry:verified.entry,stop_loss:verified.stop,target_1:verified.t1,target_2:verified.t2,status:'posted'})
+      });
+      if(!ins.ok)throw new Error('Signal log database insert failed');
+      const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
+      const label=expected==='LONG'?'🟢 LONG / BUY':'🔴 SHORT / SELL';
+      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> '+tf+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · '+tf+' '+verified.hd+'\n<b>Setup:</b> Trendline retest + liquidity wick + candle confirmation\n\n<i>Verified from fresh completed Binance candles. Educational signal; manage risk.</i>';
+      try{const sent=await telegram(token,'sendMessage',{chat_id:chat,text:caption,parse_mode:'HTML',disable_web_page_preview:true});
+        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id})});
+        posted++;
+      }catch(sendError){
+        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
+        throw sendError;
+      }
+    }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);invalid++;}
+  }
+  return json(res,200,{ok:true,posted,duplicates,invalid});
+};
