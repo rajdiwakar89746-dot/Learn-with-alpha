@@ -1,0 +1,23 @@
+name: Alpha scan access checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/alpha-scan-tokens-telegram]
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check API and inline browser scripts
+        run: node scripts/check-alpha-scan-access.js
