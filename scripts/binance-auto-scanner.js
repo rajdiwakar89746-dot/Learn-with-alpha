@@ -1,4 +1,6 @@
 const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
+// Focus on widely traded, established crypto assets; exchangeInfo still confirms live USDT Spot availability.
+const POPULAR_BASES = new Set("BTC ETH BNB XRP SOL ADA DOGE TRX TON LINK AVAX DOT LTC BCH UNI NEAR APT SUI ARB OP FIL ICP ETC XLM HBAR VET INJ ATOM RENDER FET TAO AAVE MKR CRV GRT ALGO SEI TIA PEPE SHIB WIF BONK FLOKI PAXG EGLD KAS MNT JUP".split(" "));
 const BASES = ["https://data-api.binance.vision","https://api-gcp.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
 async function binanceJson(path){
   let last;
@@ -86,9 +88,9 @@ async function getCandles(symbol,interval,limit){
 }
 async function main(){
   const info=await binanceJson("/api/v3/exchangeInfo");
-  const coins=info.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
+  const coins=info.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&POPULAR_BASES.has(p.baseAsset)&&p.symbol===p.baseAsset+"USDT");
   console.log(`Scanning ${coins.length} Binance USDT Spot pairs`);
-  let cursor=0,done=0,errors=0;
+  let cursor=0,done=0,errors=0,skipped=0;
   const found=[];
   async function worker(){
     while(cursor<coins.length){
@@ -104,9 +106,9 @@ async function main(){
           const r=evaluateAlpha(m,w,h);
           if(r)found.push({symbol:item.symbol,status:r.status,entryTF:tf,signalTime:r.signalTime});
         }
-      }catch(e){errors++;console.warn(item.symbol,e.message);}
+      }catch(e){if(String(e.message).includes("Insufficient completed candles")){skipped++;}else{errors++;console.warn(item.symbol,e.message);}}
       done++;
-      if(done%25===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; errors ${errors}`);
+      if(done%10===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; skipped ${skipped}; API errors ${errors}`);
       await sleep(1500);
     }
   }
@@ -117,7 +119,7 @@ async function main(){
     if(!prev||s.entryTF==="4H")unique.set(key,s);
   }
   const signals=[...unique.values()];
-  console.log(`Scan complete: ${done} pairs, ${signals.length} confirmed setups, ${errors} pair errors`);
+  console.log(`Scan complete: ${done} popular pairs, ${signals.length} confirmed setups, ${skipped} skipped for insufficient candle history, ${errors} API errors`);
   let posted=0,duplicates=0,invalid=0;
   for(let i=0;i<signals.length;i+=30){
     const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:signals.slice(i,i+30)})});
@@ -125,7 +127,7 @@ async function main(){
     if(!response.ok||!result.ok)throw new Error("Signal publisher failed: "+(result.error||response.status));
     posted+=result.posted||0;duplicates+=result.duplicates||0;invalid+=result.invalid||0;
   }
-  console.log(JSON.stringify({pairs:done,confirmed:signals.length,posted,duplicates,invalid,scanErrors:errors}));
-  if(errors>coins.length*.25)throw new Error("Too many Binance pair scan errors; check Binance availability");
+  console.log(JSON.stringify({pairs:done,confirmed:signals.length,posted,duplicates,invalid,skipped,scanErrors:errors}));
+  if(errors>Math.max(3,coins.length*.2))throw new Error("Too many Binance API errors; check Binance availability");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
