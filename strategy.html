@@ -932,6 +932,7 @@ function mountTradingView(){
   script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
   const theme=document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
   script.textContent=JSON.stringify({autosize:true,symbol:"BINANCE:"+coin+"USDT",interval:tradingViewInterval(),timezone:"Asia/Kolkata",theme:theme,style:"1",locale:"en",allow_symbol_change:true,hide_side_toolbar:false,hide_top_toolbar:false,hide_legend:false,hide_volume:false,withdateranges:true,save_image:true,calendar:false,details:false,hotlist:false,support_host:"https://www.tradingview.com"});
+  script.onerror=()=>{mount.innerHTML="<div class=\"tv-loading\">TradingView chart could not load. Check your internet connection and refresh.</div>";};
   outer.appendChild(script); mount.appendChild(outer);
 }
 let positionSide="LONG";
@@ -1016,7 +1017,7 @@ async function loadSpark(){
   renderMarkets(); renderDevices();
 }
 function renderDevices(){
-  $("#dashRows").innerHTML = '<div class="dash-row">Run Start Analyzing to see the Alpha Strategy result.</div>';
+  updateStrategyDashboard(A);
   $("#chatMsgs").innerHTML = '<div>Alpha Strategy checks Monthly → Weekly → 4H, BRS/BLS, liquidity wicks and candle confirmation. No confirmed setup = WAIT.</div>';
 }
 /* ---------- Alpha Strategy result state ---------- */
@@ -1690,7 +1691,7 @@ themeBtn.addEventListener("click", () => {
 applyTheme(root.getAttribute("data-theme") || "light");
 
 /* ---------- init ---------- */
-buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit(); mountTradingView(); applyAnalysisToPosition(null);
+buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit(); applyAnalysisToPosition(null);
 setInterval(() => { loadTickers(); }, 30000);
 </script>
 </body>
