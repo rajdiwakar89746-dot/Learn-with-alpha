@@ -377,7 +377,7 @@ function aiPanel(){
 const R=AI.res,el=$('#aib2');if(!R){el.innerHTML='<p style="color:var(--mu)">Analysis ke liye kam se kam 40 candles chahiye.</p>';return}
 const t0=R.trend,col=aiCol(t0),tx=t0>0?'BULLISH STRUCTURE (HH-HL)':t0<0?'BEARISH STRUCTURE (LH-LL)':'SIDEWAYS / RANGE';
 const z2=z=>`${aiF(Math.min(z.top,z.bot))} – ${aiF(Math.max(z.top,z.bot))}`;
-let h=live?'<div class="air" style="color:#089981;font-size:11px">● Binance live data</div>':'<div class="air" style="color:#ff9800;font-size:11px">⚠ Sample data: Binance se connect nahi ho paya</div>';h+=`<div class="aibd" style="background:${col}22;border-color:${col};color:${col}">${tx}</div>`;
+let h='<div class="ait">Welcome · स्वागत है</div><div class="air"><b>नमस्ते! मैं Alpha AI हूँ।</b> मैं आपको चार्ट और मार्केट की स्थिति सरल हिंदी और English दोनों में समझाऊँगा। मैं केवल market information दूँगा—कोई Buy/Sell signal या trade recommendation नहीं।</div><div class="air"><b>Welcome!</b> I am Alpha AI. I explain the chart and market conditions in simple Hindi and English. I provide market information only—not buy/sell signals or trade recommendations.</div>'+ (live?'<div class="air" style="color:#089981;font-size:11px">● Binance live data</div>':'<div class="air" style="color:#ff9800;font-size:11px">⚠ Sample data: Binance se connect nahi ho paya</div>');h+=`<div class="aibd" style="background:${col}22;border-color:${col};color:${col}">${tx}</div>`;
 h+=`<div class="air">${t0>0?'Higher high aur higher low ban rahe hain.':t0<0?'Lower high aur lower low ban rahe hain.':'Price ek range ke andar chal raha hai.'}</div>`;
 if(R.last)h+=`<div class="air">Last signal: <b style="color:${aiCol(R.last.d)}">${R.last.d>0?'Bullish':'Bearish'} ${R.last.n}</b> @ ${aiF(R.last.p)} <span style="color:var(--mu)">(${R.n-1-R.last.i1} candle pehle)</span></div>`;
 h+='<div class="ait">Candle pattern</div>';
@@ -447,18 +447,24 @@ async function aiSay(t,flush){
   await alphaAudio.play();
  }catch(e){
   AIW.mute=0;alphaVoiceBusy=false;pn&&pn.classList.remove('sp');
-  console.warn('Alpha AI OpenAI voice:',e.message);
+  console.warn('Alpha AI Adam voice:',e.message);
   // Keep text available if audio generation or playback is unavailable.
  }
 }
 function aiSpeech(){
-const R=AI.res;if(!R)return'अभी विश्लेषण के लिए पर्याप्त कैंडल नहीं हैं।';
-const sym=sy.replace('USDT',''),tt=AITF[tf]||tf,t0=R.trend;let s=(live?'':'ध्यान दें, यह सैंपल डेटा है, बाइनेंस से कनेक्ट नहीं हो पाया। ')+`${AISY[sym]||sym}, ${tt} चार्ट पर मार्केट स्ट्रक्चर ${t0>0?'बुलिश है। हायर हाई और हायर लो बन रहे हैं':t0<0?'बेयरिश है। लोअर हाई और लोअर लो बन रहे हैं':'साइडवेज़ है। प्राइस एक रेंज के अंदर चल रहा है'}।`;
-if(R.last)s+=` आख़िरी सिग्नल ${R.last.d>0?'बुलिश':'बेयरिश'} ${R.last.n=='BOS'?'ब्रेक ऑफ स्ट्रक्चर':'चेंज ऑफ करैक्टर'} था, ${R.n-1-R.last.i1} कैंडल पहले।`;
-s+=R.latest?` आख़िरी बंद कैंडल पर ${AIPH[R.latest.n]||R.latest.n} बना है।`:' आख़िरी बंद कैंडल पर कोई ख़ास पैटर्न नहीं बना।';
-if(R.dz)s+=` नज़दीकी डिमांड बेस ${aiS(Math.min(R.dz.top,R.dz.bot))} से ${aiS(Math.max(R.dz.top,R.dz.bot))} के बीच है।`;
-if(R.sz)s+=` नज़दीकी सप्लाई बेस ${aiS(Math.min(R.sz.top,R.sz.bot))} से ${aiS(Math.max(R.sz.top,R.sz.bot))} के बीच है।`;
-return s+' यह सिर्फ़ स्ट्रक्चर का विवरण है। यह ऊपर या नीचे जाने की भविष्यवाणी या ख़रीद बिक्री की सलाह नहीं है।'}
+const R=AI.res;
+if(!R)return 'नमस्ते! मैं Alpha AI हूँ। मैं आपको मार्केट की जानकारी हिंदी और English दोनों में दूँगा। Welcome! I am Alpha AI. I will explain market information in both Hindi and English.';
+const sym=sy.replace('USDT',''),tt=AITF[tf]||tf,t0=R.trend;
+const hiTrend=t0>0?'मार्केट स्ट्रक्चर बुलिश है; Higher High और Higher Low बन रहे हैं।':t0<0?'मार्केट स्ट्रक्चर बेयरिश है; Lower High और Lower Low बन रहे हैं।':'मार्केट साइडवेज़ है और एक रेंज में चल रहा है।';
+const enTrend=t0>0?'The market structure is bullish, with higher highs and higher lows.':t0<0?'The market structure is bearish, with lower highs and lower lows.':'The market is moving sideways within a range.';
+let hi=(live?'':'ध्यान दें, यह सैंपल डेटा है; Binance live data उपलब्ध नहीं है। ')+`${AISY[sym]||sym}, ${tt} चार्ट पर ${hiTrend}`;
+let en=(live?'':'Note: this is sample data; Binance live data is unavailable. ')+`${sym}, on the ${tt} chart, ${enTrend}`;
+if(R.last){hi+=` आख़िरी market structure event ${R.last.d>0?'bullish':'bearish'} ${R.last.n} था, ${R.n-1-R.last.i1} candles पहले।`;en+=` The latest market-structure event was ${R.last.d>0?'bullish':'bearish'} ${R.last.n}, ${R.n-1-R.last.i1} candles ago.`;}
+if(R.latest){hi+=` आख़िरी बंद candle पर ${AIPH[R.latest.n]||R.latest.n} pattern बना है।`;en+=` The last closed candle formed a ${R.latest.n} pattern.`;}else{hi+=' आख़िरी बंद candle पर कोई प्रमुख pattern नहीं बना।';en+=' No major pattern formed on the last closed candle.';}
+if(R.dz){const z=`${aiS(Math.min(R.dz.top,R.dz.bot))} से ${aiS(Math.max(R.dz.top,R.dz.bot))}`;hi+=` नज़दीकी demand zone ${z} के बीच है।`;en+=` The nearby demand zone is between ${aiS(Math.min(R.dz.top,R.dz.bot))} and ${aiS(Math.max(R.dz.top,R.dz.bot))}.`;}
+if(R.sz){const z=`${aiS(Math.min(R.sz.top,R.sz.bot))} से ${aiS(Math.max(R.sz.top,R.sz.bot))}`;hi+=` नज़दीकी supply zone ${z} के बीच है।`;en+=` The nearby supply zone is between ${aiS(Math.min(R.sz.top,R.sz.bot))} and ${aiS(Math.max(R.sz.top,R.sz.bot))}.`;}
+return hi+' यह केवल मार्केट की जानकारी है, ट्रेडिंग सलाह नहीं।\\n\\n'+en+' This is market information only, not trading advice.';
+}
 // ---- wake word "Hey Alpha" (speech recognition) ----
 const AIRE=/अल्फ|आल्फ|एल्फ|अलफ|alpha|alfa|elfa|alpa/,AIOFF=/बंद|बन्द|band|stop|close|चुप/;
 function aiWakeStop(save){AIW.on=0;try{AIW.r&&AIW.r.abort()}catch(_){}AIW.r=null;$('#aimic')&&$('#aimic').classList.remove('on');if(save!==0)try{localStorage.setItem('ai_wake','0')}catch(_){}}
@@ -507,7 +513,7 @@ const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><
 aiOff=()=>{AI.on=0;AI.busy=0;p.style.display='none';p.classList.remove('sp');bt.classList.remove('on');if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;req()};
 aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
 AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
-aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
+aiSay('नमस्ते! मैं Alpha AI हूँ। मैं आपको मार्केट की जानकारी हिंदी और English दोनों में दूँगा। Welcome! I am Alpha AI. I will explain market information in both Hindi and English.',1);
 sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';
 setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}},1200)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
