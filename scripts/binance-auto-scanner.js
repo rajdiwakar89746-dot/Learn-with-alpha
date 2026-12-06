@@ -41,36 +41,52 @@ function wickZone(a,side,near){
   vals.forEach(v=>{const g=vals.filter(x=>Math.abs(x.p-v.p)<=tol);if(g.length>=2&&(!best||g.length>best.length))best=g;});
   return best?{price:best.reduce((s,x)=>s+x.p,0)/best.length,count:best.length}:null;
 }
+
+function candleContext(arr){
+ const c=arr[arr.length-1],prev=arr.slice(-3),range=Math.max(c.h-c.l,1e-9),body=Math.abs(c.c-c.o);
+ const upper=c.h-Math.max(c.o,c.c),lower=Math.min(c.o,c.c)-c.l;
+ const doji=body/range<=.10;
+ const hammer=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c>=c.o;
+ const hangingMan=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c<c.o;
+ const threeSoldiers=prev.length===3&&prev.every((x,i)=>x.c>x.o&&(i===0||x.c>prev[i-1].c));
+ return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
+}
 function evaluateAlpha(m,w,h){
-  const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low");
-  const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
-  const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
-  let side=null,stop=null;
-  if(longSide){
-    const p=lo.slice(-2);
-    if(p.length===2&&p[1].price>p[0].price){
-      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      const z=wickZone(h,"low",line),gap=Math.abs(last.c-line),touch=recent.some(c=>c.l<=line*1.01&&c.c>=line),bull=recent.slice(-3);
-      const confirm=bull.filter(c=>c.c>c.o).length>=2&&last.c>bull[0].o;
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gap<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
-    }
-  }else if(shortSide){
-    const p=hi.slice(-2);
-    if(p.length===2&&p[1].price<p[0].price){
-      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      const z=wickZone(h,"high",line),gap=Math.abs(last.c-line),touch=recent.some(c=>c.h>=line*.99&&c.c<=line),bear=recent.slice(-3);
-      const confirm=bear.filter(c=>c.c<c.o).length>=2&&last.c<bear[0].o;
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gap<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
-    }
+ const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
+ const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
+ const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
+ let side=null,stop=null,gapPoints=null;
+ if(longSide){
+  const p=lo.slice(-2);
+  if(p.length===2&&p[1].price>p[0].price){
+   const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+   const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line);
+   const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
+   const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){
+    side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;
+   }
   }
-  if(!side||!stop||!Number.isFinite(stop))return null;
-  const entry=last.c,risk=Math.abs(entry-stop);
-  if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
-  const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
-  const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
-  const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
-  const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
-  return {status:side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd};
+ }else if(shortSide){
+  const p=hi.slice(-2);
+  if(p.length===2&&p[1].price<p[0].price){
+   const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+   const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line);
+   const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
+   const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){
+    side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;
+   }
+  }
+ }
+ if(!side||!stop||!Number.isFinite(stop))return null;
+ const entry=last.c,risk=Math.abs(entry-stop);
+ if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
+ const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
+ const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
+ const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
+ const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
+ return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gapPoints,pattern:pattern.label};
 }
 async function getCandles(symbol,interval,limit){
   let lastError;
@@ -96,14 +112,12 @@ async function main(){
     while(cursor<coins.length){
       const item=coins[cursor++];
       try{
-        const [m,w,h5,h15,h1]=await Promise.all([
+        const [m,w,h4]=await Promise.all([
           getCandles(item.symbol,"1M",120),
           getCandles(item.symbol,"1w",160),
-          getCandles(item.symbol,"5m",180),
-          getCandles(item.symbol,"15m",180),
-          getCandles(item.symbol,"1h",180)
+          getCandles(item.symbol,"4h",180)
         ]);
-        for(const [tf,h] of [["5M",h5],["15M",h15],["1H",h1]]){
+        for(const [tf,h] of [["4H",h4]]){
           const r=evaluateAlpha(m,w,h);
           if(r)found.push({symbol:item.symbol,status:r.status,entryTF:tf,signalTime:r.signalTime});
         }
