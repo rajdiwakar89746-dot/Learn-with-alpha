@@ -804,6 +804,7 @@ async function load(){
   $("#vSub").textContent="Press Start Analyzing to check your study rules.";
   $("#vStop").textContent=$("#vEntry").textContent=$("#vTarget").textContent="–";
   $("#alphaReason").textContent="Loading live market candles. Press Start Analyzing for the complete strategy check.";
+  applyAnalysisToPosition(null); updateStrategyDashboard(null);
   try{
     candles=await fetchCandles(tf,160);
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
@@ -889,6 +890,7 @@ function evaluateAlpha(m,w,h){
 async function runAlphaAnalysis(){
   const b=$("#startAnalyzing");
   b.disabled=true; b.textContent="Analyzing…";
+  A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);
   $("#vCall").textContent="ANALYZING"; $("#vCall").className="v-call";
   $("#vSub").textContent="Fetching completed Monthly, Weekly and 4H candles…";
   $("#alphaReason").textContent="Checking market structure, BRS/BLS trendline, similar-wick liquidity and candle-close confirmation.";
