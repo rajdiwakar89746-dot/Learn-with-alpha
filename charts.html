@@ -383,11 +383,85 @@ if(/hello|hi|नमस्ते|हेलो|hey/.test(s))
  return 'नमस्ते! बताइए, चार्ट में क्या समझना है? मैं आसान हिंदी या English में समझा सकता हूँ।';
 return `आपने पूछा: “${q}”। मैं इस chart में ${sy}, ${tf}, price ${price} और ${trend} देख पा रहा हूँ। इस सवाल का सही जवाब देने के लिए थोड़ा और साफ बताइए कि आप किस चीज़ के बारे में जानना चाहते हैं—candle, trend, structure, zones या indicator? ${dataNote}`;
 }
+// ---- Gemini Live voice session (ephemeral token; long-lived key never reaches browser) ----
+const ALIVE={ws:null,stream:null,ctx:null,processor:null,source:null,active:false,ready:false,queueAt:0};
+function aiLiveStatus(on){const b=$('#ailive');if(!b)return;b.textContent=on?'⏹':'🎧';b.title=on?'Stop Sheru Bhai live voice':'Start Sheru Bhai live voice';b.style.background=on?'#5a1824':'#173a32';b.style.color=on?'#ffd8df':'#9fffd5';}
+function aiLiveStop(showToast){
+ ALIVE.active=false;ALIVE.ready=false;
+ try{ALIVE.processor&&ALIVE.processor.disconnect()}catch(_){}
+ try{ALIVE.source&&ALIVE.source.disconnect()}catch(_){}
+ try{ALIVE.stream&&ALIVE.stream.getTracks().forEach(t=>t.stop())}catch(_){}
+ try{ALIVE.ws&&ALIVE.ws.close()}catch(_){}
+ try{ALIVE.ctx&&ALIVE.ctx.close()}catch(_){}
+ ALIVE.ws=ALIVE.stream=ALIVE.ctx=ALIVE.processor=ALIVE.source=null;aiLiveStatus(false);
+ if(showToast)toast('Sheru Bhai Voice बंद हो गई।');
+}
+function aiB64(bytes){let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s)}
+function aiDownsample(float32,fromRate,toRate){
+ if(toRate===fromRate)return float32;
+ const ratio=fromRate/toRate,outLength=Math.floor(float32.length/ratio),out=new Float32Array(outLength);
+ for(let i=0;i<outLength;i++){const start=Math.floor(i*ratio),end=Math.min(Math.floor((i+1)*ratio),float32.length);let sum=0,n=0;for(let j=start;j<end;j++){sum+=float32[j];n++}out[i]=n?sum/n:0}
+ return out;
+}
+function aiPlayPcm(base64,rate){
+ if(!ALIVE.ctx)return;
+ const bin=atob(base64),samples=new Int16Array(bin.length/2);
+ for(let i=0;i<samples.length;i++)samples[i]=(bin.charCodeAt(i*2)&255)|(bin.charCodeAt(i*2+1)<<8);
+ const buffer=ALIVE.ctx.createBuffer(1,samples.length,rate||24000),channel=buffer.getChannelData(0);
+ for(let i=0;i<samples.length;i++)channel[i]=samples[i]/32768;
+ const src=ALIVE.ctx.createBufferSource();src.buffer=buffer;src.connect(ALIVE.ctx.destination);
+ const start=Math.max(ALIVE.ctx.currentTime+.04,ALIVE.queueAt||0);src.start(start);ALIVE.queueAt=start+buffer.duration;src.onended=()=>{try{src.disconnect()}catch(_){}};
+}
+async function aiLiveStart(){
+ if(ALIVE.active){aiLiveStop(true);return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.WebSocket){toast('इस browser में live microphone support उपलब्ध नहीं है।');return}
+ const btn=$('#ailive');if(btn)btn.disabled=true;
+ try{
+  const supaScript='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  if(!window.supabase?.createClient)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src=supaScript;sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)});
+  const authClient=window.alphaSupabaseClient||(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL'));
+  window.alphaSupabaseClient=authClient;
+  const {data:sessionData}=await authClient.auth.getSession(),accessToken=sessionData?.session?.access_token;
+  if(!accessToken)throw new Error('पहले Learn With Alpha में student account से login करें।');
+  const tokenRes=await fetch('/api/gemini-live-token',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'}});
+  const tokenData=await tokenRes.json().catch(()=>({}));
+  if(!tokenRes.ok||!tokenData.token)throw new Error(tokenData.error||'Live voice token नहीं मिला।');
+  const token=tokenData.token;
+  ALIVE.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ALIVE.ctx.resume();
+  ALIVE.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const wsUrl='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(token);
+  ALIVE.ws=new WebSocket(wsUrl);ALIVE.active=true;aiLiveStatus(true);
+  ALIVE.ws.onopen=()=>{
+   ALIVE.ws.send(JSON.stringify({setup:{model:'models/gemini-3.8-live',generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Puck'}}}},inputAudioTranscription:{},outputAudioTranscription:{},systemInstruction:{parts:[{text:'You are Sheru Bhai, the friendly male-voiced Hindi voice companion for Learn With Alpha. Speak naturally, warmly and clearly in Hindi or the language the student uses. Explain chart concepts, candles, market structure, indicators and visible chart data in simple educational language. Never give buy/sell recommendations, trade entries, targets, predictions or personalized financial advice. If asked, explain the chart neutrally. Keep responses concise and conversational.'}]}}));
+  };
+  ALIVE.ws.onmessage=async ev=>{
+   let raw=ev.data;if(raw instanceof Blob)raw=await raw.text();
+   try{const msg=JSON.parse(raw);
+    if(msg.setupComplete&&!ALIVE.ready){
+     ALIVE.ready=true;
+     const src=ALIVE.ctx.createMediaStreamSource(ALIVE.stream),proc=ALIVE.ctx.createScriptProcessor(4096,1,1);ALIVE.source=src;ALIVE.processor=proc;
+     proc.onaudioprocess=e=>{if(!ALIVE.ready||ALIVE.ws?.readyState!==1)return;const down=aiDownsample(e.inputBuffer.getChannelData(0),ALIVE.ctx.sampleRate,16000),pcm=new Int16Array(down.length);for(let i=0;i<down.length;i++){const v=Math.max(-1,Math.min(1,down[i]));pcm[i]=v<0?v*32768:v*32767}ALIVE.ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:aiB64(new Uint8Array(pcm.buffer))}}}))};
+     src.connect(proc);proc.connect(ALIVE.ctx.destination);toast('Sheru Bhai Live चालू है। अब बोलकर सवाल पूछें।');
+    }
+    const sc=msg.serverContent||{};
+    if(sc.inputTranscription?.text)window.alphaLiveInput=sc.inputTranscription.text;
+    if(sc.outputTranscription?.text){aiAddMessage(sc.outputTranscription.text,'bot')}
+    const parts=sc.modelTurn?.parts||[];
+    for(const part of parts){if(part.inlineData?.data&&String(part.inlineData.mimeType||'').includes('audio/pcm'))aiPlayPcm(part.inlineData.data,24000);if(part.text&&!sc.outputTranscription?.text)aiAddMessage(part.text,'bot')}
+    if(sc.interrupted){ALIVE.queueAt=0}
+   }catch(err){console.warn('Alpha Live message parse:',err)}
+  };
+  ALIVE.ws.onerror=()=>{if(ALIVE.active){toast('Gemini Live connection में समस्या आई।');aiLiveStop(false)}};
+  ALIVE.ws.onclose=()=>{if(ALIVE.active){aiLiveStop(false);toast('Sheru Bhai Live session बंद हो गया। दोबारा शुरू करें।')}};
+ }catch(err){aiLiveStop(false);toast(err?.message||'Sheru Bhai Voice शुरू नहीं हो पाई।')}
+ finally{if(btn)btn.disabled=false}
+}
 function aiSend(){
-const input=$('#aiq'),q=input&&input.value.trim();if(!q)return;
-p.classList.add('alpha-thinking');
-aiAddMessage(q,'user');input.value='';input.style.height='38px';
-const reply=aiAnswer(q);window.alphaLastReply=reply;setTimeout(()=>{if(!AI.on){p.classList.remove('alpha-thinking');return}aiAddMessage(reply,'bot');aiSay(reply,1);p.classList.remove('alpha-thinking')},180);
+ const input=$('#aiq'),q=input&&input.value.trim();if(!q)return;
+ p.classList.add('alpha-thinking');aiAddMessage(q,'user');input.value='';input.style.height='38px';
+ if(ALIVE.ready&&ALIVE.ws?.readyState===1){ALIVE.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:q}]}],turnComplete:true}}));p.classList.remove('alpha-thinking');return}
+ const reply=aiAnswer(q);window.alphaLastReply=reply;setTimeout(()=>{if(!AI.on){p.classList.remove('alpha-thinking');return}aiAddMessage(reply,'bot');aiSay(reply,1);p.classList.remove('alpha-thinking')},180);
 }
 function aiAskVoice(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -674,7 +748,7 @@ document.head.appendChild(alphaMascotFocus);
 const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Hey Alpha voice';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
-const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav alpha-male-avatar" aria-label="Alpha AI mascot"><img src="/alpha-mascot.webp" alt="Alpha AI blue mascot"></span><div style="flex:1;min-width:0"><b>Alpha AI</b><div class="ai-status">Chart companion · Ready to explain</div></div><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="ai-scroll" id="aiscroll"><div class="ai-welcome"><div class="ai-mascot-stage"><div class="ai-mascot-halo"></div><img src="/alpha-mascot.webp" alt="Alpha AI blue 3D character"><div class="ai-mascot-speaking"><i></i><i></i><i></i><i></i><i></i></div></div><strong>नमस्ते! मैं Alpha हूँ 👋</strong><p>मुझसे बात कीजिए — मैं आपके चार्ट और मार्केट को आसान भाषा में समझाऊँगा।</p><div class="ai-live-caption"><span></span> Alpha is here · सुन रहा हूँ</div></div><div class="ai-chat" id="aichat"><div class="ai-msg bot">आपके चार्ट का डेटा देखकर समझाने के लिए तैयार हूँ। मैं buy/sell signal या ट्रेड लेने की सलाह नहीं देता।</div></div><div class="ai-suggestions"><button type="button">अभी मार्केट में क्या चल रहा है?</button><button type="button">BOS और CHoCH समझाओ</button><button type="button">आखिरी candle बताओ</button></div><details class="ai-analysis"><summary>चार्ट का technical snapshot</summary><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div></details></div><div class="ai-compose"><textarea id="aiq" rows="1" placeholder="Alpha से कुछ भी पूछें..."></textarea><button class="ai-micro" id="aiqm" title="Voice input">🎙</button><button class="ai-send" id="aiqs" title="Send">➤</button></div><div class="ai-foot">Alpha AI जानकारी देता है, trading recommendation नहीं।</div>';$('#cv').appendChild(p);
+const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav alpha-male-avatar" aria-label="Alpha AI mascot"><img src="/alpha-mascot.webp" alt="Alpha AI blue mascot"></span><div style="flex:1;min-width:0"><b>Alpha AI</b><div class="ai-status">Chart companion · Ready to explain</div></div><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="ai-scroll" id="aiscroll"><div class="ai-welcome"><div class="ai-mascot-stage"><div class="ai-mascot-halo"></div><img src="/alpha-mascot.webp" alt="Alpha AI blue 3D character"><div class="ai-mascot-speaking"><i></i><i></i><i></i><i></i><i></i></div></div><strong>नमस्ते! मैं Alpha हूँ 👋</strong><p>मुझसे बात कीजिए — मैं आपके चार्ट और मार्केट को आसान भाषा में समझाऊँगा।</p><div class="ai-live-caption"><span></span> Alpha is here · सुन रहा हूँ</div></div><div class="ai-chat" id="aichat"><div class="ai-msg bot">आपके चार्ट का डेटा देखकर समझाने के लिए तैयार हूँ। मैं buy/sell signal या ट्रेड लेने की सलाह नहीं देता।</div></div><div class="ai-suggestions"><button type="button">अभी मार्केट में क्या चल रहा है?</button><button type="button">BOS और CHoCH समझाओ</button><button type="button">आखिरी candle बताओ</button></div><details class="ai-analysis"><summary>चार्ट का technical snapshot</summary><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div></details></div><div class="ai-compose"><textarea id="aiq" rows="1" placeholder="Alpha से कुछ भी पूछें..."></textarea><button class="ai-micro" id="ailive" title="Start Sheru Bhai live voice" style="background:#173a32;color:#9fffd5">🎧</button><button class="ai-micro" id="aiqm" title="Voice input">🎙</button><button class="ai-send" id="aiqs" title="Send">➤</button></div><div class="ai-foot">Alpha AI जानकारी देता है, trading recommendation नहीं।</div>';$('#cv').appendChild(p);
 
 /* Cinematic 3D atmosphere for Alpha AI — CSS-first, lightweight */
 (()=>{
@@ -792,7 +866,7 @@ $('#aix').onclick=()=>aiOff();
 $('#aiqs').onclick=aiSend;
 $('#aiq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend()}});
 $('#aiq').addEventListener('input',e=>{e.target.style.height='38px';e.target.style.height=Math.min(92,e.target.scrollHeight)+'px'});
-$('#aiqm').onclick=aiAskVoice;
+$('#aiqm').onclick=()=>{if(ALIVE.active){aiLiveStop(true)}else aiAskVoice()};$('#ailive').onclick=aiLiveStart;
 $('#aip .ai-suggestions').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#aiq').value=b.textContent;aiSend()}});
 $('#aivo').onclick=e=>{AI.vo=AI.vo?0:1;e.target.textContent=AI.vo?'🔊':'🔇';try{localStorage.setItem('ai_vo',AI.vo)}catch(_){}if(!AI.vo&&window.speechSynthesis)speechSynthesis.cancel()};
 $('#ai1').onchange=e=>{AI.st=e.target.checked?1:0;req()};$('#ai2').onchange=e=>{AI.bs=e.target.checked?1:0;req()};$('#ai3').onchange=e=>{AI.pt=e.target.checked?1:0;req()};
