@@ -36,8 +36,12 @@ Deno.serve(async(req:Request)=>{
   for(const base of BASES){try{const r=await fetch(base+"/api/v3/exchangeInfo",{signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error("exchangeInfo "+r.status);info=await r.json();if(!Array.isArray(info.symbols))throw new Error("Bad exchangeInfo");break;}catch(e){last=e;}}
   if(!info)throw new Error("Binance exchangeInfo unavailable: "+String(last));
   const pairs=info.symbols.filter((p:any)=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
+  const payload:any=await req.json().catch(()=>({}));
+  const shardCount=Math.max(1,Math.min(4,Number(payload.shards)||4));
+  const shard=Math.max(0,Math.min(shardCount-1,Number(payload.shard)||0));
+  const workPairs=pairs.filter((_:any,i:number)=>i%shardCount===shard);
   const found:any[]=[],samples:string[]=[];let cursor=0,scanned=0;
-  async function worker(){while(true){const i=cursor++;if(i>=pairs.length)return;const p=pairs[i];try{
+  async function worker(){while(true){const i=cursor++;if(i>=workPairs.length)return;const p=workPairs[i];try{
     const [m,w,h4,h1,m15,m5]=await Promise.all([getCandles(p.symbol,"1M",60),getCandles(p.symbol,"1w",80),getCandles(p.symbol,"4h",80),getCandles(p.symbol,"1h",80),getCandles(p.symbol,"15m",80),getCandles(p.symbol,"5m",80)]);
     for(const [tf,h] of [["4H",h4],["1H",h1],["15M",m15],["5M",m5]] as [string,C[]][]){const x=evaluate(m,w,h,tf);if(x)found.push({...x,symbol:p.baseAsset,binanceSymbol:p.symbol});}
    }catch(e){if(samples.length<8)samples.push(p.symbol+": "+String(e));}scanned++;await sleep(90);}}
@@ -47,7 +51,7 @@ Deno.serve(async(req:Request)=>{
   const timeframeCounts={ "4H":selected.filter(x=>x.entryTF==="4H").length,"1H":selected.filter(x=>x.entryTF==="1H").length,"15M":selected.filter(x=>x.entryTF==="15M").length,"5M":selected.filter(x=>x.entryTF==="5M").length };
   let posted=0,duplicates=0,invalid=0,failed=0;const publishErrors:string[]=[];
   for(let i=0;i<selected.length;i+=30){const batch=selected.slice(i,i+30),r=await fetch("https://learn-with-alpha.vercel.app/api/publish-signals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:batch}),signal:AbortSignal.timeout(115000)}),p:any=await r.json().catch(()=>({}));posted+=Number(p.posted||0);duplicates+=Number(p.duplicates||0);invalid+=Number(p.invalid||0);failed+=Number(p.failed||0);if(!r.ok||p.ok===false)publishErrors.push(String(p.error||"Publisher HTTP "+r.status));}
-  const result={ok:publishErrors.length===0,scanned,total:pairs.length,setups:selected.length,timeframeCounts,posted,duplicates,invalid,failed,scanErrors:samples.length,scanErrorSamples:samples,publishErrors,durationMs:Date.now()-started};
+  const result={ok:publishErrors.length===0,scanned,total:pairs.length,shard,shards:shardCount,setups:selected.length,timeframeCounts,posted,duplicates,invalid,failed,scanErrors:samples.length,scanErrorSamples:samples,publishErrors,durationMs:Date.now()-started};
   console.log("alpha-auto-scanner",JSON.stringify(result));return Response.json(result,{status:publishErrors.length?207:200});
  }catch(e){console.error("alpha-auto-scanner failed",String(e));return Response.json({ok:false,error:String(e),durationMs:Date.now()-started},{status:500});}
 });
