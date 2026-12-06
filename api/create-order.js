@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
     if (!course || !Number.isInteger(course.fee_inr) || course.fee_inr <= 0) return json(res, 400, { error: 'This course is not available for purchase.' });
 
     const existing = await dbRequest(url, secretKey,
-      'course_entitlements?select=id&user_id=eq.' + encodeURIComponent(user.id) + '&course_id=eq.' + encodeURIComponent(course.id) + '&status=eq.active');
+      'course_entitlements?select=id&user_id=eq.' + encodeURIComponent(user.id) + '&course_id=eq.' + encodeURIComponent(course.id) + '&status=eq.active&or=' + encodeURIComponent('(expires_at.is.null,expires_at.gt.' + new Date().toISOString() + ')'));
     if (!existing.ok) throw new Error('Could not check your course access.');
     if ((await existing.json()).length) return json(res, 409, { error: 'You already have access to this course. Open My Courses.' });
 
