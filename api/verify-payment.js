@@ -122,7 +122,73 @@ module.exports = async function verifyPayment(req, res) {
       console.error('Entitlement grant failed:', await grant.text());
       return json(res, 503, { verified: false, error: 'Payment was captured, but course activation is delayed. Contact support with your order ID.' });
     }
-    return json(res, 200, { verified: true, courseId: pending.course_id, ...(isAlphaStrategy ? { expiresAt } : {}), message: isAlphaStrategy ? 'Payment captured. Alpha Strategy access is active for 30 days.' : 'Payment captured and course access activated.' });
+
+    let telegramInviteUrl = null;
+    let telegramMessage = null;
+    if (isAlphaStrategy) {
+      const botToken = process.env.BOT_TOKEN || '';
+      const channelId = process.env.PRIVATE_CHANNEL_ID || '';
+      if (botToken && channelId) {
+        try {
+          const secretToken = botToken.includes(':') ? botToken.split(':')[1] : botToken;
+          const webhook = await fetch('https://api.telegram.org/bot' + botToken + '/setWebhook', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: 'https://learn-with-alpha.vercel.app/api/telegram-webhook',
+              secret_token: secretToken,
+              allowed_updates: ['chat_member']
+            })
+          });
+          const webhookResult = await webhook.json();
+          if (!webhook.ok || !webhookResult.ok) throw new Error('Telegram webhook setup failed');
+
+          const existingMembership = await dbRequest(url, secretKey,
+            'alpha_telegram_memberships?select=invite_link,status&provider_payment_id=eq.' + encodeURIComponent(paymentId));
+          const existingRows = existingMembership.ok ? await existingMembership.json() : [];
+          if (existingRows[0]?.invite_link && ['invited','joined'].includes(existingRows[0].status)) {
+            telegramInviteUrl = existingRows[0].invite_link;
+          } else {
+            const inviteResponse = await fetch('https://api.telegram.org/bot' + botToken + '/createChatInviteLink', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: channelId,
+                name: 'Alpha Strategy ' + paymentId.slice(-8),
+                expire_date: Math.floor(new Date(expiresAt).getTime() / 1000),
+                member_limit: 1
+              })
+            });
+            const inviteResult = await inviteResponse.json();
+            if (!inviteResponse.ok || !inviteResult.ok || !inviteResult.result?.invite_link) {
+              throw new Error(inviteResult.description || 'Telegram invite creation failed');
+            }
+            telegramInviteUrl = inviteResult.result.invite_link;
+            const saveMembership = await dbRequest(url, secretKey, 'alpha_telegram_memberships?on_conflict=provider_payment_id', {
+              method: 'POST',
+              headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+              body: JSON.stringify({
+                user_id: user.id, course_id: pending.course_id,
+                provider_payment_id: paymentId, chat_id: channelId,
+                invite_link: telegramInviteUrl, invite_expires_at: expiresAt,
+                access_expires_at: expiresAt, status: 'invited',
+                updated_at: new Date().toISOString()
+              })
+            });
+            if (!saveMembership.ok) throw new Error('Could not save Telegram membership record');
+          }
+        } catch (telegramError) {
+          console.error('Telegram access setup failed:', telegramError.message);
+          telegramInviteUrl = null;
+          telegramMessage = 'Payment is verified, but Telegram access could not be created automatically. Please contact support with your payment ID.';
+        }
+      } else {
+        telegramMessage = 'Payment is verified. Telegram bot settings are missing on the server.';
+      }
+    }
+    return json(res, 200, {
+      verified: true, courseId: pending.course_id,
+      ...(isAlphaStrategy ? { expiresAt, telegramInviteUrl, telegramMessage } : {}),
+      message: isAlphaStrategy ? 'Payment captured. Alpha Strategy access is active for 30 days.' : 'Payment captured and course access activated.'
+    });
   } catch (error) {
     console.error('Payment verification failed:', error.message);
     return json(res, 502, { verified: false, error: 'Could not finish secure payment verification. Please do not pay again; contact support if money was deducted.' });
