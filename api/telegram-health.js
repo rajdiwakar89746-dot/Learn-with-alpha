@@ -33,7 +33,7 @@ module.exports = async function telegramHealth(req, res) {
 
   const expected = process.env.CRON_SECRET || '';
   const supplied = String(req.headers['x-cron-secret'] || req.headers.authorization || '')
-    .replace(/^Bearer\\s+/i, '');
+    .replace(/^Bearer\s+/i, '');
   if (!expected || !safeEqual(supplied, expected)) {
     return json(res, 401, { ok: false, error: 'Unauthorized' });
   }
