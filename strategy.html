@@ -433,6 +433,18 @@ table{min-width:640px}
 .quote p{font-size:17px}.quote small{display:block;margin-top:10px;color:var(--muted)}
 @media(max-width:860px){.about-grid,.quotes{grid-template-columns:1fr}}
 </style>
+<style>
+#alphaAccessPanel{margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.42);border-radius:14px;background:rgba(245,179,1,.075);color:#fff}
+#alphaAccessPanel .alpha-access-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+#alphaAccessPanel .alpha-balance{font-weight:800;color:#FFE08A;font-variant-numeric:tabular-nums}
+#alphaAccessPanel .alpha-muted{font-size:12px;color:#DCE4FF;line-height:1.55;margin:7px 0}
+#alphaAccessPanel input{width:100%;padding:11px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#0e1230;color:#fff;font:inherit;margin:5px 0}
+#alphaAccessPanel button{cursor:pointer}.alpha-auth-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#alphaAccessPanel .alpha-small-btn{border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;border-radius:9px;padding:9px 12px;font-size:12px}
+#alphaAccessPanel .alpha-status{font-size:12px;color:#FFE08A;margin-top:8px;min-height:18px}
+#alphaTelegramWidget{margin-top:10px;min-height:42px}
+@media(max-width:520px){.alpha-auth-row{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="topbar">Market analysis and trade ideas. Trading is risky and results are never guaranteed.</div>
@@ -481,6 +493,22 @@ table{min-width:640px}
       <div><small>T2</small><b id="vT2">–</b></div>
     </div>
     <button class="btn primary" id="startAnalyzing" type="button">Start Analyzing</button>
+    <div id="alphaAccessPanel" aria-live="polite">
+      <div class="alpha-access-top"><b>Alpha Scan Access</b><span id="alphaTokenBalance" class="alpha-balance">Login to get 50 free tokens</span></div>
+      <p id="alphaAccessHint" class="alpha-muted">Login with your Learn With Alpha account. Each manual scan costs 10 tokens. Members of Alpha Premium Signals get unlimited scans.</p>
+      <div id="alphaLoginArea"><form id="alphaLoginForm">
+        <input id="alphaFullName" type="text" autocomplete="name" placeholder="Your name" hidden>
+        <input id="alphaEmail" type="email" autocomplete="email" placeholder="Email address" required>
+        <input id="alphaPassword" type="password" autocomplete="current-password" placeholder="Password" minlength="6" required>
+        <div class="alpha-auth-row"><button id="alphaAuthSubmit" class="btn primary" type="submit">Log in</button><button id="alphaAuthMode" class="alpha-small-btn" type="button">Create account</button></div>
+      </form></div>
+      <div id="alphaTelegramArea" hidden>
+        <p class="alpha-muted">Already joined Alpha Premium Signals? Link the Telegram account that is inside the group to unlock unlimited scans.</p>
+        <div id="alphaTelegramWidget"></div>
+      </div>
+      <div id="alphaAccessMessage" class="alpha-status" role="status"></div>
+    </div>
+
     <div class="position-tool" id="positionTool" hidden>
       <div class="position-tool-head">
         <div><h3>Long / Short Position</h3><p id="positionStatus">Waiting for Alpha Strategy analysis</p></div>
@@ -800,24 +828,43 @@ $("#plans").innerHTML = PLANS.map(p => `
   </div>`).join("");
 $("#faqList").innerHTML = FAQ.map(([q,a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
 
+/* ---------- secure Alpha scan access ---------- */
+let alphaAuthClient=null,alphaAuthMode="login",alphaTelegramWidgetLoaded=false;
+function alphaLoadScript(src){return new Promise((resolve,reject)=>{const old=document.querySelector('script[src="'+src+'"]');if(old){if(window.supabase||src.includes("telegram-widget"))return resolve();old.addEventListener("load",resolve,{once:true});old.addEventListener("error",reject,{once:true});return;}const s=document.createElement("script");s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(new Error("A required sign-in library could not load."));document.head.appendChild(s);});}
+async function alphaGetAuthClient(){if(window.alphaSupabaseClient)return window.alphaSupabaseClient;if(alphaAuthClient)return alphaAuthClient;await alphaLoadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");if(!window.supabase)throw new Error("Login service could not initialize.");alphaAuthClient=window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co","sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL");window.alphaSupabaseClient=alphaAuthClient;return alphaAuthClient;}
+async function alphaSession(){const client=await alphaGetAuthClient();const {data,error}=await client.auth.getSession();if(error)throw error;return data.session||null;}
+function alphaAccessMessage(message){const el=$("#alphaAccessMessage");if(el)el.textContent=message||"";}
+function alphaLoadTelegramWidget(){if(alphaTelegramWidgetLoaded||$("#alphaTelegramWidget").children.length)return;const s=document.createElement("script");s.async=true;s.src="https://telegram.org/js/telegram-widget.js?22";s.setAttribute("data-telegram-login","LearnWithAlphaStrategyBot");s.setAttribute("data-size","large");s.setAttribute("data-userpic","false");s.setAttribute("data-request-access","write");s.setAttribute("data-onauth","onAlphaTelegramAuth(user)");$("#alphaTelegramWidget").appendChild(s);alphaTelegramWidgetLoaded=true;}
+function alphaRenderAccess(data){const balance=$("#alphaTokenBalance"),hint=$("#alphaAccessHint"),login=$("#alphaLoginArea"),telegram=$("#alphaTelegramArea");if(data?.unlimited){balance.textContent="UNLIMITED SCANS";hint.textContent="Telegram membership verified in Alpha Premium Signals. Manual scans do not use tokens.";telegram.hidden=true;login.hidden=true;}else if(data&&Number.isFinite(Number(data.balance))){balance.textContent=Number(data.balance)+" tokens";hint.textContent="10 tokens per manual scan · "+Math.floor(Number(data.balance)/10)+" scans available. Join Alpha Premium Signals for unlimited scans.";login.hidden=true;telegram.hidden=false;alphaLoadTelegramWidget();}else{balance.textContent="Login for 50 free tokens";hint.textContent="Login to your Learn With Alpha account. New accounts receive 50 free tokens; each manual scan costs 10.";login.hidden=false;telegram.hidden=true;}}
+async function alphaCallAccess(action,extra={}){const session=await alphaSession();if(!session?.access_token)throw new Error("पहले अपने Learn With Alpha account में login करें।");const r=await fetch("/api/alpha-scan-access",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||"Scan access could not be verified.");return d;}
+async function alphaRefreshAccess(){try{const session=await alphaSession();if(!session){alphaRenderAccess(null);return;}alphaRenderAccess(await alphaCallAccess("status"));}catch(e){alphaAccessMessage(e.message||"Could not load scan access.");}}
+window.onAlphaTelegramAuth=async function(user){alphaAccessMessage("Verifying Telegram account and group membership…");try{const data=await alphaCallAccess("link_telegram",{telegram:user});alphaRenderAccess(data);alphaAccessMessage("Telegram linked. Unlimited scans are active.");}catch(e){alphaAccessMessage(e.message||"Telegram linking failed.");}};
+$("#alphaAuthMode").addEventListener("click",()=>{alphaAuthMode=alphaAuthMode==="login"?"signup":"login";$("#alphaFullName").hidden=alphaAuthMode!=="signup";$("#alphaFullName").required=alphaAuthMode==="signup";$("#alphaPassword").autocomplete=alphaAuthMode==="signup"?"new-password":"current-password";$("#alphaAuthSubmit").textContent=alphaAuthMode==="signup"?"Create account":"Log in";$("#alphaAuthMode").textContent=alphaAuthMode==="signup"?"I already have an account":"Create account";alphaAccessMessage("");});
+$("#alphaLoginForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("#alphaAuthSubmit");button.disabled=true;try{const client=await alphaGetAuthClient(),email=$("#alphaEmail").value.trim(),password=$("#alphaPassword").value;let result;if(alphaAuthMode==="signup"){result=await client.auth.signUp({email,password,options:{data:{full_name:$("#alphaFullName").value.trim()}}});if(result.error)throw result.error;if(!result.data.session){alphaAccessMessage("Account created. Confirm your email, then log in.");return;}}else{result=await client.auth.signInWithPassword({email,password});if(result.error)throw result.error;}alphaAccessMessage("Login successful. Loading your scan balance…");await alphaRefreshAccess();}catch(error){alphaAccessMessage(error.message||"Login failed.");}finally{button.disabled=false;}});
+async function alphaStartManualScan(){if(alphaScanBusy||alphaManualRequestBusy)return;alphaManualRequestBusy=true;try{const session=await alphaSession();if(!session){$("#alphaLoginArea").hidden=false;alphaAccessMessage("Login required before starting a scan.");$("#alphaAccessPanel").scrollIntoView({behavior:"smooth",block:"center"});return;}const access=await alphaCallAccess("authorize_scan");alphaRenderAccess(access);alphaAccessMessage(access.unlimited?"Premium Telegram membership verified.":"10 tokens deducted for this manual scan.");alphaManualScanPermit=true;await runAlphaAnalysis(false);if(alphaAutoScanTimer)clearInterval(alphaAutoScanTimer);alphaAutoScanTimer=setInterval(()=>runAlphaAnalysis(true),300000);}catch(error){alphaAccessMessage(error.message||"Scan access could not be verified.");}finally{alphaManualRequestBusy=false;}}
+alphaRefreshAccess();
+alphaGetAuthClient().then(client=>{
+  client.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_OUT"){alphaRenderAccess(null);alphaAccessMessage("Logged out. Sign in again to use scans.");}
+    else if(event==="SIGNED_IN"){Promise.resolve().then(()=>alphaRefreshAccess());}
+  });
+}).catch(error=>alphaAccessMessage(error.message||"Login service could not initialize."));
+
 /* ---------- controls ---------- */
 function buildSegs(){
   $("#coinSeg").innerHTML = COINS.slice(0,5).map(c => `<button aria-pressed="${c[0]===coin}" data-coin="${c[0]}">${c[0]}</button>`).join("");
   $("#tfSeg").innerHTML = TFS.map(t => `<button aria-pressed="${t===tf}" data-tf="${t}">${t}</button>`).join("");
 }
+let alphaAutoScanTimer=null;
+let alphaScanBusy=false;
+let alphaManualScanPermit=false,alphaManualRequestBusy=false;
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-coin]"), t = e.target.closest("[data-tf]"), a = e.target.closest("[data-analyze]");
   if (c) { coin = c.dataset.coin; buildSegs(); load(); mountTradingView(); }
   if (t) { tf = t.dataset.tf; buildSegs(); load(); mountTradingView(); }
-  if (a) { coin = a.dataset.analyze; tf="4h"; buildSegs(); runAlphaAnalysis(); }
+  if (a) { coin = a.dataset.analyze; tf="4h"; buildSegs(); alphaStartManualScan(); }
 });
-let alphaAutoScanTimer=null;
-let alphaScanBusy=false;
-$("#startAnalyzing").addEventListener("click", () => {
-  if(alphaAutoScanTimer) clearInterval(alphaAutoScanTimer);
-  runAlphaAnalysis(false);
-  alphaAutoScanTimer=setInterval(()=>runAlphaAnalysis(true),300000);
-});
+$("#startAnalyzing").addEventListener("click", alphaStartManualScan);
 
 /* ---------- data ---------- */
 async function load(){
@@ -985,6 +1032,8 @@ async function loadBinanceSpotUniverse(){
 }
 async function runAlphaAnalysis(automatic=false){
   if(alphaScanBusy) return;
+  if(!automatic&&!alphaManualScanPermit){console.warn("Manual Alpha scans require server authorization.");return;}
+  if(!automatic)alphaManualScanPermit=false;
   alphaScanBusy=true;
   const b=$("#startAnalyzing");
   if(!automatic){b.disabled=true;b.textContent="SCANNING…";b.setAttribute("aria-busy","true");}
