@@ -797,36 +797,48 @@ document.addEventListener("click", e => {
 $("#startAnalyzing").addEventListener("click", () => runAlphaAnalysis());
 
 /* ---------- data ---------- */
-function synthetic(){
-  let p = {BTC:90000,ETH:3200,SOL:140,BNB:620,XRP:2.2}[coin] || 100, t = Date.now() - 100*3600e3, out = [];
-  for (let i=0;i<100;i++){
-    const o = p, c = o * (1 + (Math.sin(i/7)*0.002 + (Math.random()-.5)*0.01));
-    out.push({t, o, h: Math.max(o,c)*(1+Math.random()*.004), l: Math.min(o,c)*(1-Math.random()*.004), c});
-    p = c; t += 3600e3;
-  }
-  return out;
-}
 async function load(){
-  A=null; $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
+  A=null;
+  $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
   $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → 4H";
   $("#vSub").textContent="Press Start Analyzing to check your study rules.";
   $("#vStop").textContent=$("#vEntry").textContent=$("#vTarget").textContent="–";
-  $("#alphaReason").textContent="Waiting for a fresh strategy check. No sample or fallback prices are used.";
+  $("#alphaReason").textContent="Loading live market candles. Press Start Analyzing for the complete strategy check.";
   try{
-    const r=await fetch("https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval="+tf+"&limit=160");
-    if(!r.ok) throw new Error("Live chart data unavailable");
-    const k=await r.json(); candles=k.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));
-    if(candles.length<60) throw new Error("Not enough live candles");
+    candles=await fetchCandles(tf,160);
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
     $("#sTrend").textContent="Run Alpha Strategy"; $("#sAtr").textContent="–";
     $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
-  }catch(e){candles=[];$("#alphaReason").textContent=e.message+". Please try again.";}
+  }catch(e){
+    candles=[];
+    $("#sPrice").textContent=$("#sTrend").textContent=$("#sAtr").textContent=$("#sRange").textContent="–";
+    $("#alphaReason").textContent="Live chart data unavailable: "+e.message+". Check your connection and press Start Analyzing again.";
+  }
   draw();
 }
 async function fetchCandles(interval,limit){
-  const r=await fetch("https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval="+interval+"&limit="+(limit||180));
-  if(!r.ok) throw new Error("Could not load "+interval+" market data");
-  return (await r.json()).map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));
+  const query="symbol="+encodeURIComponent(coin+"USDT")+"&interval="+encodeURIComponent(interval)+"&limit="+(limit||180);
+  const endpoints=[
+    "https://api.binance.com/api/v3/klines?"+query,
+    "https://data-api.binance.vision/api/v3/klines?"+query,
+    "https://api1.binance.com/api/v3/klines?"+query
+  ];
+  let lastError=null;
+  for(const url of endpoints){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(url,{cache:"no-store",signal:controller.signal});
+      if(!response.ok) throw new Error("Market-data server returned HTTP "+response.status);
+      const raw=await response.json();
+      if(!Array.isArray(raw)) throw new Error("Unexpected market-data response");
+      const parsed=raw.filter(x=>Number(x[6])<Date.now()).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));
+      if(parsed.length<50) throw new Error("Not enough completed "+interval+" candles");
+      return parsed;
+    }catch(error){lastError=error;}
+    finally{clearTimeout(timer);}
+  }
+  throw new Error(lastError&&lastError.name==="AbortError"?"Market-data request timed out":(lastError?lastError.message:"All market-data sources failed"));
 }
 function pivots(arr,type){
   const out=[];
