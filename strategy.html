@@ -668,8 +668,8 @@ table{min-width:640px}
   <div class="coin-stage"><div class="coin3d xl" data-coin3d data-drag></div></div>
   <p class="hint">Drag to spin it 360°</p>
   <h2>Your first analysis is free.</h2>
-  <p style="max-width:50ch;margin:14px auto 0;color:#DCE4FF">Join the community to receive the starter analysis and see how the strategy reads the market.</p>
-  <a class="btn" href="#" data-link="telegram">Join on Telegram</a>
+  <p style="max-width:50ch;margin:14px auto 0;color:#DCE4FF">Get one month of private Alpha Telegram signals after your ₹299 payment is verified.</p>
+  <a class="btn" href="#pricing" data-link="join">Get Full Access · ₹299</a>
 </div></div>
 </main>
 
@@ -696,10 +696,10 @@ table{min-width:640px}
    ===================================================================== */
 const BRAND = {
   name: "Learn with Alpha",
-  telegram: "https://t.me/your_channel",     // your Telegram link
+  telegram: "#pricing",                     // paid access is purchased through the pricing section
   whatsapp: "https://wa.me/910000000000",    // your WhatsApp link
   email: "mailto:hello@yourdomain.com",
-  join: "https://t.me/your_channel"          // where "Join free" buttons go
+  join: "#pricing"                          // route visitors to the paid access plan
 };
 
 const STRATEGY = {
@@ -725,7 +725,7 @@ const STRATEGY = {
     ["Confirmation", "Candle close + 2–3 candles"],
     ["Stop-loss", "Beyond the trendline"],
     ["Targets", "TP1 1:2 · TP2 1:5"],
-    ["Access", "100% free to learn"]
+    ["Learning framework", "Free to read · Premium signals require subscription"]
   ]
 };
 
@@ -737,7 +737,7 @@ const PROOF = [
 ];
 
 const PLANS = [
-  { name: "Alpha Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly and 4H market structure", "Entry, stop-loss and target planning tools", "One-time payment · no recurring subscription"], cta: "Get Full Access · ₹299" }
+  { name: "Alpha Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly and 4H market structure", "Entry, stop-loss and target planning tools", "₹299 · 1 month of private Telegram signal access"], cta: "Get Full Access · ₹299" }
 ];
 
 const ABOUT = {
@@ -784,7 +784,7 @@ document.querySelectorAll("[data-link]").forEach(a => {
   if (k === "join") a.href = BRAND.join;
   if (k === "telegram") a.href = BRAND.telegram;
   if (k === "email") a.href = BRAND.email;
-  if (k !== "email") { a.target = "_blank"; a.rel = "noopener"; }
+  if (k !== "email" && k !== "telegram" && k !== "join") { a.target = "_blank"; a.rel = "noopener"; }
 });
 $("#stTitle").textContent = STRATEGY.title;
 $("#stSummary").textContent = STRATEGY.summary;
@@ -1027,9 +1027,7 @@ async function runAlphaAnalysis(automatic=false){
     if(resultRows){
       resultRows.innerHTML=confirmed.length?confirmed.map(x=>'<div class="scan-result"><b>'+esc(x.symbol+'/USDT')+'<small>'+esc(x.entryTF+' · '+x.status)+'</small></b><span class="'+(x.status==="LONG"?"long":"short")+'">'+x.status+'</span><span><small>ENTRY</small>'+px(x.e)+'</span><span><small>STOP LOSS</small>'+px(x.stop)+'</span><span><small>T1</small>'+px(x.t1)+'</span><span><small>T2</small>'+(x.t2?px(x.t2):"—")+'</span></div>').join(""):'<p class="scan-empty">No confirmed setup found in the Binance pairs checked. The result is WAIT, not a forced trade.</p>';
     }
-    if(confirmed.length && typeof window.publishAlphaWhatsAppSignals==="function"){
-      window.publishAlphaWhatsAppSignals(confirmed).catch(()=>{});
-    }
+    
     if(confirmed.length){
       const selected=confirmed[0];coin=selected.symbol;tf=selected.entryTF.toLowerCase();A=selected;candles=selected.entryCandles;
       buildSegs();mountTradingView();
