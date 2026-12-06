@@ -846,36 +846,37 @@ async function fetchCandles(interval,limit,symbol=coin){
   const validIntervals={"1M":"1M","1w":"1w","4h":"4h","1h":"1h","15m":"15m","1d":"1d"};
   const binanceInterval=validIntervals[interval]||"4h";
   const wanted=Math.min(1000,Math.max(60,Number(limit)||180));
-  const url="https://api.binance.com/api/v3/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
+  const path="/api/v3/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
+  const bases=["https://api.binance.com","https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
   let lastError=null;
-  for(let attempt=0;attempt<4;attempt++){
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
-    try{
-      const response=await fetch(url,{cache:"no-store",signal:controller.signal});
-      if(response.status===429||response.status===418){
-        const retry=Number(response.headers.get("Retry-After"))||Math.min(2**attempt*2,12);
-        await new Promise(resolve=>setTimeout(resolve,retry*1000));
-        lastError=new Error("Binance rate limit; retrying "+productSymbol);
-        continue;
-      }
-      if(!response.ok){
-        let detail="";try{const j=await response.json();detail=j.msg||"";}catch(_){}
-        throw new Error("Binance Spot candles HTTP "+response.status+" for "+productSymbol+(detail?": "+detail:""));
-      }
-      const rows=await response.json();
-      if(!Array.isArray(rows))throw new Error("Binance returned invalid candles for "+productSymbol);
-      const parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...c})=>c);
-      const minimum=binanceInterval==="1M"?12:binanceInterval==="1w"?30:50;
-      if(parsed.length<minimum)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol+" ("+parsed.length+"/"+minimum+")");
-      return parsed;
-    }catch(error){
-      lastError=error;
-      if(error.name==="AbortError"&&attempt<3){await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));continue;}
-      if(attempt===3)throw error;
-      if(!String(error.message).includes("HTTP 5"))throw error;
-    }finally{clearTimeout(timer);}
+  for(const base of bases){
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+      try{
+        const response=await fetch(base+path,{cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}});
+        if(response.status===429||response.status===418){
+          const retry=Number(response.headers.get("Retry-After"))||Math.min(2**attempt*2,8);
+          lastError=new Error("Binance rate limit at "+base);
+          if(attempt===0){await new Promise(resolve=>setTimeout(resolve,retry*1000));continue;}
+          break;
+        }
+        if(!response.ok)throw new Error("Binance HTTP "+response.status+" from "+base);
+        const rows=await response.json();
+        if(!Array.isArray(rows))throw new Error("Binance returned invalid candles from "+base);
+        const parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
+          .filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now())
+          .map(({closeTime,...c})=>c);
+        const minimum=binanceInterval==="1M"?12:binanceInterval==="1w"?30:50;
+        if(parsed.length<minimum)throw new Error("Not enough completed "+binanceInterval+" candles for "+productSymbol+" ("+parsed.length+"/"+minimum+")");
+        return parsed;
+      }catch(error){
+        lastError=error;
+        if(error.name==="AbortError"&&attempt===0)continue;
+        break;
+      }finally{clearTimeout(timer);}
+    }
   }
-  throw lastError||new Error("Binance data unavailable for "+productSymbol);
+  throw new Error("All Binance candle endpoints failed for "+productSymbol+": "+(lastError?.message||"unknown error"));
 }
 function pivots(arr,type){
   const out=[];
