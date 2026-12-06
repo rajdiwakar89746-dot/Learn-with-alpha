@@ -87,7 +87,7 @@ module.exports = async function publishAlphaSignals(req,res){
   if(!candidates.length)return json(res,200,{ok:true,posted:0,duplicates:0,invalid:0});
   if(candidates.length>30)return json(res,400,{ok:false,error:'Too many signals in one request'});
   const dbHeaders={apikey:secret,...(secret.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+secret}),'Content-Type':'application/json'};
-  let posted=0,duplicates=0,invalid=0;
+  let posted=0,duplicates=0,invalid=0,failed=0;
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
@@ -112,7 +112,7 @@ module.exports = async function publishAlphaSignals(req,res){
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
         throw sendError;
       }
-    }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);invalid++;}
+    }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);failed++;}
   }
-  return json(res,200,{ok:true,posted,duplicates,invalid});
+  return json(res,200,{ok:failed===0,posted,duplicates,invalid,failed});
 };
