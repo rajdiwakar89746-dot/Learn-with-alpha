@@ -74,6 +74,20 @@ async function getCandles(symbol,interval,limit){
 }
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function telegramMessage(token,chat,caption){
+  for(let attempt=0;attempt<4;attempt++){
+    const response=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:chat,text:caption,parse_mode:'HTML',disable_web_page_preview:true})
+    });
+    const result=await response.json();
+    if(response.ok&&result.ok)return result.result;
+    const retryAfter=Number(result.parameters?.retry_after||0);
+    if(response.status===429&&retryAfter>0&&attempt<3){await sleep((retryAfter+1)*1000);continue;}
+    throw new Error(result.description||'Telegram sendMessage failed: HTTP '+response.status);
+  }
+  throw new Error('Telegram sendMessage retry limit reached');
+}
 async function telegramPhoto(token,chat,caption,chart){
   const chartResponse=await fetch('https://quickchart.io/chart',{
     method:'POST',
@@ -147,8 +161,15 @@ module.exports = async function publishAlphaSignals(req,res){
         {label:'Target 1',data:labels.map(()=>t1),borderColor:'#22c55e',borderDash:[5,3],borderWidth:2,pointRadius:0},
         ...(t2?[{label:'Target 2',data:labels.map(()=>t2),borderColor:'#10b981',borderDash:[5,3],borderWidth:2,pointRadius:0}]:[])
       ]},options:{plugins:{legend:{display:true,labels:{color:'#e5e7eb'}},title:{display:true,text:symbol.replace(/USDT$/,'')+'/USDT · '+expected+' · '+tf,color:'#f3f4f6',font:{size:20,weight:'bold'}}},scales:{x:{ticks:{color:'#9ca3af',maxTicksLimit:8},grid:{color:'rgba(148,163,184,0.12)'}},y:{position:'right',ticks:{color:'#d1d5db'},grid:{color:'rgba(148,163,184,0.15)'}}}}};
-      try{const sent=await telegramPhoto(token,chat,caption,chart);
-        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:'photo'})});
+      try{
+        let sent,messageType='photo';
+        try{sent=await telegramPhoto(token,chat,caption,chart);}
+        catch(photoError){
+          console.error('Alpha chart photo failed; sending text signal fallback:',photoError.message);
+          sent=await telegramMessage(token,chat,caption);
+          messageType='text';
+        }
+        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
         posted++;
       }catch(sendError){
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
