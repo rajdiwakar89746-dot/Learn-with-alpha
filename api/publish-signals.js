@@ -140,10 +140,11 @@ module.exports = async function publishAlphaSignals(req,res){
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
-      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['4H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
-      const interval='4h';
+      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['4H','1H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
+      const interval=tf==='1H'?'1h':'4h';
       const [m,w,h]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,interval,180)]);
-      const verified=evaluate(m,w,h);
+      const baseVerified=evaluate(m,w,h);
+      const verified=baseVerified?{...baseVerified,chartData:h.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
       if(!verified||verified.side!==expected||verified.signalTime!==signalTime){invalid++;continue;}
       const key=[symbol,tf,expected,signalTime].join('|');
       const ins=await fetch(base+'/rest/v1/alpha_telegram_signals?on_conflict=signal_key',{
