@@ -1,5 +1,16 @@
 const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
-const BASE = "https://data-api.binance.vision";
+const BASES = ["https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
+async function binanceJson(path){
+  let last;
+  for(const base of BASES){
+    try{
+      const r=await fetch(base+path,{headers:{Accept:"application/json"}});
+      if(!r.ok)throw new Error("HTTP "+r.status+" from "+base);
+      return await r.json();
+    }catch(e){last=e;console.warn("Binance endpoint fallback:",e.message);}
+  }
+  throw new Error("All Binance public endpoints failed: "+(last?.message||"unknown error"));
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function pivots(a,type){
@@ -63,10 +74,7 @@ async function getCandles(symbol,interval,limit){
   let lastError;
   for(let attempt=0;attempt<4;attempt++){
     try{
-      const r=await fetch(`${BASE}/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`,{headers:{Accept:"application/json"}});
-      if(!r.ok)throw new Error(`Binance HTTP ${r.status}`);
-      const rows=await r.json();
-      if(!Array.isArray(rows))throw new Error("Invalid Binance candle response");
+      const rows=await binanceJson(`/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`);
       const out=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
         .filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...x})=>x);
       const minimum=interval==="1M"?12:interval==="1w"?30:50;
@@ -77,9 +85,7 @@ async function getCandles(symbol,interval,limit){
   throw lastError;
 }
 async function main(){
-  const infoRes=await fetch(BASE+"/api/v3/exchangeInfo");
-  if(!infoRes.ok)throw new Error("Binance exchangeInfo unavailable: "+infoRes.status);
-  const info=await infoRes.json();
+  const info=await binanceJson("/api/v3/exchangeInfo");
   const coins=info.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
   console.log(`Scanning ${coins.length} Binance USDT Spot pairs`);
   let cursor=0,done=0,errors=0;
@@ -101,7 +107,7 @@ async function main(){
       }catch(e){errors++;console.warn(item.symbol,e.message);}
       done++;
       if(done%25===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; errors ${errors}`);
-      await sleep(80);
+      await sleep(1500);
     }
   }
   await Promise.all(Array.from({length:3},worker));
