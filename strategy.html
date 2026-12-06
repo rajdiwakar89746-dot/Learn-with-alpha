@@ -748,8 +748,9 @@ document.addEventListener("click", e => {
   const c = e.target.closest("[data-coin]"), t = e.target.closest("[data-tf]"), a = e.target.closest("[data-analyze]");
   if (c) { coin = c.dataset.coin; buildSegs(); load(); }
   if (t) { tf = t.dataset.tf; buildSegs(); load(); }
-  if (a) { coin = a.dataset.analyze; buildSegs(); load(); $("#live").scrollIntoView({behavior:"smooth"}); }
+  if (a) { coin = a.dataset.analyze; tf="4h"; buildSegs(); load().then(() => runAlphaAnalysis()); $("#live").scrollIntoView({behavior:"smooth"}); }
 });
+$("#startAnalyzing").addEventListener("click", () => runAlphaAnalysis());
 
 /* ---------- data ---------- */
 function synthetic(){
@@ -762,14 +763,89 @@ function synthetic(){
   return out;
 }
 async function load(){
-  try {
-    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${coin}USDT&interval=${tf}&limit=110`);
-    if (!r.ok) throw 0;
-    const k = await r.json();
-    candles = k.map(x => ({t:x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4]}));
-  } catch(e){ candles = synthetic(); }
-  if (candles.length < 60) candles = synthetic();
-  analyse(); draw();
+  A=null; $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
+  $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → 4H";
+  $("#vSub").textContent="Press Start Analyzing to check your study rules.";
+  $("#vStop").textContent=$("#vEntry").textContent=$("#vTarget").textContent="–";
+  $("#alphaReason").textContent="Waiting for a fresh strategy check. No sample or fallback prices are used.";
+  try{
+    const r=await fetch("https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval="+tf+"&limit=160");
+    if(!r.ok) throw new Error("Live chart data unavailable");
+    const k=await r.json(); candles=k.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));
+    if(candles.length<60) throw new Error("Not enough live candles");
+    $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
+    $("#sTrend").textContent="Run Alpha Strategy"; $("#sAtr").textContent="–";
+    $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
+  }catch(e){candles=[];$("#alphaReason").textContent=e.message+". Please try again.";}
+  draw();
+}
+async function fetchCandles(interval,limit){
+  const r=await fetch("https://api.binance.com/api/v3/klines?symbol="+coin+"USDT&interval="+interval+"&limit="+(limit||180));
+  if(!r.ok) throw new Error("Could not load "+interval+" market data");
+  return (await r.json()).map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));
+}
+function pivots(arr,type){
+  const out=[];
+  for(let i=2;i<arr.length-2;i++){let ok=true;for(let j=i-2;j<=i+2;j++){if(i===j)continue;if(type==="low"&&arr[j].l<=arr[i].l)ok=false;if(type==="high"&&arr[j].h>=arr[i].h)ok=false;}if(ok)out.push({i,price:type==="low"?arr[i].l:arr[i].h});}
+  return out;
+}
+function direction(arr){
+  const h=pivots(arr,"high").slice(-2),l=pivots(arr,"low").slice(-2);
+  if(h.length<2||l.length<2)return "neutral";
+  if(h[1].price>h[0].price&&l[1].price>l[0].price)return "up";
+  if(h[1].price<h[0].price&&l[1].price<l[0].price)return "down";
+  return "neutral";
+}
+function wickZone(arr,side,near){
+  const tail=arr.slice(-36),tol=near*.0015,vals=tail.map((c,i)=>({i:arr.length-tail.length+i,p:side==="low"?c.l:c.h}));
+  let best=null;vals.forEach(v=>{const g=vals.filter(x=>Math.abs(x.p-v.p)<=tol);if(g.length>=2&&(!best||g.length>best.length))best=g;});
+  return best?{price:best.reduce((a,x)=>a+x.p,0)/best.length,count:best.length}:null;
+}
+function evaluateAlpha(m,w,h){
+  const md=direction(m),wd=direction(w),n=h.length,last=h[n-1],recent=h.slice(-3),hi=pivots(h,"high"),lo=pivots(h,"low");
+  let side=null,stop=null,why=[];
+  if(md==="up"&&wd==="up"){
+    const p=lo.slice(-2);
+    if(p.length===2&&p[1].price>p[0].price){
+      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i),z=wickZone(h,"low",line);
+      const touch=recent.some(c=>c.l<=line*1.003&&c.c>line);
+      const confirm=recent.slice(-2).every((c,i,a)=>c.c>c.o&&(i===0||c.c>a[i-1].c));
+      if(z&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c>line){side="long";stop=Math.min(p[1].price,z.price)-line*.001;why=["Monthly and Weekly swings are rising.","4H BLS rising support line is identified.","Similar lower wicks mark a nearby liquidity zone.","Support retest and two bullish follow-through candles are confirmed."];}
+    }
+  }else if(md==="down"&&wd==="down"){
+    const p=hi.slice(-2);
+    if(p.length===2&&p[1].price<p[0].price){
+      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i),z=wickZone(h,"high",line);
+      const touch=recent.some(c=>c.h>=line*.997&&c.c<line);
+      const confirm=recent.slice(-2).every((c,i,a)=>c.c<c.o&&(i===0||c.c<a[i-1].c));
+      if(z&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c<line){side="short";stop=Math.max(p[1].price,z.price)+line*.001;why=["Monthly and Weekly swings are falling.","4H BRS falling resistance line is identified.","Similar upper wicks mark a nearby liquidity zone.","Resistance rejection and two bearish follow-through candles are confirmed."];}
+    }
+  }
+  if(!side)return {status:"WAIT",md,wd,reason:["The full setup is not confirmed: aligned Monthly/Weekly structure, a 4H BRS/BLS line, similar-wick liquidity and 2–3 candle confirmation are all required."]};
+  const entry=last.c,risk=Math.abs(entry-stop);
+  if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,reason:["The trendline stop is not valid. Waiting for a clearer setup."]};
+  const sign=side==="long"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
+  const opposing=side==="long"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
+  const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
+  const t2ok=side==="long"?next>=t2raw:next<=t2raw;
+  return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop:stop,t1:t1,t2:t2ok?t2raw:null,md:md,wd:wd,reason:why.concat(["Stop-loss is beyond the trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only if market structure allows it."])};
+}
+async function runAlphaAnalysis(){
+  const b=$("#startAnalyzing");b.disabled=true;b.textContent="Analyzing…";
+  try{
+    tf="4h";buildSegs();
+    const d=await Promise.all([fetchCandles("1M",120),fetchCandles("1w",160),fetchCandles("4h",180)]);
+    candles=d[2];A=evaluateAlpha(d[0],d[1],d[2]);
+    $("#vCall").textContent=A.status;$("#vCall").className="v-call "+(A.status==="LONG"?"long":A.status==="SHORT"?"short":"");
+    $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → 4H";
+    $("#vSub").textContent=A.status==="WAIT"?"No confirmed setup — wait for your complete rules.":A.reason.slice(0,2).join(" ");
+    $("#vStop").textContent=A.stop?px(A.stop):"–";$("#vEntry").textContent=A.e?px(A.e):"–";
+    $("#vTarget").textContent=A.t1?"T1 "+px(A.t1)+(A.t2?" · T2 "+px(A.t2):" · T2 N/A"):"–";
+    $("#sPrice").textContent="$"+px(candles[candles.length-1].c);$("#sTrend").textContent="Monthly "+A.md+" / Weekly "+A.wd;
+    $("#sAtr").textContent="4H structure";$("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
+    $("#alphaReason").textContent=A.reason.join(" ");if(typeof storyRefresh==="function")storyRefresh();draw();
+  }catch(e){A=null;draw();$("#vCall").textContent="WAIT";$("#vCall").className="v-call";$("#vSub").textContent="Live data could not be fully checked. No signal is shown.";$("#alphaReason").textContent=e.message+". Try again; no synthetic signal is generated.";}
+  finally{b.disabled=false;b.textContent="Start Analyzing";}
 }
 async function loadTickers(){
   try {
