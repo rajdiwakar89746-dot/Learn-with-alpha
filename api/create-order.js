@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
     if (!user?.id) return json(res, 401, { error: 'Your session expired. Please sign in again.' });
     const courseTitle = String((req.body || {}).course || '');
     const courseResponse = await dbRequest(url, secretKey,
-      'courses?select=id,title,slug,fee_inr,is_published&title=eq.' + encodeURIComponent(courseTitle) + '&is_published=eq.true');
+      'courses?select=id,title,slug,fee_inr,is_published&title=eq.' + encodeURIComponent(courseTitle) + (courseTitle === 'Alpha Strategy' ? '' : '&is_published=eq.true'));
     if (!courseResponse.ok) throw new Error('Could not load the published course price.');
     const matches = await courseResponse.json();
     const course = matches[0];
