@@ -432,6 +432,25 @@ table{min-width:640px}
 .quote{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
 .quote p{font-size:17px}.quote small{display:block;margin-top:10px;color:var(--muted)}
 @media(max-width:860px){.about-grid,.quotes{grid-template-columns:1fr}}
+
+/* Learn With Alpha account gate */
+#lwaStrategyGate{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:22px;background:rgba(3,5,14,.94);backdrop-filter:blur(14px);color:#F5F6FF}
+#lwaStrategyGate[hidden]{display:none!important}
+.lwa-gate-card{width:min(100%,440px);padding:30px;border:1px solid rgba(255,255,255,.15);border-radius:22px;background:#10121d;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.lwa-gate-brand{font:800 13px var(--display);letter-spacing:.12em;color:#FFC94D;text-transform:uppercase}
+.lwa-gate-card h2{font-size:30px;margin:12px 0 8px;color:#fff;max-width:none}
+.lwa-gate-copy{color:#B5BBCE;font-size:14px;margin-bottom:20px}
+.lwa-gate-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.lwa-gate-tabs button,.lwa-gate-submit{border:1px solid #35394A;border-radius:10px;padding:12px;background:#1b1e2b;color:#fff;font:600 14px var(--body);cursor:pointer}
+.lwa-gate-tabs button.active,.lwa-gate-submit{background:#FFC94D;border-color:#FFC94D;color:#14183A}
+.lwa-gate-field{display:grid;gap:6px;margin:12px 0;color:#DCE0F2;font-size:13px;font-weight:600}
+.lwa-gate-field input{width:100%;padding:13px;border:1px solid #35394A;border-radius:10px;background:#080a12;color:#fff;font:16px var(--body)}
+.lwa-gate-submit{width:100%;margin-top:10px;font-weight:800}
+.lwa-gate-submit:disabled{opacity:.6;cursor:wait}
+#lwaGateMessage{min-height:22px;margin-top:12px;color:#FFC9A8;font-size:13px;overflow-wrap:anywhere}
+#lwaStrategyAccount{border-color:#FFC94D;color:#FFC94D;background:transparent}
+@media(max-width:480px){.lwa-gate-card{padding:23px}.lwa-gate-card h2{font-size:26px}}
+
 </style>
 </head>
 <body>
@@ -846,36 +865,37 @@ async function fetchCandles(interval,limit,symbol=coin){
   const validIntervals={"1M":"1M","1w":"1w","4h":"4h","1h":"1h","15m":"15m","1d":"1d"};
   const binanceInterval=validIntervals[interval]||"4h";
   const wanted=Math.min(1000,Math.max(60,Number(limit)||180));
-  const url="https://api.binance.com/api/v3/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
+  const path="/api/v3/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
+  const bases=["https://api.binance.com","https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
   let lastError=null;
-  for(let attempt=0;attempt<4;attempt++){
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
-    try{
-      const response=await fetch(url,{cache:"no-store",signal:controller.signal});
-      if(response.status===429||response.status===418){
-        const retry=Number(response.headers.get("Retry-After"))||Math.min(2**attempt*2,12);
-        await new Promise(resolve=>setTimeout(resolve,retry*1000));
-        lastError=new Error("Binance rate limit; retrying "+productSymbol);
-        continue;
-      }
-      if(!response.ok){
-        let detail="";try{const j=await response.json();detail=j.msg||"";}catch(_){}
-        throw new Error("Binance Spot candles HTTP "+response.status+" for "+productSymbol+(detail?": "+detail:""));
-      }
-      const rows=await response.json();
-      if(!Array.isArray(rows))throw new Error("Binance returned invalid candles for "+productSymbol);
-      const parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...c})=>c);
-      const minimum=binanceInterval==="1M"?12:binanceInterval==="1w"?30:50;
-      if(parsed.length<minimum)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol+" ("+parsed.length+"/"+minimum+")");
-      return parsed;
-    }catch(error){
-      lastError=error;
-      if(error.name==="AbortError"&&attempt<3){await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));continue;}
-      if(attempt===3)throw error;
-      if(!String(error.message).includes("HTTP 5"))throw error;
-    }finally{clearTimeout(timer);}
+  for(const base of bases){
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+      try{
+        const response=await fetch(base+path,{cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}});
+        if(response.status===429||response.status===418){
+          const retry=Number(response.headers.get("Retry-After"))||Math.min(2**attempt*2,8);
+          lastError=new Error("Binance rate limit at "+base);
+          if(attempt===0){await new Promise(resolve=>setTimeout(resolve,retry*1000));continue;}
+          break;
+        }
+        if(!response.ok)throw new Error("Binance HTTP "+response.status+" from "+base);
+        const rows=await response.json();
+        if(!Array.isArray(rows))throw new Error("Binance returned invalid candles from "+base);
+        const parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
+          .filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now())
+          .map(({closeTime,...c})=>c);
+        const minimum=binanceInterval==="1M"?12:binanceInterval==="1w"?30:50;
+        if(parsed.length<minimum)throw new Error("Not enough completed "+binanceInterval+" candles for "+productSymbol+" ("+parsed.length+"/"+minimum+")");
+        return parsed;
+      }catch(error){
+        lastError=error;
+        if(error.name==="AbortError"&&attempt===0)continue;
+        break;
+      }finally{clearTimeout(timer);}
+    }
   }
-  throw lastError||new Error("Binance data unavailable for "+productSymbol);
+  throw new Error("All Binance candle endpoints failed for "+productSymbol+": "+(lastError?.message||"unknown error"));
 }
 function pivots(arr,type){
   const out=[];
@@ -923,38 +943,38 @@ function evaluateAlpha(m,w,h){
     const p=lo.slice(-2);
     if(p.length===2&&p[1].price>p[0].price){
       line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      z=wickZone(h,"low",line); gapPoints=Math.abs(last.c-line);
+      z=wickZone(h,"low",line); gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
       const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
       const bullish=recent.slice(-3);
       const confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-      const gapAllowed=gapPoints<=500;
+      const gapAllowed=gapPoints<=1.2;
       if(!z||z.count<2)blockers.push("Need at least two similar lower wicks near BLS");
       if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Lower-wick liquidity zone is too far from BLS");
       if(!touch)blockers.push("Price has not retested and closed above BLS");
       if(!confirm)blockers.push("Need 2–3 candle bullish follow-through");
-      if(!gapAllowed)blockers.push("Price is more than 500 points from BLS");
+      if(!gapAllowed)blockers.push("Price is more than 1.2% from BLS");
       if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapAllowed){
         side="long";stop=Math.min(p[1].price,z.price)-line*.001;
-        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bullish.","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
+        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bullish.","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+"% from the trendline (maximum 1.2%).","Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
     }else blockers.push("Two rising swing lows on the selected entry timeframe are not confirmed");
   }else if(shortSide){
     const p=hi.slice(-2);
     if(p.length===2&&p[1].price<p[0].price){
       line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      z=wickZone(h,"high",line); gapPoints=Math.abs(last.c-line);
+      z=wickZone(h,"high",line); gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
       const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
       const bearish=recent.slice(-3);
       const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-      const gapAllowed=gapPoints<=500;
+      const gapAllowed=gapPoints<=1.2;
       if(!z||z.count<2)blockers.push("Need at least two similar upper wicks near BRS");
       if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Upper-wick liquidity zone is too far from BRS");
       if(!touch)blockers.push("Price has not retested and closed below BRS");
       if(!confirm)blockers.push("Need 2–3 candle bearish follow-through");
-      if(!gapAllowed)blockers.push("Price is more than 500 points from BRS");
+      if(!gapAllowed)blockers.push("Price is more than 1.2% from BRS");
       if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapAllowed){
         side="short";stop=Math.max(p[1].price,z.price)+line*.001;
-        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bearish.","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
+        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bearish.","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+"% from the trendline (maximum 1.2%).","Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
     }else blockers.push("Two falling swing highs on the selected entry timeframe are not confirmed");
   }
@@ -972,10 +992,18 @@ function evaluateAlpha(m,w,h){
 }
 async function loadBinanceSpotUniverse(){
   if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
-  const response=await fetch("https://api.binance.com/api/v3/exchangeInfo",{cache:"no-store"});
-  if(!response.ok)throw new Error("Binance Spot exchange info HTTP "+response.status);
-  const payload=await response.json();
-  if(!Array.isArray(payload.symbols))throw new Error("Binance returned an invalid Spot symbol list");
+  const bases=["https://api.binance.com","https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
+  let payload=null,lastError=null;
+  for(const base of bases){
+    try{
+      const response=await fetch(base+"/api/v3/exchangeInfo",{cache:"no-store",headers:{Accept:"application/json"}});
+      if(!response.ok)throw new Error("HTTP "+response.status+" from "+base);
+      const data=await response.json();
+      if(!Array.isArray(data.symbols))throw new Error("Invalid exchangeInfo response from "+base);
+      payload=data;break;
+    }catch(error){lastError=error;}
+  }
+  if(!payload)throw new Error("All Binance Spot exchange-info endpoints failed: "+(lastError?.message||"unknown error"));
   const live=payload.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
   const seen=new Set();
   SCAN_COINS=live.map(p=>[p.baseAsset,p.baseAsset,p.baseAsset.slice(0,1),p.symbol,p.symbol]).filter(p=>p[0]&&!seen.has(p[0])&&seen.add(p[0])).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -1896,6 +1924,120 @@ setInterval(() => { loadTickers(); }, 30000);
 
 
 >
+
+
+<div id="lwaStrategyGate" role="dialog" aria-modal="true" aria-labelledby="lwaGateTitle">
+  <div class="lwa-gate-card">
+    <div class="lwa-gate-brand">Learn With Alpha</div>
+    <h2 id="lwaGateTitle">Login to open Strategy</h2>
+    <p class="lwa-gate-copy">Strategy page देखने के लिए अपने Learn With Alpha account में login करें। नया account भी यहीं बना सकते हैं।</p>
+    <div class="lwa-gate-tabs">
+      <button type="button" class="active" data-lwa-gate-mode="login">Login</button>
+      <button type="button" data-lwa-gate-mode="signup">Sign Up</button>
+    </div>
+    <form id="lwaStrategyAuthForm">
+      <label class="lwa-gate-field" id="lwaGateNameWrap" hidden>Name
+        <input id="lwaGateName" type="text" autocomplete="name" placeholder="Your name">
+      </label>
+      <label class="lwa-gate-field">Email
+        <input id="lwaGateEmail" type="email" autocomplete="email" required placeholder="Enter your email">
+      </label>
+      <label class="lwa-gate-field">Password
+        <input id="lwaGatePassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Enter password">
+      </label>
+      <button class="lwa-gate-submit" id="lwaGateSubmit" type="submit">Login & Continue</button>
+    </form>
+    <p id="lwaGateMessage" role="status" aria-live="polite">Checking your login…</p>
+  </div>
+</div>
+<script>
+(function(){
+  const gate=document.getElementById('lwaStrategyGate');
+  const form=document.getElementById('lwaStrategyAuthForm');
+  const message=document.getElementById('lwaGateMessage');
+  const nameWrap=document.getElementById('lwaGateNameWrap');
+  const submit=document.getElementById('lwaGateSubmit');
+  const password=document.getElementById('lwaGatePassword');
+  const accountButton=document.createElement('button');
+  accountButton.type='button';
+  accountButton.id='lwaStrategyAccount';
+  accountButton.className='btn';
+  accountButton.textContent='Log out';
+  accountButton.hidden=true;
+  document.querySelector('.nav-r')?.appendChild(accountButton);
+  let mode='login', client=null, busy=false;
+  function setMode(next){
+    mode=next;
+    nameWrap.hidden=mode!=='signup';
+    password.autocomplete=mode==='signup'?'new-password':'current-password';
+    document.querySelectorAll('[data-lwa-gate-mode]').forEach(b=>b.classList.toggle('active',b.dataset.lwaGateMode===mode));
+    document.getElementById('lwaGateTitle').textContent=mode==='signup'?'Create your account':'Login to open Strategy';
+    submit.textContent=mode==='signup'?'Create New Account':'Login & Continue';
+    message.textContent='';
+  }
+  function allowPage(user){
+    gate.hidden=true;
+    document.body.style.overflow='';
+    accountButton.hidden=false;
+    accountButton.textContent='Log out';
+    accountButton.title='Log out of Learn With Alpha';
+    accountButton.dataset.email=user?.email||'';
+  }
+  function requireLogin(){
+    gate.hidden=false;
+    document.body.style.overflow='hidden';
+    accountButton.hidden=true;
+    message.textContent='Please login or create a new account to continue.';
+  }
+  document.querySelectorAll('[data-lwa-gate-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.lwaGateMode)));
+  accountButton.addEventListener('click',async()=>{
+    if(!client)return;
+    accountButton.disabled=true;
+    const {error}=await client.auth.signOut();
+    accountButton.disabled=false;
+    if(error){alert(error.message);return;}
+    requireLogin();
+    setMode('login');
+  });
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!client||busy)return;
+    busy=true;submit.disabled=true;submit.textContent='Please wait…';message.textContent='';
+    const email=document.getElementById('lwaGateEmail').value.trim();
+    const pass=password.value;
+    const name=document.getElementById('lwaGateName').value.trim();
+    try{
+      if(mode==='signup'){
+        if(!name)throw new Error('Please enter your name.');
+        const {data,error}=await client.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+        if(error)throw error;
+        if(data.session){allowPage(data.user);}
+        else{message.textContent='Account बन गया है। Email में confirmation link खोलें, फिर यहाँ login करें.';}
+      }else{
+        const {data,error}=await client.auth.signInWithPassword({email,password:pass});
+        if(error)throw error;
+        allowPage(data.user);
+      }
+    }catch(error){message.textContent=error.message||'Login नहीं हो पाया। फिर कोशिश करें।';}
+    finally{busy=false;submit.disabled=false;submit.textContent=mode==='signup'?'Create New Account':'Login & Continue';}
+  });
+  (async()=>{
+    try{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      script.async=true;
+      await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>reject(new Error('Login service load नहीं हो पाई। Internet check करके refresh करें.'));document.head.appendChild(script);});
+      client=window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const {data,error}=await client.auth.getSession();
+      if(error)throw error;
+      if(data.session)allowPage(data.session.user);else requireLogin();
+      client.auth.onAuthStateChange((_event,session)=>{
+        if(session)allowPage(session.user);else requireLogin();
+      });
+    }catch(error){requireLogin();message.textContent=error.message||'Login service अभी उपलब्ध नहीं है।';}
+  })();
+})();
+</script>
 
 </body>
 </html>

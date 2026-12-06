@@ -49,10 +49,10 @@ function evaluate(m,w,h){
   const p=lo.slice(-2);
   if(p.length===2&&p[1].price>p[0].price){
    const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line);
+   const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
    const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
    const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=1.2){
     side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;
    }
   }
@@ -60,10 +60,10 @@ function evaluate(m,w,h){
   const p=hi.slice(-2);
   if(p.length===2&&p[1].price<p[0].price){
    const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line);
+   const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
    const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
    const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=1.2){
     side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;
    }
   }
@@ -84,6 +84,31 @@ async function getCandles(symbol,interval,limit){
 }
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function telegramApi(token,method,payload){
+  const response=await fetch('https://api.telegram.org/bot'+token+'/'+method,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
+    signal:AbortSignal.timeout(10000)
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok){
+    const error=new Error(result.description||('Telegram '+method+' failed: HTTP '+response.status));
+    error.httpStatus=response.status;
+    throw error;
+  }
+  return result.result;
+}
+async function verifyTelegramTarget(token,chat){
+  const bot=await telegramApi(token,'getMe',{});
+  if(String(bot.username||'').toLowerCase()!=='learnwithalphastrategybot'){
+    throw new Error('BOT_TOKEN belongs to a different bot; expected @LearnWithAlphaStrategyBot.');
+  }
+  const target=await telegramApi(token,'getChat',{chat_id:chat});
+  const membership=await telegramApi(token,'getChatMember',{chat_id:chat,user_id:bot.id});
+  if(!['creator','administrator'].includes(membership.status)){
+    throw new Error('The bot is not an administrator in the configured Telegram channel.');
+  }
+  return {bot:bot.username,channel:target.title||target.username||'configured channel'};
+}
 async function telegramMessage(token,chat,caption){
   for(let attempt=0;attempt<4;attempt++){
     const response=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
@@ -132,6 +157,15 @@ module.exports = async function publishAlphaSignals(req,res){
   const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
   const secret=process.env.SUPABASE_SECRET_KEY||'';
   if(!token||!chat||!base||!secret)return json(res,503,{ok:false,error:'Telegram or database configuration missing'});
+  try{
+    await verifyTelegramTarget(token,chat);
+  }catch(error){
+    console.error('Alpha Telegram configuration check failed:',error.message);
+    const invalidToken=error.httpStatus===404;
+    return json(res,503,{ok:false,error:invalidToken
+      ?'Telegram rejected BOT_TOKEN (HTTP 404). Replace it with the current @LearnWithAlphaStrategyBot token in Vercel.'
+      :error.message});
+  }
   const candidates=Array.isArray(req.body?.signals)?req.body.signals:[];
   if(!candidates.length)return json(res,200,{ok:true,posted:0,duplicates:0,invalid:0});
   if(candidates.length>30)return json(res,400,{ok:false,error:'Too many signals in one request'});
@@ -140,8 +174,8 @@ module.exports = async function publishAlphaSignals(req,res){
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
-      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['4H','1H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
-      const interval=tf==='1H'?'1h':'4h';
+      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['4H','1H','15M','5M'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
+      const interval=tf==='4H'?'4h':tf==='1H'?'1h':tf==='15M'?'15m':'5m';
       const [m,w,h]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,interval,180)]);
       const baseVerified=evaluate(m,w,h);
       const verified=baseVerified?{...baseVerified,chartData:h.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
@@ -172,6 +206,7 @@ module.exports = async function publishAlphaSignals(req,res){
         {label:'Target 1',data:labels.map(()=>t1),borderColor:'#22c55e',borderDash:[5,3],borderWidth:2,pointRadius:0},
         ...(t2?[{label:'Target 2',data:labels.map(()=>t2),borderColor:'#10b981',borderDash:[5,3],borderWidth:2,pointRadius:0}]:[])
       ]},options:{plugins:{legend:{display:true,labels:{color:'#e5e7eb'}},title:{display:true,text:symbol.replace(/USDT$/,'')+'/USDT · '+expected+' · '+tf,color:'#f3f4f6',font:{size:20,weight:'bold'}}},scales:{x:{ticks:{color:'#9ca3af',maxTicksLimit:8},grid:{color:'rgba(148,163,184,0.12)'}},y:{position:'right',ticks:{color:'#d1d5db'},grid:{color:'rgba(148,163,184,0.15)'}}}}};
+      let telegramSent=false;
       try{
         let sent,messageType='photo';
         try{sent=await telegramPhoto(token,chat,caption,chart);}
@@ -180,10 +215,12 @@ module.exports = async function publishAlphaSignals(req,res){
           sent=await telegramMessage(token,chat,caption);
           messageType='text';
         }
-        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
+        telegramSent=true;
+        const saved=await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
+        if(!saved.ok)throw new Error('Telegram message sent but message ID could not be saved; manual reconciliation required');
         posted++;
       }catch(sendError){
-        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
+        if(!telegramSent)await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
         throw sendError;
       }
     }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);failed++;}

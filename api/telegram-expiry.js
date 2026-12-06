@@ -11,7 +11,7 @@ module.exports = async function expireTelegramMembers(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return json(res, 405, { ok: false }); }
   const botToken = process.env.BOT_TOKEN || '';
   const cronSecret = process.env.CRON_SECRET || botToken;
-  const auth = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+  const auth = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!botToken || !cronSecret || auth !== cronSecret) return json(res, 401, { ok: false });
   const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const secret = process.env.SUPABASE_SECRET_KEY || '';
