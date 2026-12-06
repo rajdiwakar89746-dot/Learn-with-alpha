@@ -976,7 +976,7 @@ async function runAlphaAnalysis(){
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
     $("#sTrend").textContent="Monthly "+A.md+" / Weekly "+A.wd;
     $("#sAtr").textContent="4H structure "+(A.hd||"");
-    $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l))+" – "+px(Math.max(...candles.map(c=>c.h)));
+    $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
     $("#alphaReason").textContent=(A.reason||[]).join(" ")+" Scan: "+summary+(errors.length?" · Data errors: "+errors.join("; "):"");
     applyAnalysisToPosition(A); updateStrategyDashboard(A);
     if(positionTool) positionTool.hidden=!(A.status==="LONG"||A.status==="SHORT");
