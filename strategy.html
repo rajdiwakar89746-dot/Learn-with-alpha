@@ -839,23 +839,36 @@ async function fetchCandles(interval,limit,symbol=coin){
   const productSymbol=String(symbol).toUpperCase().endsWith("USDT")?String(symbol).toUpperCase():(SCAN_COINS.find(c=>c[0]===symbol)?.[3]||String(symbol).toUpperCase()+"USDT");
   const validIntervals={"1M":"1M","1w":"1w","4h":"4h","1h":"1h","15m":"15m","1d":"1d"};
   const binanceInterval=validIntervals[interval]||"4h";
-  const wanted=Math.min(1500,Math.max(60,Number(limit)||180));
-  const url="https://fapi.binance.com/fapi/v1/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-  try{
-    const response=await fetch(url,{cache:"no-store",signal:controller.signal});
-    if(!response.ok){
-      let detail="";try{const j=await response.json();detail=j.msg||"";}catch(_){}
-      if(response.status===429||response.status===418)throw new Error("Binance rate limit reached while loading "+productSymbol+". Wait a moment and retry.");
-      throw new Error("Binance Futures candles HTTP "+response.status+" for "+productSymbol+(detail?": "+detail:""));
-    }
-    const rows=await response.json();
-    if(!Array.isArray(rows))throw new Error("Binance returned invalid candles for "+productSymbol);
-    let parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...c})=>c);
-    // Binance candle closeTime is authoritative; the active candle is excluded.
-    if(parsed.length<50)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol);
-    return parsed;
-  }finally{clearTimeout(timer);}
+  const wanted=Math.min(1000,Math.max(60,Number(limit)||180));
+  const url="https://api.binance.com/api/v3/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
+  let lastError=null;
+  for(let attempt=0;attempt<4;attempt++){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+    try{
+      const response=await fetch(url,{cache:"no-store",signal:controller.signal});
+      if(response.status===429||response.status===418){
+        const retry=Number(response.headers.get("Retry-After"))||Math.min(2**attempt*2,12);
+        await new Promise(resolve=>setTimeout(resolve,retry*1000));
+        lastError=new Error("Binance rate limit; retrying "+productSymbol);
+        continue;
+      }
+      if(!response.ok){
+        let detail="";try{const j=await response.json();detail=j.msg||"";}catch(_){}
+        throw new Error("Binance Spot candles HTTP "+response.status+" for "+productSymbol+(detail?": "+detail:""));
+      }
+      const rows=await response.json();
+      if(!Array.isArray(rows))throw new Error("Binance returned invalid candles for "+productSymbol);
+      const parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...c})=>c);
+      if(parsed.length<50)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol);
+      return parsed;
+    }catch(error){
+      lastError=error;
+      if(error.name==="AbortError"&&attempt<3){await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));continue;}
+      if(attempt===3)throw error;
+      if(!String(error.message).includes("HTTP 5"))throw error;
+    }finally{clearTimeout(timer);}
+  }
+  throw lastError||new Error("Binance data unavailable for "+productSymbol);
 }
 function pivots(arr,type){
   const out=[];
@@ -952,15 +965,14 @@ function evaluateAlpha(m,w,h){
 }
 async function loadBinancePerpetualUniverse(){
   if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
-  const url="https://fapi.binance.com/fapi/v1/exchangeInfo";
-  const response=await fetch(url,{cache:"no-store"});
-  if(!response.ok)throw new Error("Binance Futures exchange info HTTP "+response.status);
+  const response=await fetch("https://api.binance.com/api/v3/exchangeInfo",{cache:"no-store"});
+  if(!response.ok)throw new Error("Binance Spot exchange info HTTP "+response.status);
   const payload=await response.json();
-  if(!Array.isArray(payload.symbols))throw new Error("Binance returned an invalid futures symbol list");
-  const live=payload.symbols.filter(p=>p.status==="TRADING"&&p.contractType==="PERPETUAL"&&p.quoteAsset==="USDT"&&p.marginAsset==="USDT"&&/^[A-Z0-9]+USDT$/.test(p.symbol));
+  if(!Array.isArray(payload.symbols))throw new Error("Binance returned an invalid Spot symbol list");
+  const live=payload.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
   const seen=new Set();
   SCAN_COINS=live.map(p=>[p.baseAsset,p.baseAsset,p.baseAsset.slice(0,1),p.symbol,p.symbol]).filter(p=>p[0]&&!seen.has(p[0])&&seen.add(p[0])).sort((a,b)=>a[0].localeCompare(b[0]));
-  if(!SCAN_COINS.length)throw new Error("No live Binance USDT perpetual contracts were found.");
+  if(!SCAN_COINS.length)throw new Error("No live Binance USDT Spot pairs were found.");
   binanceCatalogLoaded=true;
   return SCAN_COINS;
 }
@@ -974,9 +986,9 @@ async function runAlphaAnalysis(automatic=false){
     if(positionTool)positionTool.hidden=true;
     A=null;applyAnalysisToPosition(null);updateStrategyDashboard(null);
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
-    $("#vPair").textContent="Binance · USDT Perpetual Futures";
+    $("#vPair").textContent="Binance · USDT Spot markets";
     $("#vSub").textContent="Checking all live coins for a confirmed setup…";
-    $("#alphaReason").textContent="Scanning the complete live Binance USDT perpetual futures list.";
+    $("#alphaReason").textContent="Scanning live Binance USDT Spot trading pairs.";
   }
   try{
     await loadBinancePerpetualUniverse();
@@ -985,7 +997,7 @@ async function runAlphaAnalysis(automatic=false){
       while(cursor<total){
         const idx=cursor++,item=SCAN_COINS[idx],symbol=item[0],binanceSymbol=item[3];
         try{
-          const d=await Promise.all([fetchCandles("1M",120,binanceSymbol),fetchCandles("1w",160,binanceSymbol),fetchCandles("4h",180,binanceSymbol),fetchCandles("1h",180,binanceSymbol)]);
+          const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["4h",180],["1h",180]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
           const candidates=[
             {tf:"4H",data:d[2],result:evaluateAlpha(d[0],d[1],d[2])},
             {tf:"1H",data:d[3],result:evaluateAlpha(d[0],d[1],d[3])}
@@ -1004,7 +1016,7 @@ async function runAlphaAnalysis(automatic=false){
     });
     const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="4H"?-1:1));
     const resultRows=$("#scanResultRows"),countEl=$("#scanCount");
-    if(countEl)countEl.textContent=scan.length+" pairs checked · "+confirmed.length+" confirmed setups · "+errors.length+" data errors";
+    if(countEl)countEl.textContent=scan.length+" Binance Spot pairs checked · "+confirmed.length+" setups · "+errors.length+" skipped");
     if(resultRows){
       resultRows.innerHTML=confirmed.length?confirmed.map(x=>'<div class="scan-result"><b>'+esc(x.symbol+'/USDT')+'<small>'+esc(x.entryTF+' · '+x.status)+'</small></b><span class="'+(x.status==="LONG"?"long":"short")+'">'+x.status+'</span><span><small>ENTRY</small>'+px(x.e)+'</span><span><small>STOP LOSS</small>'+px(x.stop)+'</span><span><small>T1</small>'+px(x.t1)+'</span><span><small>T2</small>'+(x.t2?px(x.t2):"—")+'</span></div>').join(""):'<p class="scan-empty">No confirmed setup found in the Binance pairs checked. The result is WAIT, not a forced trade.</p>';
     }
@@ -1012,20 +1024,20 @@ async function runAlphaAnalysis(automatic=false){
       const selected=confirmed[0];coin=selected.symbol;tf=selected.entryTF.toLowerCase();A=selected;candles=selected.entryCandles;
       buildSegs();mountTradingView();
       $("#vCall").textContent=selected.status;$("#vCall").className="v-call "+(selected.status==="LONG"?"long":"short");
-      $("#vPair").textContent=selected.symbol+"/USDT · Binance Alpha Strategy Setup";
+      $("#vPair").textContent=selected.symbol+"/USDT · Binance Spot Alpha Strategy";
       $("#vSub").textContent="Confirmed "+selected.status+" setup · "+selected.entryTF;
       $("#alphaReason").textContent=confirmed.length+" confirmed Binance setups found. All are listed below; the newest confirmed setup is selected above.";
     }else{
       const current=scan.find(x=>!x.error);
       if(!current){
-        throw new Error(errors[0]?.error||"Market data is unavailable for all live Binance USDT perpetual coins.");
+        throw new Error(errors[0]?.error||"Market data is unavailable for all live Binance USDT Spot coins.");
       }
       coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed setup found."]};candles=current.data[2];
       buildSegs();mountTradingView();
       $("#vCall").textContent="NO SETUP FOUND";$("#vCall").className="v-call";
       $("#vPair").textContent="Binance · All live USDT perpetual pairs";
       $("#vSub").textContent="No setup found in any coins.";
-      $("#alphaReason").textContent="No confirmed setup found across "+scan.length+" Binance USDT perpetual pairs. "+errors.length+" pairs could not be checked.";
+      $("#alphaReason").textContent="No confirmed setup found across "+scan.length+" Binance USDT Spot pairs. "+errors.length+" pairs could not be checked.";
     }
     $("#vCoin").textContent=A.status==="LONG"||A.status==="SHORT"?coin+"/USDT":"–";
     $("#vStop").textContent=A.stop?px(A.stop):"–";
@@ -1044,7 +1056,7 @@ async function runAlphaAnalysis(automatic=false){
       const countEl=$("#scanCount");if(countEl)countEl.textContent="Scan failed";
       const rows=$("#scanResultRows");if(rows)rows.innerHTML='<p class="scan-empty">Binance data could not be loaded. Please retry in a moment.</p>';
       A=null;$("#vCall").textContent="DATA ERROR";$("#vCall").className="v-call";
-      $("#vPair").textContent="Binance Futures · Scan unavailable";
+      $("#vPair").textContent="Binance Spot · Scan unavailable";
       $("#vSub").textContent="Market data could not be loaded. No setup result is being reported.";
       if(positionTool)positionTool.hidden=true;
     }
