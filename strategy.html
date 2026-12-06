@@ -503,7 +503,19 @@ table{min-width:640px}
       <p class="position-note" id="positionMessage">Run Start Analyzing to prefill the strategy Entry and Stop Loss. You can also enter your own levels.</p>
     </div>
     <div class="v-foot">Only confirmed Alpha Strategy setups are shown. No setup = WAIT.</div>
-    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Binance market scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan Binance markets.</p></div></div>
+    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Binance market scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan Binance markets.</p></div>
+      <div class="wa-alert-panel" style="margin-top:14px;padding:14px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.05)">
+        <b style="display:block;color:#fff;margin-bottom:5px">WhatsApp Trade Alerts</b>
+        <p style="color:#B5BBE0;font-size:12px;margin-bottom:10px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1 and T2. Your number is private and is never shown to other students.</p>
+        <form id="alphaWhatsAppForm" style="display:grid;gap:9px">
+          <label for="alphaWhatsAppPhone" style="font-size:12px;color:#DCE4FF">WhatsApp number with country code</label>
+          <input id="alphaWhatsAppPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91XXXXXXXXXX" required style="width:100%;padding:11px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:#101426;color:#fff">
+          <label style="display:flex;gap:8px;align-items:flex-start;color:#DCE4FF;font-size:11px"><input id="alphaWhatsAppConsent" type="checkbox" required style="margin-top:2px"> I agree to receive Learn With Alpha trade alerts on WhatsApp. I can unsubscribe anytime.</label>
+          <button id="alphaWhatsAppSubscribe" type="submit" class="btn primary" style="width:100%">Enable WhatsApp Alerts</button>
+          <button id="alphaWhatsAppUnsubscribe" type="button" class="btn" style="width:100%;border-color:rgba(255,255,255,.3);color:#fff">Unsubscribe</button>
+          <p id="alphaWhatsAppStatus" role="status" aria-live="polite" style="font-size:11px;color:#B5BBE0">Login to Learn With Alpha to enable alerts. Phone numbers are stored privately.</p>
+        </form>
+      </div></div>
   </div>
   </div>
 </div></div>
@@ -1020,6 +1032,9 @@ async function runAlphaAnalysis(automatic=false){
     if(countEl)countEl.textContent=scan.length+" Binance Spot pairs checked · "+confirmed.length+" setups · "+errors.length+" skipped";
     if(resultRows){
       resultRows.innerHTML=confirmed.length?confirmed.map(x=>'<div class="scan-result"><b>'+esc(x.symbol+'/USDT')+'<small>'+esc(x.entryTF+' · '+x.status)+'</small></b><span class="'+(x.status==="LONG"?"long":"short")+'">'+x.status+'</span><span><small>ENTRY</small>'+px(x.e)+'</span><span><small>STOP LOSS</small>'+px(x.stop)+'</span><span><small>T1</small>'+px(x.t1)+'</span><span><small>T2</small>'+(x.t2?px(x.t2):"—")+'</span></div>').join(""):'<p class="scan-empty">No confirmed setup found in the Binance pairs checked. The result is WAIT, not a forced trade.</p>';
+    }
+    if(confirmed.length && typeof window.publishAlphaWhatsAppSignals==="function"){
+      window.publishAlphaWhatsAppSignals(confirmed).catch(()=>{});
     }
     if(confirmed.length){
       const selected=confirmed[0];coin=selected.symbol;tf=selected.entryTF.toLowerCase();A=selected;candles=selected.entryCandles;
@@ -1872,6 +1887,76 @@ setInterval(() => { loadTickers(); }, 30000);
       checkout.on('payment.failed',r=>{alert(r.error?.description||'Payment was not completed.');reset();});checkout.open();
     }catch(err){alert(err.message||'Could not start Razorpay checkout.');reset();}
   });
+})();
+</script>
+
+
+<script>
+(function(){
+  const SUPABASE_URL="https://ipfovjhslrquheuyabsg.supabase.co";
+  const SUPABASE_KEY="sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
+  const FUNCTION_URL=SUPABASE_URL+"/functions/v1/alpha-whatsapp-alerts";
+  let clientPromise=null;
+  async function getClient(){
+    if(!clientPromise) clientPromise=(async()=>{
+      if(!window.supabase?.createClient){
+        await new Promise((resolve,reject)=>{
+          const s=document.createElement("script");
+          s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+          s.onload=resolve;s.onerror=()=>reject(new Error("Login service could not load."));
+          document.head.appendChild(s);
+        });
+      }
+      return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    })();
+    return clientPromise;
+  }
+  async function callAlerts(body){
+    const client=await getClient();
+    const {data:{session}}=await client.auth.getSession();
+    if(!session?.access_token) throw new Error("Please login to Learn With Alpha first.");
+    const response=await fetch(FUNCTION_URL,{method:"POST",headers:{
+      "Authorization":"Bearer "+session.access_token,
+      "apikey":SUPABASE_KEY,
+      "Content-Type":"application/json"
+    },body:JSON.stringify(body)});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||"WhatsApp alert service is not ready yet.");
+    return result;
+  }
+  const form=document.getElementById("alphaWhatsAppForm");
+  const status=document.getElementById("alphaWhatsAppStatus");
+  const subscribe=document.getElementById("alphaWhatsAppSubscribe");
+  const unsubscribe=document.getElementById("alphaWhatsAppUnsubscribe");
+  if(form) form.addEventListener("submit",async e=>{
+    e.preventDefault();subscribe.disabled=true;status.textContent="Saving your private WhatsApp preference…";
+    try{
+      await callAlerts({action:"subscribe",phone:document.getElementById("alphaWhatsAppPhone").value,consent:document.getElementById("alphaWhatsAppConsent").checked});
+      status.textContent="WhatsApp alerts enabled. You can unsubscribe anytime.";
+      form.reset();
+    }catch(error){status.textContent=error.message;}
+    finally{subscribe.disabled=false;}
+  });
+  if(unsubscribe) unsubscribe.addEventListener("click",async()=>{
+    unsubscribe.disabled=true;status.textContent="Updating your alert preference…";
+    try{await callAlerts({action:"unsubscribe"});status.textContent="You are unsubscribed. No further trade alerts will be sent.";}
+    catch(error){status.textContent=error.message;}
+    finally{unsubscribe.disabled=false;}
+  });
+  window.publishAlphaWhatsAppSignals=async function(signals){
+    try{
+      const client=await getClient();
+      const {data:{session}}=await client.auth.getSession();
+      if(!session?.access_token)return;
+      for(const s of signals){
+        await fetch(FUNCTION_URL,{method:"POST",headers:{
+          "Authorization":"Bearer "+session.access_token,
+          "apikey":SUPABASE_KEY,
+          "Content-Type":"application/json"
+        },body:JSON.stringify({action:"signal",symbol:s.symbol,direction:s.status,timeframe:s.entryTF,entry:s.e,stopLoss:s.stop,target1:s.t1,target2:s.t2??null})});
+      }
+    }catch(_){}
+  };
 })();
 </script>
 
