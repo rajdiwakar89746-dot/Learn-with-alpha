@@ -96,13 +96,14 @@ async function main(){
     while(cursor<coins.length){
       const item=coins[cursor++];
       try{
-        const [m,w,h4,h1]=await Promise.all([
+        const [m,w,h5,h15,h1]=await Promise.all([
           getCandles(item.symbol,"1M",120),
           getCandles(item.symbol,"1w",160),
-          getCandles(item.symbol,"4h",180),
+          getCandles(item.symbol,"5m",180),
+          getCandles(item.symbol,"15m",180),
           getCandles(item.symbol,"1h",180)
         ]);
-        for(const [tf,h] of [["4H",h4],["1H",h1]]){
+        for(const [tf,h] of [["5M",h5],["15M",h15],["1H",h1]]){
           const r=evaluateAlpha(m,w,h);
           if(r)found.push({symbol:item.symbol,status:r.status,entryTF:tf,signalTime:r.signalTime});
         }
@@ -115,8 +116,8 @@ async function main(){
   await Promise.all(Array.from({length:3},worker));
   const unique=new Map();
   for(const s of found){
-    const key=[s.symbol,s.status,s.signalTime].join("|"),prev=unique.get(key);
-    if(!prev||s.entryTF==="4H")unique.set(key,s);
+    const key=[s.symbol,s.status,s.entryTF,s.signalTime].join("|");
+    if(!unique.has(key))unique.set(key,s);
   }
   const signals=[...unique.values()];
   console.log(`Scan complete: ${done} popular pairs, ${signals.length} confirmed setups, ${skipped} skipped for insufficient candle history, ${errors} API errors`);
