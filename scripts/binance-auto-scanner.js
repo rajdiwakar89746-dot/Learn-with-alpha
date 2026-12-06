@@ -1,5 +1,5 @@
 const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
-const BASE = "https://api.binance.com";
+const BASE = "https://data-api.binance.vision";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function pivots(a,type){
@@ -88,10 +88,12 @@ async function main(){
     while(cursor<coins.length){
       const item=coins[cursor++];
       try{
-        const m=await getCandles(item.symbol,"1M",120);
-        const w=await getCandles(item.symbol,"1w",160);
-        const h4=await getCandles(item.symbol,"4h",180);
-        const h1=await getCandles(item.symbol,"1h",180);
+        const [m,w,h4,h1]=await Promise.all([
+          getCandles(item.symbol,"1M",120),
+          getCandles(item.symbol,"1w",160),
+          getCandles(item.symbol,"4h",180),
+          getCandles(item.symbol,"1h",180)
+        ]);
         for(const [tf,h] of [["4H",h4],["1H",h1]]){
           const r=evaluateAlpha(m,w,h);
           if(r)found.push({symbol:item.symbol,status:r.status,entryTF:tf,signalTime:r.signalTime});
