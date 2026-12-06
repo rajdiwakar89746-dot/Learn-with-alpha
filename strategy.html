@@ -791,7 +791,13 @@ document.addEventListener("click", e => {
   if (t) { tf = t.dataset.tf; buildSegs(); load(); mountTradingView(); }
   if (a) { coin = a.dataset.analyze; tf="4h"; buildSegs(); runAlphaAnalysis(); }
 });
-$("#startAnalyzing").addEventListener("click", () => runAlphaAnalysis());
+let alphaAutoScanTimer=null;
+let alphaScanBusy=false;
+$("#startAnalyzing").addEventListener("click", () => {
+  if(alphaAutoScanTimer) clearInterval(alphaAutoScanTimer);
+  runAlphaAnalysis(false);
+  alphaAutoScanTimer=setInterval(()=>runAlphaAnalysis(true),60000);
+});
 
 /* ---------- data ---------- */
 async function load(){
@@ -929,14 +935,19 @@ function evaluateAlpha(m,w,h){
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
   return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop,t1,t2:t2ok?t2raw:null,md,wd,hd,gapPoints,pattern:pattern.label,reason:why.concat(["Stop Loss is beyond the relevant trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only when market structure allows it."])};
 }
-async function runAlphaAnalysis(){
+async function runAlphaAnalysis(automatic=false){
+  if(alphaScanBusy) return;
+  alphaScanBusy=true;
   const b=$("#startAnalyzing");
-  b.disabled=true; b.textContent="THINKING…"; b.setAttribute("aria-busy","true");
-  const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
-  A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);
-  $("#vCall").textContent="THINKING…"; $("#vCall").className="v-call";
-  $("#vSub").textContent="Scanning BTC, ETH, SOL, BNB, XRP, DOGE, AVAX and LINK…";
-  $("#alphaReason").textContent="Checking each coin on completed Monthly, Weekly and 4H candles. Only fully confirmed Alpha setups will be shown.";
+  if(!automatic){b.disabled=true; b.textContent="THINKING…"; b.setAttribute("aria-busy","true");}
+  const positionTool=$("#positionTool");
+  if(!automatic){if(positionTool) positionTool.hidden=true; A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);}
+
+  if(!automatic){
+    $("#vCall").textContent="THINKING…"; $("#vCall").className="v-call";
+    $("#vSub").textContent="Scanning BTC, ETH, SOL, BNB, XRP, DOGE, AVAX and LINK…";
+    $("#alphaReason").textContent="Checking completed Monthly, Weekly and 4H candles. Auto-scan refreshes every 60 seconds while this page stays open.";
+  }
   tf="4h"; buildSegs(); mountTradingView();
   try{
     const scan=await Promise.all(COINS.map(async item=>{
@@ -961,7 +972,7 @@ async function runAlphaAnalysis(){
       const current=scan.find(x=>x.symbol===coin&&x.result)||selected;
       coin=current.symbol; A=current.result; candles=current.data[2];
       buildSegs(); mountTradingView();
-      $("#vSub").textContent="No confirmed trade across "+scan.length+" coins. "+summary;
+      $("#vSub").textContent="No confirmed trade across "+scan.length+" coins. Auto-scanning every 60 seconds. "+summary;
     }
     const call=$("#vCall");
     call.textContent=A.status==="WAIT"?"WAIT":A.status;
@@ -985,7 +996,10 @@ async function runAlphaAnalysis(){
     $("#vStop").textContent=$("#vEntry").textContent=$("#vTarget").textContent="–";
     $("#alphaReason").textContent="Analysis error: "+e.message+". Please retry; the system will not use sample candles.";
     applyAnalysisToPosition(null); updateStrategyDashboard(null);
-  }finally{b.disabled=false; b.removeAttribute("aria-busy"); b.textContent="Start Analyzing";}
+  }finally{
+    alphaScanBusy=false;
+    if(!automatic){b.disabled=false; b.removeAttribute("aria-busy"); b.textContent="Start Analyzing";}
+  }
 }
 function tradingViewInterval(){
   return {"15m":"15","1h":"60","4h":"240","1d":"D"}[tf]||"240";
