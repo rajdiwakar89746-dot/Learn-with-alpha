@@ -818,8 +818,8 @@ async function load(){
   }
   draw();
 }
-async function fetchCandles(interval,limit){
-  const query="symbol="+encodeURIComponent(coin+"USDT")+"&interval="+encodeURIComponent(interval)+"&limit="+(limit||180);
+async function fetchCandles(interval,limit,symbol=coin){
+  const query="symbol="+encodeURIComponent(symbol+"USDT")+"&interval="+encodeURIComponent(interval)+"&limit="+(limit||180);
   const endpoints=[
     "https://api.binance.com/api/v3/klines?"+query,
     "https://data-api.binance.vision/api/v3/klines?"+query,
@@ -938,25 +938,48 @@ async function runAlphaAnalysis(){
   const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
   A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);
   $("#vCall").textContent="THINKING…"; $("#vCall").className="v-call";
-  $("#vSub").textContent="Fetching completed Monthly, Weekly and 4H candles…";
-  $("#alphaReason").textContent="Checking market structure, BRS/BLS trendline, similar-wick liquidity and candle-close confirmation.";
+  $("#vSub").textContent="Scanning BTC, ETH, SOL, BNB, XRP, DOGE, AVAX and LINK…";
+  $("#alphaReason").textContent="Checking each coin on completed Monthly, Weekly and 4H candles. Only fully confirmed Alpha setups will be shown.";
   tf="4h"; buildSegs(); mountTradingView();
   try{
-    const d=await Promise.all([fetchCandles("1M",120),fetchCandles("1w",160),fetchCandles("4h",180)]);
-    candles=d[2]; A=evaluateAlpha(d[0],d[1],d[2]);
+    const scan=await Promise.all(COINS.map(async item=>{
+      const symbol=item[0];
+      try{
+        const d=await Promise.all([fetchCandles("1M",120,symbol),fetchCandles("1w",160,symbol),fetchCandles("4h",180,symbol)]);
+        return {symbol,data:d,result:evaluateAlpha(d[0],d[1],d[2]),error:null};
+      }catch(error){return {symbol,data:null,result:null,error:error.message};}
+    }));
+    const confirmed=scan.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"));
+    const selected=confirmed[0]||scan.find(x=>x.symbol===coin&&x.result)||scan.find(x=>x.result)||scan[0];
+    const errors=scan.filter(x=>x.error).map(x=>x.symbol+": "+x.error);
+    const summary=scan.map(x=>x.symbol+" "+(x.error?"DATA ERROR":x.result.status)).join(" · ");
+    if(!selected||selected.error) throw new Error(errors.join(" | ")||"Market data could not be loaded for the selected coins.");
+    if(confirmed.length){
+      coin=selected.symbol;
+      A=selected.result;
+      candles=selected.data[2];
+      buildSegs(); mountTradingView();
+      $("#vSub").textContent="Confirmed setup found while scanning "+scan.length+" coins. "+summary;
+    }else{
+      const current=scan.find(x=>x.symbol===coin&&x.result)||selected;
+      coin=current.symbol; A=current.result; candles=current.data[2];
+      buildSegs(); mountTradingView();
+      $("#vSub").textContent="No confirmed trade across "+scan.length+" coins. "+summary;
+    }
     const call=$("#vCall");
-    call.textContent=A.status==="WAIT"?"WAIT":A.status; call.className="v-call "+(A.status==="LONG"?"long":A.status==="SHORT"?"short":"");
+    call.textContent=A.status==="WAIT"?"WAIT":A.status;
+    call.className="v-call "+(A.status==="LONG"?"long":A.status==="SHORT"?"short":"");
     $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → 4H";
-    $("#vSub").textContent=A.status==="WAIT"?"WAIT · No confirmed setup found. Press Start Analyzing to run the check again.":A.reason.slice(0,2).join(" ");
     $("#vStop").textContent=A.stop?px(A.stop):"–";
     $("#vEntry").textContent=A.e?px(A.e):"–";
     $("#vTarget").textContent=A.t1?"T1 "+px(A.t1)+(A.t2?" · T2 "+px(A.t2):" · T2 not confirmed"):"–";
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
     $("#sTrend").textContent="Monthly "+A.md+" / Weekly "+A.wd;
-    $("#sAtr").textContent="4H structure";
-    $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
-    $("#alphaReason").textContent=A.reason.join(" ");
-    applyAnalysisToPosition(A); updateStrategyDashboard(A); if(positionTool) positionTool.hidden=!(A.status==="LONG"||A.status==="SHORT");
+    $("#sAtr").textContent="4H structure "+(A.hd||"");
+    $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l))+" – "+px(Math.max(...candles.map(c=>c.h)));
+    $("#alphaReason").textContent=(A.reason||[]).join(" ")+" Scan: "+summary+(errors.length?" · Data errors: "+errors.join("; "):"");
+    applyAnalysisToPosition(A); updateStrategyDashboard(A);
+    if(positionTool) positionTool.hidden=!(A.status==="LONG"||A.status==="SHORT");
     if(typeof storyRefresh==="function") storyRefresh();
     draw();
   }catch(e){
