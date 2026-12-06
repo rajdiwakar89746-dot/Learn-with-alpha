@@ -432,6 +432,25 @@ table{min-width:640px}
 .quote{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
 .quote p{font-size:17px}.quote small{display:block;margin-top:10px;color:var(--muted)}
 @media(max-width:860px){.about-grid,.quotes{grid-template-columns:1fr}}
+
+/* Learn With Alpha account gate */
+#lwaStrategyGate{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:22px;background:rgba(3,5,14,.94);backdrop-filter:blur(14px);color:#F5F6FF}
+#lwaStrategyGate[hidden]{display:none!important}
+.lwa-gate-card{width:min(100%,440px);padding:30px;border:1px solid rgba(255,255,255,.15);border-radius:22px;background:#10121d;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.lwa-gate-brand{font:800 13px var(--display);letter-spacing:.12em;color:#FFC94D;text-transform:uppercase}
+.lwa-gate-card h2{font-size:30px;margin:12px 0 8px;color:#fff;max-width:none}
+.lwa-gate-copy{color:#B5BBCE;font-size:14px;margin-bottom:20px}
+.lwa-gate-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.lwa-gate-tabs button,.lwa-gate-submit{border:1px solid #35394A;border-radius:10px;padding:12px;background:#1b1e2b;color:#fff;font:600 14px var(--body);cursor:pointer}
+.lwa-gate-tabs button.active,.lwa-gate-submit{background:#FFC94D;border-color:#FFC94D;color:#14183A}
+.lwa-gate-field{display:grid;gap:6px;margin:12px 0;color:#DCE0F2;font-size:13px;font-weight:600}
+.lwa-gate-field input{width:100%;padding:13px;border:1px solid #35394A;border-radius:10px;background:#080a12;color:#fff;font:16px var(--body)}
+.lwa-gate-submit{width:100%;margin-top:10px;font-weight:800}
+.lwa-gate-submit:disabled{opacity:.6;cursor:wait}
+#lwaGateMessage{min-height:22px;margin-top:12px;color:#FFC9A8;font-size:13px;overflow-wrap:anywhere}
+#lwaStrategyAccount{border-color:#FFC94D;color:#FFC94D;background:transparent}
+@media(max-width:480px){.lwa-gate-card{padding:23px}.lwa-gate-card h2{font-size:26px}}
+
 </style>
 </head>
 <body>
@@ -1905,6 +1924,120 @@ setInterval(() => { loadTickers(); }, 30000);
 
 
 >
+
+
+<div id="lwaStrategyGate" role="dialog" aria-modal="true" aria-labelledby="lwaGateTitle">
+  <div class="lwa-gate-card">
+    <div class="lwa-gate-brand">Learn With Alpha</div>
+    <h2 id="lwaGateTitle">Login to open Strategy</h2>
+    <p class="lwa-gate-copy">Strategy page देखने के लिए अपने Learn With Alpha account में login करें। नया account भी यहीं बना सकते हैं।</p>
+    <div class="lwa-gate-tabs">
+      <button type="button" class="active" data-lwa-gate-mode="login">Login</button>
+      <button type="button" data-lwa-gate-mode="signup">Sign Up</button>
+    </div>
+    <form id="lwaStrategyAuthForm">
+      <label class="lwa-gate-field" id="lwaGateNameWrap" hidden>Name
+        <input id="lwaGateName" type="text" autocomplete="name" placeholder="Your name">
+      </label>
+      <label class="lwa-gate-field">Email
+        <input id="lwaGateEmail" type="email" autocomplete="email" required placeholder="Enter your email">
+      </label>
+      <label class="lwa-gate-field">Password
+        <input id="lwaGatePassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Enter password">
+      </label>
+      <button class="lwa-gate-submit" id="lwaGateSubmit" type="submit">Login & Continue</button>
+    </form>
+    <p id="lwaGateMessage" role="status" aria-live="polite">Checking your login…</p>
+  </div>
+</div>
+<script>
+(function(){
+  const gate=document.getElementById('lwaStrategyGate');
+  const form=document.getElementById('lwaStrategyAuthForm');
+  const message=document.getElementById('lwaGateMessage');
+  const nameWrap=document.getElementById('lwaGateNameWrap');
+  const submit=document.getElementById('lwaGateSubmit');
+  const password=document.getElementById('lwaGatePassword');
+  const accountButton=document.createElement('button');
+  accountButton.type='button';
+  accountButton.id='lwaStrategyAccount';
+  accountButton.className='btn';
+  accountButton.textContent='Log out';
+  accountButton.hidden=true;
+  document.querySelector('.nav-r')?.appendChild(accountButton);
+  let mode='login', client=null, busy=false;
+  function setMode(next){
+    mode=next;
+    nameWrap.hidden=mode!=='signup';
+    password.autocomplete=mode==='signup'?'new-password':'current-password';
+    document.querySelectorAll('[data-lwa-gate-mode]').forEach(b=>b.classList.toggle('active',b.dataset.lwaGateMode===mode));
+    document.getElementById('lwaGateTitle').textContent=mode==='signup'?'Create your account':'Login to open Strategy';
+    submit.textContent=mode==='signup'?'Create New Account':'Login & Continue';
+    message.textContent='';
+  }
+  function allowPage(user){
+    gate.hidden=true;
+    document.body.style.overflow='';
+    accountButton.hidden=false;
+    accountButton.textContent='Log out';
+    accountButton.title='Log out of Learn With Alpha';
+    accountButton.dataset.email=user?.email||'';
+  }
+  function requireLogin(){
+    gate.hidden=false;
+    document.body.style.overflow='hidden';
+    accountButton.hidden=true;
+    message.textContent='Please login or create a new account to continue.';
+  }
+  document.querySelectorAll('[data-lwa-gate-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.lwaGateMode)));
+  accountButton.addEventListener('click',async()=>{
+    if(!client)return;
+    accountButton.disabled=true;
+    const {error}=await client.auth.signOut();
+    accountButton.disabled=false;
+    if(error){alert(error.message);return;}
+    requireLogin();
+    setMode('login');
+  });
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!client||busy)return;
+    busy=true;submit.disabled=true;submit.textContent='Please wait…';message.textContent='';
+    const email=document.getElementById('lwaGateEmail').value.trim();
+    const pass=password.value;
+    const name=document.getElementById('lwaGateName').value.trim();
+    try{
+      if(mode==='signup'){
+        if(!name)throw new Error('Please enter your name.');
+        const {data,error}=await client.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+        if(error)throw error;
+        if(data.session){allowPage(data.user);}
+        else{message.textContent='Account बन गया है। Email में confirmation link खोलें, फिर यहाँ login करें.';}
+      }else{
+        const {data,error}=await client.auth.signInWithPassword({email,password:pass});
+        if(error)throw error;
+        allowPage(data.user);
+      }
+    }catch(error){message.textContent=error.message||'Login नहीं हो पाया। फिर कोशिश करें।';}
+    finally{busy=false;submit.disabled=false;submit.textContent=mode==='signup'?'Create New Account':'Login & Continue';}
+  });
+  (async()=>{
+    try{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      script.async=true;
+      await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>reject(new Error('Login service load नहीं हो पाई। Internet check करके refresh करें.'));document.head.appendChild(script);});
+      client=window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const {data,error}=await client.auth.getSession();
+      if(error)throw error;
+      if(data.session)allowPage(data.session.user);else requireLogin();
+      client.auth.onAuthStateChange((_event,session)=>{
+        if(session)allowPage(session.user);else requireLogin();
+      });
+    }catch(error){requireLogin();message.textContent=error.message||'Login service अभी उपलब्ध नहीं है।';}
+  })();
+})();
+</script>
 
 </body>
 </html>
