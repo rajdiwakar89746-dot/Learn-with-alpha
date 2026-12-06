@@ -96,3 +96,6 @@ $$;
 
 revoke all on function public.alpha_consume_scan_tokens(uuid, integer) from public, anon, authenticated;
 grant execute on function public.alpha_consume_scan_tokens(uuid, integer) to service_role;
+
+-- Trigger functions run through the trigger, not through the public RPC surface.
+revoke all on function public.alpha_create_scan_credits_for_new_user() from public, anon, authenticated;
