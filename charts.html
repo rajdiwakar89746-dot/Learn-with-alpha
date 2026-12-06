@@ -429,11 +429,28 @@ R.sw.forEach(s=>{if(s.i<a||s.i>b)return;const up=s.t=='H',col=(s.lb=='HH'||s.lb=
 if(AI.pt)R.pats.forEach(p=>{if(p.i<R.n-25||p.i<a||p.i>b)return;const k2=D[p.i],col=aiCol(p.d),x=X(p.i),below=p.d>0,y=below?Y(k2.l)+(AI.st?24:12):Y(k2.h)-(AI.st?24:12),w=g.measureText(p.n).width+8;
 g.fillStyle=col+'dd';g.beginPath();g.roundRect(x-w/2,y-7,w,14,4);g.fill();g.fillStyle='#fff';g.fillText(p.n,x,y+.5)});
 g.restore()}
-// ---- AI voice (speechSynthesis) ----
-function aiVoice(){const vs=window.speechSynthesis?speechSynthesis.getVoices():[];return vs.find(v=>/^hi[-_]IN/i.test(v.lang)&&/google|microsoft|neural|swara|madhur|natural/i.test(v.name))||vs.find(v=>/^hi/i.test(v.lang))||vs.find(v=>/^en[-_]IN/i.test(v.lang))||null}
-function aiSay(t,flush){if(!AI.vo||!window.speechSynthesis)return;if(flush)speechSynthesis.cancel();AIW.mute=1;const pn=$('#aip');
-t.split('।').map(s=>s.trim()).filter(Boolean).forEach(s=>{const u=new SpeechSynthesisUtterance(s+'।'),v=aiVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='hi-IN';u.rate=1;u.pitch=1;
-u.onstart=()=>pn&&pn.classList.add('sp');u.onend=u.onerror=()=>setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){AIW.mute=0;pn&&pn.classList.remove('sp')}},700);speechSynthesis.speak(u)})}
+// ---- OpenAI-powered AI voice (same server-side API key; no browser key exposure) ----
+let alphaAudio=null,alphaAudioUrl=null,alphaVoiceBusy=false;
+async function aiSay(t,flush){
+ if(!AI.vo||!t)return;
+ if(flush&&alphaAudio){alphaAudio.pause();alphaAudio.currentTime=0}
+ if(alphaVoiceBusy&&!flush)return;
+ alphaVoiceBusy=true;AIW.mute=1;const pn=$('#aip');pn&&pn.classList.add('sp');
+ try{
+  const response=await fetch('/api/alpha-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'speech',text:String(t).slice(0,1800)})});
+  if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'OpenAI voice unavailable')}
+  const blob=await response.blob();
+  if(alphaAudioUrl)URL.revokeObjectURL(alphaAudioUrl);
+  alphaAudioUrl=URL.createObjectURL(blob);alphaAudio=new Audio(alphaAudioUrl);
+  alphaAudio.onended=()=>{AIW.mute=0;alphaVoiceBusy=false;pn&&pn.classList.remove('sp');URL.revokeObjectURL(alphaAudioUrl);alphaAudioUrl=null};
+  alphaAudio.onerror=()=>{AIW.mute=0;alphaVoiceBusy=false;pn&&pn.classList.remove('sp')};
+  await alphaAudio.play();
+ }catch(e){
+  AIW.mute=0;alphaVoiceBusy=false;pn&&pn.classList.remove('sp');
+  console.warn('Alpha AI OpenAI voice:',e.message);
+  // Keep text available if audio generation or playback is unavailable.
+ }
+}
 function aiSpeech(){
 const R=AI.res;if(!R)return'अभी विश्लेषण के लिए पर्याप्त कैंडल नहीं हैं।';
 const sym=sy.replace('USDT',''),tt=AITF[tf]||tf,t0=R.trend;let s=(live?'':'ध्यान दें, यह सैंपल डेटा है, बाइनेंस से कनेक्ट नहीं हो पाया। ')+`${AISY[sym]||sym}, ${tt} चार्ट पर मार्केट स्ट्रक्चर ${t0>0?'बुलिश है। हायर हाई और हायर लो बन रहे हैं':t0<0?'बेयरिश है। लोअर हाई और लोअर लो बन रहे हैं':'साइडवेज़ है। प्राइस एक रेंज के अंदर चल रहा है'}।`;
