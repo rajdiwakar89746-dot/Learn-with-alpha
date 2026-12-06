@@ -869,46 +869,68 @@ function candleContext(arr){
   return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
 }
 function evaluateAlpha(m,w,h){
-  const md=direction(m),wd=direction(w),n=h.length,last=h[n-1],recent=h.slice(-3),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
-  let side=null,stop=null,why=[],gapPoints=null;
-  if(md==="up"&&wd==="up"){
+  const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
+  const blockers=[];
+  let side=null,stop=null,why=[],gapPoints=null,line=null,z=null;
+  // Monthly is the context filter, not a hard veto when it is neutral.
+  // Weekly and 4H must agree; an opposite Monthly trend blocks the setup.
+  const trendAligned=wd!=="neutral"&&hd===wd&&(md==="neutral"||md===wd);
+  if(!trendAligned){
+    if(md!=="neutral"&&wd!==md)blockers.push("Monthly and Weekly directions disagree");
+    if(wd==="neutral"||hd==="neutral")blockers.push("Weekly or 4H structure is not clear");
+    if(wd!=="neutral"&&hd!=="neutral"&&wd!==hd)blockers.push("Weekly and 4H directions disagree");
+  }
+  const longSide=trendAligned&&wd==="up",shortSide=trendAligned&&wd==="down";
+  if(longSide){
     const p=lo.slice(-2);
     if(p.length===2&&p[1].price>p[0].price){
-      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i),z=wickZone(h,"low",line);
-      gapPoints=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.l<=line*1.003&&c.c>line);
-      const confirm=recent.slice(-2).every((c,i,a)=>c.c>c.o&&(i===0||c.c>a[i-1].c));
+      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+      z=wickZone(h,"low",line); gapPoints=Math.abs(last.c-line);
+      const touch=recent.some(c=>c.l<=line*1.005&&c.c>=line);
+      const bullish=recent.slice(-3);
+      const confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[bullish.length-2].c;
       const gapAllowed=gapPoints<=500;
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c>line&&gapAllowed){
+      if(!z||z.count<2)blockers.push("Need at least two similar lower wicks near BLS");
+      if(z&&Math.abs(z.price-line)/line>.008)blockers.push("Lower-wick liquidity zone is too far from BLS");
+      if(!touch)blockers.push("Price has not retested and closed above BLS");
+      if(!confirm)blockers.push("Need 2–3 candle bullish follow-through");
+      if(!gapAllowed)blockers.push("Price is more than 500 points from BLS");
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.008&&touch&&confirm&&last.c>line&&gapAllowed){
         side="long";stop=Math.min(p[1].price,z.price)-line*.001;
-        why=["Monthly and Weekly swings are rising.","4H BLS rising support line is identified.","Similar lower wicks mark a liquidity zone ("+z.count+" matching wicks).","Support retest and two bullish follow-through candles are confirmed.","Gap from the 4H trendline: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; pattern is supporting context, not a standalone signal."];
+        why=["Weekly and 4H structure are bullish; Monthly is "+md+".","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
-    }
-  }else if(md==="down"&&wd==="down"){
+    }else blockers.push("Two rising 4H swing lows are not confirmed");
+  }else if(shortSide){
     const p=hi.slice(-2);
     if(p.length===2&&p[1].price<p[0].price){
-      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i),z=wickZone(h,"high",line);
-      gapPoints=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.h>=line*.997&&c.c<line);
-      const confirm=recent.slice(-2).every((c,i,a)=>c.c<c.o&&(i===0||c.c<a[i-1].c));
+      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+      z=wickZone(h,"high",line); gapPoints=Math.abs(last.c-line);
+      const touch=recent.some(c=>c.h>=line*.995&&c.c<=line);
+      const bearish=recent.slice(-3);
+      const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[bearish.length-2].c;
       const gapAllowed=gapPoints<=500;
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.004&&touch&&confirm&&last.c<line&&gapAllowed){
+      if(!z||z.count<2)blockers.push("Need at least two similar upper wicks near BRS");
+      if(z&&Math.abs(z.price-line)/line>.008)blockers.push("Upper-wick liquidity zone is too far from BRS");
+      if(!touch)blockers.push("Price has not retested and closed below BRS");
+      if(!confirm)blockers.push("Need 2–3 candle bearish follow-through");
+      if(!gapAllowed)blockers.push("Price is more than 500 points from BRS");
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.008&&touch&&confirm&&last.c<line&&gapAllowed){
         side="short";stop=Math.max(p[1].price,z.price)+line*.001;
-        why=["Monthly and Weekly swings are falling.","4H BRS falling resistance line is identified.","Similar upper wicks mark a liquidity zone ("+z.count+" matching wicks).","Resistance rejection and two bearish follow-through candles are confirmed.","Gap from the 4H trendline: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; pattern is supporting context, not a standalone signal."];
+        why=["Weekly and 4H structure are bearish; Monthly is "+md+".","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
-    }
+    }else blockers.push("Two falling 4H swing highs are not confirmed");
   }
   if(!side){
-    const gapNote=gapPoints!==null&&gapPoints>500?" The trendline gap is "+px(gapPoints)+" points, above the 500-point limit.":"";
-    return {status:"WAIT",md,wd,reason:["No complete setup: Monthly/Weekly alignment, 4H BRS/BLS trendline, at least two similar wicks, trendline retest, 2–3 candle follow-through and a gap no larger than 500 points are required."+gapNote+" Candle context ("+pattern.label+") cannot create a trade by itself."]};
+    const details=blockers.length?blockers.join("; "):"No valid trendline retest and confirmation yet";
+    return {status:"WAIT",md,wd,hd,reason:["WAIT — "+details+". Candle pattern ("+pattern.label+") alone cannot create a trade."]};
   }
   const entry=last.c,risk=Math.abs(entry-stop);
-  if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,reason:["The trendline stop is not valid. Waiting for a clearer setup."]};
+  if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,hd,reason:["WAIT — calculated trendline Stop Loss is invalid; waiting for a clearer setup."]};
   const sign=side==="long"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
   const opposing=side==="long"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
   const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
-  return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop:stop,t1:t1,t2:t2ok?t2raw:null,md:md,wd:wd,gapPoints,pattern:pattern.label,reason:why.concat(["Stop-loss is beyond the trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only if the next market-structure level allows it."])};
+  return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop,t1,t2:t2ok?t2raw:null,md,wd,hd,gapPoints,pattern:pattern.label,reason:why.concat(["Stop Loss is beyond the relevant trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only when market structure allows it."])};
 }
 async function runAlphaAnalysis(){
   const b=$("#startAnalyzing");
