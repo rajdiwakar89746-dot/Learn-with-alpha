@@ -470,27 +470,6 @@ table{min-width:640px}
       <div><small>T1 / T2</small><b id="vTarget">–</b></div>
     </div>
     <button class="btn primary" id="startAnalyzing" type="button">Start Analyzing</button>
-    <div class="v-foot">Only confirmed Alpha Strategy setups are shown. No setup = WAIT.</div>
-  </div>
-  </div>
-</div></div>
-
-
-
-<!-- LIVE CHART -->
-<section id="live" style="padding-top:20px"><div class="wrap">
-  <h2>Charts, levels and reasons, together.</h2>
-  <p class="lead">Analysis follows your study: Monthly → Weekly → 4H, BRS/BLS trendline, liquidity wicks and 2–3 candle confirmation.</p>
-  <div class="panel">
-    <div class="controls">
-      <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
-      <div class="seg" id="tfSeg" role="group" aria-label="Timeframe"></div>
-    </div>
-    <div class="chartbox tv-chart-frame">
-      <div id="tradingViewChart" class="tradingview-mount" aria-label="TradingView live chart">
-        <div class="tv-loading">Loading TradingView chart…</div>
-      </div>
-    </div>
     <div class="position-tool" id="positionTool" hidden>
       <div class="position-tool-head">
         <div><h3>Long / Short Position</h3><p id="positionStatus">Waiting for Alpha Strategy analysis</p></div>
@@ -511,6 +490,27 @@ table{min-width:640px}
         <div><small>T2 · 1:5</small><b id="positionT2Value">–</b></div>
       </div>
       <p class="position-note" id="positionMessage">Run Start Analyzing to prefill the strategy Entry and Stop Loss. You can also enter your own levels.</p>
+    </div>
+    <div class="v-foot">Only confirmed Alpha Strategy setups are shown. No setup = WAIT.</div>
+  </div>
+  </div>
+</div></div>
+
+
+
+<!-- LIVE CHART -->
+<section id="live" style="padding-top:20px"><div class="wrap">
+  <h2>Charts, levels and reasons, together.</h2>
+  <p class="lead">Analysis follows your study: Monthly → Weekly → 4H, BRS/BLS trendline, liquidity wicks and 2–3 candle confirmation.</p>
+  <div class="panel">
+    <div class="controls">
+      <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
+      <div class="seg" id="tfSeg" role="group" aria-label="Timeframe"></div>
+    </div>
+    <div class="chartbox tv-chart-frame">
+      <div id="tradingViewChart" class="tradingview-mount" aria-label="TradingView live chart">
+        <div class="tv-loading">Loading TradingView chart…</div>
+      </div>
     </div>
     <div class="stats">
       <div class="stat"><small>Price</small><b id="sPrice">–</b></div>
