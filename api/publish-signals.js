@@ -99,7 +99,7 @@ module.exports = async function publishAlphaSignals(req,res){
       const key=[symbol,tf,expected,signalTime].join('|');
       const ins=await fetch(base+'/rest/v1/alpha_telegram_signals?on_conflict=signal_key',{
         method:'POST',headers:{...dbHeaders,Prefer:'resolution=ignore-duplicates,return=representation'},
-        body:JSON.stringify({signal_key:key,symbol:symbol.replace(/USDT$/,'')+'/USDT',direction:expected,timeframe:tf,signal_time:signalTime,entry:verified.entry,stop_loss:verified.stop,target_1:verified.t1,target_2:verified.t2,status:'posted'})
+        body:JSON.stringify({signal_key:key,symbol:symbol.replace(/USDT$/,'')+'/USDT',direction:expected,timeframe:tf,signal_time:signalTime,entry:verified.entry,stop_loss:verified.stop,target_1:verified.t1,target_2:verified.t2,status:'posted',last_checked_at:new Date(signalTime).toISOString()})
       });
       if(!ins.ok)throw new Error('Signal log database insert failed');
       const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
@@ -115,7 +115,7 @@ module.exports = async function publishAlphaSignals(req,res){
       ]},options:{plugins:{legend:{labels:{color:'#ffffff'}},title:{display:true,text:symbol.replace(/USDT$/,'')+'/USDT · '+expected+' POSITION · '+tf,color:'#ffffff',font:{size:20}}},scales:{x:{ticks:{color:'#cbd5e1',maxTicksLimit:8},grid:{color:'#374151'}},y:{ticks:{color:'#cbd5e1'},grid:{color:'#374151'}}}}};
       const photo='https://quickchart.io/chart?width=1000&height=650&format=png&backgroundColor=%23201b27&c='+encodeURIComponent(JSON.stringify(chart));
       try{const sent=await telegram(token,'sendPhoto',{chat_id:chat,photo,caption,parse_mode:'HTML'});
-        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id})});
+        await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:'photo'})});
         posted++;
       }catch(sendError){
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
