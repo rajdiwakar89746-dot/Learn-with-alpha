@@ -858,7 +858,7 @@ function direction(arr){
   return "neutral";
 }
 function wickZone(arr,side,near){
-  const tail=arr.slice(-36),tol=near*.0015,vals=tail.map((c,i)=>({i:arr.length-tail.length+i,p:side==="low"?c.l:c.h}));
+  const tail=arr.slice(-36),tol=near*.003,vals=tail.map((c,i)=>({i:arr.length-tail.length+i,p:side==="low"?c.l:c.h}));
   let best=null;vals.forEach(v=>{const g=vals.filter(x=>Math.abs(x.p-v.p)<=tol);if(g.length>=2&&(!best||g.length>best.length))best=g;});
   return best?{price:best.reduce((a,x)=>a+x.p,0)/best.length,count:best.length}:null;
 }
