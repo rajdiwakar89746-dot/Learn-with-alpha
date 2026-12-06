@@ -656,7 +656,13 @@
               }
               if (typeof window.alphaShowPaymentSuccess === 'function') window.alphaShowPaymentSuccess();
               else alert('Payment verified successfully.');
-              setTimeout(() => { window.location.href = '/student.html'; }, 1800);
+              if (verification.telegramInviteUrl) {
+                const joinNow = confirm('Your ₹299 Alpha Strategy payment is verified. Your Telegram access is valid for 30 days. Open your private Telegram invite now?');
+                if (joinNow) window.open(verification.telegramInviteUrl, '_blank', 'noopener');
+              } else if (verification.telegramMessage) {
+                alert(verification.telegramMessage);
+              }
+              setTimeout(() => { window.location.href = '/student.html'; }, 2200);
             } catch (verifyError) {
               console.error('Payment verification error:', verifyError);
               alert(verifyError.message || 'Payment verification is pending. Please contact the academy before trying again.');
