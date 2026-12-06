@@ -58,7 +58,7 @@ function evaluate(m,w,h){
   return {side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd};
 }
 async function getCandles(symbol,interval,limit){
-  const u='https://api.binance.com/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit;
+  const u='https://data-api.binance.vision/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit;
   const r=await fetch(u,{headers:{'Accept':'application/json'}});
   if(!r.ok)throw new Error('Binance HTTP '+r.status);
   const rows=await r.json();
