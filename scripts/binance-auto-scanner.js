@@ -107,10 +107,10 @@ async function main(){
       }catch(e){errors++;console.warn(item.symbol,e.message);}
       done++;
       if(done%25===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; errors ${errors}`);
-      await sleep(500);
+      await sleep(1500);
     }
   }
-  await Promise.all(Array.from({length:6},worker));
+  await Promise.all(Array.from({length:3},worker));
   const unique=new Map();
   for(const s of found){
     const key=[s.symbol,s.status,s.signalTime].join("|"),prev=unique.get(key);
