@@ -826,30 +826,24 @@ async function load(){
   draw();
 }
 async function fetchCandles(interval,limit,symbol=coin){
-  const productSymbol=String(symbol).toUpperCase().endsWith("USD")?String(symbol).toUpperCase():(SCAN_COINS.find(c=>c[0]===symbol)?.[3]||String(symbol).toUpperCase()+"USD");
-  const now=Math.floor(Date.now()/1000),tfSeconds={"1h":3600,"4h":14400,"1w":604800,"1M":86400}[interval]||3600;
-  const rawLimit=interval==="1M"?2000:Math.min(2000,(limit||180)+5);
-  const start=now-tfSeconds*rawLimit;
-  const resolution=interval==="1M"?"1d":interval;
-  const url="https://api.india.delta.exchange/v2/history/candles?resolution="+encodeURIComponent(resolution)+"&symbol="+encodeURIComponent(productSymbol)+"&start="+start+"&end="+now;
+  const productSymbol=String(symbol).toUpperCase().endsWith("USDT")?String(symbol).toUpperCase():(SCAN_COINS.find(c=>c[0]===symbol)?.[3]||String(symbol).toUpperCase()+"USDT");
+  const validIntervals={"1M":"1M","1w":"1w","4h":"4h","1h":"1h","15m":"15m","1d":"1d"};
+  const binanceInterval=validIntervals[interval]||"4h";
+  const wanted=Math.min(1500,Math.max(60,Number(limit)||180));
+  const url="https://fapi.binance.com/fapi/v1/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
     const response=await fetch(url,{cache:"no-store",signal:controller.signal});
-    if(!response.ok)throw new Error("Delta candles API HTTP "+response.status+" for "+productSymbol+" "+interval);
-    const payload=await response.json();
-    if(!payload.success||!Array.isArray(payload.result))throw new Error("Delta returned invalid candles for "+productSymbol);
-    let parsed=payload.result.map(x=>({t:Number(x.time)*1000,o:Number(x.open),h:Number(x.high),l:Number(x.low),c:Number(x.close)})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)).sort((a,b)=>a.t-b.t);
-    if(interval==="1M"){
-      const months=new Map();
-      parsed.forEach(c=>{const d=new Date(c.t),key=d.getUTCFullYear()+"-"+d.getUTCMonth();const old=months.get(key);if(!old)months.set(key,{...c});else{old.h=Math.max(old.h,c.h);old.l=Math.min(old.l,c.l);old.c=c.c;old.t=c.t;}});
-      parsed=[...months.values()];
+    if(!response.ok){
+      let detail="";try{const j=await response.json();detail=j.msg||"";}catch(_){}
+      throw new Error("Binance Futures candles HTTP "+response.status+" for "+productSymbol+(detail?": "+detail:""));
     }
-    parsed=parsed.slice(-(limit||180));
-    if(parsed.length<50)throw new Error("Not enough completed Delta "+interval+" candles for "+productSymbol);
-    const currentBucket=interval==="1M"?new Date().getUTCFullYear()+"-"+new Date().getUTCMonth():null;
-    if(interval==="1M"&&parsed.length&&(()=>{const d=new Date(parsed[parsed.length-1].t);return d.getUTCFullYear()+"-"+d.getUTCMonth()===currentBucket;})())parsed.pop();
-    else if(interval!=="1M"&&parsed.length&&parsed[parsed.length-1].t+tfSeconds*1000>Date.now())parsed.pop();
-    if(parsed.length<50)throw new Error("Not enough completed candles after removing the live candle for "+productSymbol);
+    const rows=await response.json();
+    if(!Array.isArray(rows))throw new Error("Binance returned invalid candles for "+productSymbol);
+    let parsed=rows.map(x=>({t:Number(x[0]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite));
+    // Binance includes the still-forming last candle. Strategy uses closed candles only.
+    if(parsed.length&&parsed[parsed.length-1].t+({"1M":30*86400000,"1w":7*86400000,"4h":4*3600000,"1h":3600000,"15m":900000,"1d":86400000}[binanceInterval]||3600000)>Date.now())parsed.pop();
+    if(parsed.length<50)throw new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol);
     return parsed;
   }finally{clearTimeout(timer);}
 }
@@ -948,28 +942,15 @@ function evaluateAlpha(m,w,h){
 }
 async function loadDeltaPerpetualUniverse(){
   if(deltaCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
-  const base="https://api.india.delta.exchange/v2/products";
-  let after=null, products=[],pages=0;
-  do{
-    const u=new URL(base);u.searchParams.set("contract_types","perpetual_futures");u.searchParams.set("states","live");u.searchParams.set("page_size","500");
-    if(after)u.searchParams.set("after",after);
-    const r=await fetch(u.toString(),{cache:"no-store"});
-    if(!r.ok)throw new Error("Delta products API HTTP "+r.status);
-    const j=await r.json();if(!j.success||!Array.isArray(j.result))throw new Error("Delta returned an invalid products list");
-    products.push(...j.result);after=j.meta&&j.meta.after||null;pages++;
-  }while(after&&pages<10);
-  const live=products.filter(p=>{
-    const type=p.contract_type||p.product_type||"";
-    const state=(p.state||"live").toLowerCase();
-    const sym=String(p.symbol||"").toUpperCase();
-    return type==="perpetual_futures"&&state==="live"&&/^[A-Z0-9]+USD$/.test(sym);
-  });
+  const url="https://fapi.binance.com/fapi/v1/exchangeInfo";
+  const response=await fetch(url,{cache:"no-store"});
+  if(!response.ok)throw new Error("Binance Futures exchange info HTTP "+response.status);
+  const payload=await response.json();
+  if(!Array.isArray(payload.symbols))throw new Error("Binance returned an invalid futures symbol list");
+  const live=payload.symbols.filter(p=>p.status==="TRADING"&&p.contractType==="PERPETUAL"&&p.quoteAsset==="USDT"&&p.marginAsset==="USDT"&&/^[A-Z0-9]+USDT$/.test(p.symbol));
   const seen=new Set();
-  SCAN_COINS=live.map(p=>{
-    const sym=String(p.symbol).toUpperCase(),baseSymbol=String(p.underlying_asset_symbol||p.underlying_asset?.symbol||sym.replace(/USD$/,"")).toUpperCase();
-    return [baseSymbol,p.description||baseSymbol,baseSymbol.slice(0,1),sym,p.id];
-  }).filter(p=>p[0]&&!seen.has(p[0])&&seen.add(p[0])).sort((a,b)=>a[0].localeCompare(b[0]));
-  if(!SCAN_COINS.length)throw new Error("No live Delta perpetual contracts were found.");
+  SCAN_COINS=live.map(p=>[p.baseAsset,p.baseAsset,p.baseAsset.slice(0,1),p.symbol,p.symbol]).filter(p=>p[0]&&!seen.has(p[0])&&seen.add(p[0])).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!SCAN_COINS.length)throw new Error("No live Binance USDT perpetual contracts were found.");
   deltaCatalogLoaded=true;
   return SCAN_COINS;
 }
@@ -983,7 +964,7 @@ async function runAlphaAnalysis(automatic=false){
     if(positionTool)positionTool.hidden=true;
     A=null;applyAnalysisToPosition(null);updateStrategyDashboard(null);
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
-    $("#vPair").textContent="Delta Exchange · Crypto Perpetuals";
+    $("#vPair").textContent="Binance · USDT Perpetual Futures";
     $("#vSub").textContent="Checking all live coins for a confirmed setup…";
     $("#alphaReason").textContent="Scanning the complete live Delta Exchange perpetual crypto list.";
   }
@@ -1027,7 +1008,7 @@ async function runAlphaAnalysis(automatic=false){
       coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed setup found."]};candles=current.data[2];
       buildSegs();mountTradingView();
       $("#vCall").textContent="NO SETUP FOUND";$("#vCall").className="v-call";
-      $("#vPair").textContent="Delta Exchange · All live crypto coins";
+      $("#vPair").textContent="Binance · All live USDT perpetuals";
       $("#vSub").textContent="No setup found in any coins.";
       $("#alphaReason").textContent="No setup found in any coins.";
     }
@@ -1046,7 +1027,7 @@ async function runAlphaAnalysis(automatic=false){
   }catch(e){
     if(!automatic){
       A=null;$("#vCall").textContent="DATA ERROR";$("#vCall").className="v-call";
-      $("#vPair").textContent="Delta Exchange · Scan unavailable";
+      $("#vPair").textContent="Binance Futures · Scan unavailable";
       $("#vSub").textContent="Market data could not be loaded. No setup result is being reported.";
       if(positionTool)positionTool.hidden=true;
     }
