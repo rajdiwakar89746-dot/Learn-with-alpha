@@ -51,14 +51,20 @@ module.exports=async function monitorTargets(req,res){
         const emoji=hit==="target_2_hit"?"🏆":hit==="target_1_hit"?"🎯":"🛑";
         const label=hit==="target_2_hit"?"TARGET 2 HIT":hit==="target_1_hit"?"TARGET 1 HIT":"STOP LOSS HIT";
         const text="⚡ <b>LEARN WITH ALPHA · "+emoji+" "+label+"</b>\n\n<b>"+row.symbol+"</b> · "+(long?"🟢 LONG / BUY":"🔴 SHORT / SELL")+"\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> "+row.timeframe+"\n<b>Entry:</b> "+fmt(row.entry)+"\n<b>Stop Loss:</b> "+fmt(sl)+"\n<b>T1 (1:2):</b> "+fmt(t1)+"\n<b>T2 (1:5):</b> "+(t2==null?"Not confirmed":fmt(t2))+"\n\n<b>Status:</b> "+emoji+" <b>"+label+"</b>\n<i>Target/stop checked against completed Binance 1-minute candles. Educational signal; manage risk.</i>";
-        const chartCandles=completed.slice(-60),labels=chartCandles.map(c=>new Date(Number(c[0])).toISOString().slice(11,16)),prices=chartCandles.map(c=>Number(c[4])),level=v=>labels.map(()=>v);
-        const chart={type:"line",data:{labels,datasets:[
-          {label:"Price",data:prices,borderColor:"#60a5fa",borderWidth:3,pointRadius:0,tension:.18},
-          {label:"Entry",data:level(Number(row.entry)),borderColor:"#facc15",borderDash:[7,5],pointRadius:0,borderWidth:2},
-          {label:"Stop Loss",data:level(sl),borderColor:"#ef4444",borderDash:[5,4],pointRadius:0,borderWidth:2},
-          {label:"Target 1",data:level(t1),borderColor:"#22c55e",borderDash:[5,4],pointRadius:0,borderWidth:2},
-          ...(t2==null?[]:[{label:"Target 2",data:level(t2),borderColor:"#16a34a",borderDash:[3,4],pointRadius:0,borderWidth:2}])
-        ]},options:{plugins:{legend:{labels:{color:"#ffffff"}},title:{display:true,text:row.symbol+" · "+row.direction+" · "+row.timeframe+" · "+label,color:"#ffffff",font:{size:20}}},scales:{x:{ticks:{color:"#cbd5e1",maxTicksLimit:8},grid:{color:"#374151"}},y:{ticks:{color:"#cbd5e1"},grid:{color:"#374151"}}}}};
+        const chartCandles=completed.slice(-65),labels=chartCandles.map(c=>new Date(Number(c[0])).toISOString().slice(11,16)),ohlc=chartCandles.map(c=>({x:new Date(Number(c[0])).toISOString().slice(11,16),o:Number(c[1]),h:Number(c[2]),l:Number(c[3]),c:Number(c[4])})),volumes=chartCandles.map(c=>Number(c[5]||0)),level=v=>labels.map(()=>v);
+        const targetForBox=t2==null?t1:t2;
+        const positionAnnotations={
+          positionProfit:{type:"box",yMin:long?Number(row.entry):targetForBox,yMax:long?targetForBox:Number(row.entry),backgroundColor:"rgba(16,185,129,0.18)",borderWidth:0},
+          positionRisk:{type:"box",yMin:Math.min(Number(row.entry),sl),yMax:Math.max(Number(row.entry),sl),backgroundColor:"rgba(239,68,68,0.20)",borderWidth:0},
+          entryLine:{type:"line",yMin:Number(row.entry),yMax:Number(row.entry),borderColor:"#facc15",borderWidth:2,borderDash:[6,4],label:{display:true,content:"ENTRY "+fmt(row.entry),color:"#111827",backgroundColor:"#facc15",position:"end"}},
+          stopLine:{type:"line",yMin:sl,yMax:sl,borderColor:"#ef4444",borderWidth:2,label:{display:true,content:"STOP "+fmt(sl),color:"#ffffff",backgroundColor:"#dc2626",position:"end"}},
+          target1Line:{type:"line",yMin:t1,yMax:t1,borderColor:"#22c55e",borderWidth:2,borderDash:[5,3],label:{display:true,content:"TARGET 1 "+fmt(t1),color:"#ffffff",backgroundColor:"#15803d",position:"end"}},
+          ...(t2==null?[]:[{target2Line:{type:"line",yMin:t2,yMax:t2,borderColor:"#10b981",borderWidth:2,borderDash:[5,3],label:{display:true,content:"TARGET 2 "+fmt(t2),color:"#ffffff",backgroundColor:"#047857",position:"end"}}}].reduce((acc,x)=>Object.assign(acc,x),{}))
+        };
+        const chart={type:"candlestick",data:{datasets:[
+          {label:row.symbol,data:ohlc,color:{up:"#26a69a",down:"#ef5350",unchanged:"#9ca3af"},borderColor:{up:"#26a69a",down:"#ef5350",unchanged:"#9ca3af"}},
+          {type:"bar",label:"Volume",data:volumes,backgroundColor:chartCandles.map(c=>Number(c[4])>=Number(c[1])?"rgba(38,166,154,0.45)":"rgba(239,83,80,0.45)"),yAxisID:"volume",barPercentage:.85}
+        ]},options:{plugins:{legend:{display:false},title:{display:true,text:row.symbol+"  ·  "+row.direction+" POSITION  ·  "+row.timeframe+"  ·  "+label,color:"#f3f4f6",font:{size:20,weight:"bold"}},annotation:{annotations:positionAnnotations}},scales:{x:{type:"category",ticks:{color:"#9ca3af",maxTicksLimit:8},grid:{color:"rgba(148,163,184,0.12)"}},y:{position:"right",ticks:{color:"#d1d5db"},grid:{color:"rgba(148,163,184,0.15)"}},volume:{position:"left",display:false,beginAtZero:true,grid:{display:false}}}}};
         const photo="https://quickchart.io/chart?width=1000&height=650&format=png&backgroundColor=%23201b27&c="+encodeURIComponent(JSON.stringify(chart));
         await telegram(token,"sendPhoto",{chat_id:chat,photo,caption:text,parse_mode:"HTML"});
         patch.status=hit;
