@@ -864,7 +864,9 @@ function sparkSvg(arr, w = 96, h = 26){
 }
 function quickView(){ return null; }
 function renderMarkets(){
-  $("#pricebar").innerHTML = ["BTC","ETH","SOL","BNB"].map(s => {
+  $("#pricebar").innerHTML = ""; /* top price strip intentionally hidden */
+  /* legacy price strip renderer removed */
+  /* $("#pricebar").innerHTML = ["BTC","ETH","SOL","BNB"].map(s => {
     const t = tickers[s]; if (!t) return `<span class="pill"><b>${s}</b> –</span>`;
     const ch = +t.priceChangePercent;
     return `<span class="pill"><b>${s}</b> ${px(+t.lastPrice)} <span class="${ch>=0?"up":"down"}">${ch>=0?"+":""}${ch.toFixed(2)}%</span></span>`;
@@ -1592,7 +1594,7 @@ applyTheme(root.getAttribute("data-theme") || "light");
 
 /* ---------- init ---------- */
 buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit();
-setInterval(() => { load(); loadTickers(); }, 30000);
+setInterval(() => { loadTickers(); }, 30000);
 </script>
 </body>
 </html>
