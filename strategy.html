@@ -1885,74 +1885,7 @@ setInterval(() => { loadTickers(); }, 30000);
 </script>
 
 
-<script>
-(function(){
-  const SUPABASE_URL="https://ipfovjhslrquheuyabsg.supabase.co";
-  const SUPABASE_KEY="sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
-  const FUNCTION_URL=SUPABASE_URL+"/functions/v1/alpha-whatsapp-alerts";
-  let clientPromise=null;
-  async function getClient(){
-    if(!clientPromise) clientPromise=(async()=>{
-      if(!window.supabase?.createClient){
-        await new Promise((resolve,reject)=>{
-          const s=document.createElement("script");
-          s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-          s.onload=resolve;s.onerror=()=>reject(new Error("Login service could not load."));
-          document.head.appendChild(s);
-        });
-      }
-      return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-    })();
-    return clientPromise;
-  }
-  async function callAlerts(body){
-    const client=await getClient();
-    const {data:{session}}=await client.auth.getSession();
-    if(!session?.access_token) throw new Error("Please login to Learn With Alpha first.");
-    const response=await fetch(FUNCTION_URL,{method:"POST",headers:{
-      "Authorization":"Bearer "+session.access_token,
-      "apikey":SUPABASE_KEY,
-      "Content-Type":"application/json"
-    },body:JSON.stringify(body)});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(result.error||"WhatsApp alert service is not ready yet.");
-    return result;
-  }
-  const form=document.getElementById("alphaWhatsAppForm");
-  const status=document.getElementById("alphaWhatsAppStatus");
-  const subscribe=document.getElementById("alphaWhatsAppSubscribe");
-  const unsubscribe=document.getElementById("alphaWhatsAppUnsubscribe");
-  if(form) form.addEventListener("submit",async e=>{
-    e.preventDefault();subscribe.disabled=true;status.textContent="Saving your private WhatsApp preference…";
-    try{
-      await callAlerts({action:"subscribe",phone:document.getElementById("alphaWhatsAppPhone").value,consent:document.getElementById("alphaWhatsAppConsent").checked});
-      status.textContent="WhatsApp alerts enabled. You can unsubscribe anytime.";
-      form.reset();
-    }catch(error){status.textContent=error.message;}
-    finally{subscribe.disabled=false;}
-  });
-  if(unsubscribe) unsubscribe.addEventListener("click",async()=>{
-    unsubscribe.disabled=true;status.textContent="Updating your alert preference…";
-    try{await callAlerts({action:"unsubscribe"});status.textContent="You are unsubscribed. No further trade alerts will be sent.";}
-    catch(error){status.textContent=error.message;}
-    finally{unsubscribe.disabled=false;}
-  });
-  window.publishAlphaWhatsAppSignals=async function(signals){
-    try{
-      const client=await getClient();
-      const {data:{session}}=await client.auth.getSession();
-      if(!session?.access_token)return;
-      for(const s of signals){
-        await fetch(FUNCTION_URL,{method:"POST",headers:{
-          "Authorization":"Bearer "+session.access_token,
-          "apikey":SUPABASE_KEY,
-          "Content-Type":"application/json"
-        },body:JSON.stringify({action:"signal",symbol:s.symbol,direction:s.status,timeframe:s.entryTF,entry:s.e,stopLoss:s.stop,target1:s.t1,target2:s.t2??null})});
-      }
-    }catch(_){}
-  };
-})();
-</script>
+>
 
 </body>
 </html>
