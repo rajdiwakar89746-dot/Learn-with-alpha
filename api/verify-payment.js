@@ -98,20 +98,31 @@ module.exports = async function verifyPayment(req, res) {
       });
     if (!updatePayment.ok) throw new Error('Payment confirmed, but payment history could not be updated. Retry verification.');
 
+    const courseResponse = await dbRequest(url, secretKey,
+      'courses?select=slug&id=eq.' + encodeURIComponent(pending.course_id));
+    if (!courseResponse.ok) throw new Error('Could not identify the purchased course.');
+    const courseRows = await courseResponse.json();
+    const isAlphaStrategy = courseRows[0]?.slug === 'alpha-strategy';
+    const paymentCreatedAt = Number(confirmedPayment.created_at);
+    const expiresAt = isAlphaStrategy && Number.isFinite(paymentCreatedAt) && paymentCreatedAt > 0
+      ? new Date(paymentCreatedAt * 1000 + 30 * 24 * 60 * 60 * 1000).toISOString()
+      : null;
+    const entitlementPayload = {
+      user_id: user.id, course_id: pending.course_id, status: 'active',
+      payment_provider: 'razorpay', provider_order_id: orderId,
+      provider_payment_id: paymentId, granted_at: new Date().toISOString()
+    };
+    if (isAlphaStrategy) entitlementPayload.expires_at = expiresAt;
     const grant = await dbRequest(url, secretKey, 'course_entitlements?on_conflict=provider_payment_id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({
-        user_id: user.id, course_id: pending.course_id, status: 'active',
-        payment_provider: 'razorpay', provider_order_id: orderId,
-        provider_payment_id: paymentId, granted_at: new Date().toISOString()
-      })
+      body: JSON.stringify(entitlementPayload)
     });
     if (!grant.ok) {
       console.error('Entitlement grant failed:', await grant.text());
       return json(res, 503, { verified: false, error: 'Payment was captured, but course activation is delayed. Contact support with your order ID.' });
     }
-    return json(res, 200, { verified: true, courseId: pending.course_id, message: 'Payment captured and course access activated.' });
+    return json(res, 200, { verified: true, courseId: pending.course_id, ...(isAlphaStrategy ? { expiresAt } : {}), message: isAlphaStrategy ? 'Payment captured. Alpha Strategy access is active for 30 days.' : 'Payment captured and course access activated.' });
   } catch (error) {
     console.error('Payment verification failed:', error.message);
     return json(res, 502, { verified: false, error: 'Could not finish secure payment verification. Please do not pay again; contact support if money was deducted.' });
