@@ -790,9 +790,9 @@ function buildSegs(){
 }
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-coin]"), t = e.target.closest("[data-tf]"), a = e.target.closest("[data-analyze]");
-  if (c) { coin = c.dataset.coin; buildSegs(); load(); }
-  if (t) { tf = t.dataset.tf; buildSegs(); load(); }
-  if (a) { coin = a.dataset.analyze; tf="4h"; buildSegs(); load().then(() => runAlphaAnalysis()); $("#live").scrollIntoView({behavior:"smooth"}); }
+  if (c) { coin = c.dataset.coin; buildSegs(); load(); mountTradingView(); }
+  if (t) { tf = t.dataset.tf; buildSegs(); load(); mountTradingView(); }
+  if (a) { coin = a.dataset.analyze; tf="4h"; buildSegs(); runAlphaAnalysis(); $("#live").scrollIntoView({behavior:"smooth"}); }
 });
 $("#startAnalyzing").addEventListener("click", () => runAlphaAnalysis());
 
@@ -1019,38 +1019,9 @@ function renderDevices(){
   $("#dashRows").innerHTML = '<div class="dash-row">Run Start Analyzing to see the Alpha Strategy result.</div>';
   $("#chatMsgs").innerHTML = '<div>Alpha Strategy checks Monthly → Weekly → 4H, BRS/BLS, liquidity wicks and candle confirmation. No confirmed setup = WAIT.</div>';
 }
-/* ---------- analysis (teaching rule only) ---------- */
+/* ---------- Alpha Strategy result state ---------- */
 let A = null;
-const sma = (arr, n, i) => { let s=0; for(let j=i-n+1;j<=i;j++) s+=arr[j].c; return s/n; };
-function analyse(){ A=null; }
-
-/* ---------- canvas chart ---------- */
-const cv = $("#chart"), ctx = cv.getContext("2d");
-function draw(){
-  if (!candles.length) return;
-  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
-  const C = {grid:g("--grid"), muted:g("--muted"), up:g("--up"), down:g("--down"), blue:g("--blue"), ink:g("--ink"), onLabel: document.documentElement.dataset.theme==="dark" ? "#0B0E24" : "#fff"};
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
-  const view = candles.slice(-80), R = 74, B = 6, T = 8, cw = (W-R)/view.length;
-  const lv = A && A.status!=="WAIT" ? [A.e,A.stop,A.t1,A.t2].filter(Number.isFinite) : []; let hi = Math.max(...view.map(c=>c.h), ...lv), lo = Math.min(...view.map(c=>c.l), ...lv);
-  const pad = (hi-lo)*.06; hi += pad; lo -= pad;
-  const y = v => T + (hi-v)/(hi-lo)*(H-T-B);
-  ctx.font = "12px IBM Plex Sans, sans-serif"; ctx.textBaseline = "middle";
-  for (let i=0;i<=4;i++){ const v = lo+(hi-lo)*i/4, yy = y(v); ctx.strokeStyle=C.grid; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(W-R,yy); ctx.stroke(); ctx.fillStyle=C.muted; ctx.fillText(px(v), W-R+8, yy); }
-  view.forEach((c,i) => {
-    const x = i*cw + cw/2, up = c.c >= c.o; ctx.strokeStyle = ctx.fillStyle = up ? C.up : C.down;
-    ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x,y(c.h)); ctx.lineTo(x,y(c.l)); ctx.stroke();
-    const top = y(Math.max(c.o,c.c)), h = Math.max(1, Math.abs(y(c.o)-y(c.c))); ctx.fillRect(x-cw*.32, top, cw*.64, h);
-  });
-  if(A && A.status!=="WAIT"){
-    [["T2",A.t2,"#8A92B8"],["T1",A.t1,C.up],["Entry",A.e,C.ink],["Stop",A.stop,C.down]].filter(x=>Number.isFinite(x[1])).forEach(([l,v,col])=>{
-      const yy=y(v);ctx.strokeStyle=col;ctx.setLineDash([6,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(W-R,yy);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle=col;ctx.fillRect(W-R+2,yy-10,R-4,20);ctx.fillStyle=C.onLabel;ctx.fillText(l,W-R+8,yy);
-    });
-  }
-}
-window.addEventListener("resize", draw);
+function draw(){ /* The embedded TradingView widget renders the chart. */ }
 
 /* ---------- live news on a real world map ---------- */
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1708,6 +1679,7 @@ function applyTheme(t){
   themeBtn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#000000" : "#FFFFFF";
   draw();
+  if (typeof mountTradingView === "function") mountTradingView();
   globeTheme();
 }
 themeBtn.addEventListener("click", () => {
@@ -1718,7 +1690,7 @@ themeBtn.addEventListener("click", () => {
 applyTheme(root.getAttribute("data-theme") || "light");
 
 /* ---------- init ---------- */
-buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit();
+buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit(); mountTradingView(); applyAnalysisToPosition(null);
 setInterval(() => { loadTickers(); }, 30000);
 </script>
 </body>
