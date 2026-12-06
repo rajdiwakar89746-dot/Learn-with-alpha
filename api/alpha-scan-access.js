@@ -32,7 +32,7 @@ async function telegram(token, method, payload) {
   return data.result;
 }
 async function authenticate(req, url, anonKey) {
-  const token = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token) return null;
   const response = await fetch(url + '/auth/v1/user', {
     headers: { apikey: anonKey, Authorization: 'Bearer ' + token }
@@ -47,7 +47,7 @@ function validateTelegramLogin(payload, botToken) {
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isFinite(authDate) || authDate > now + 30 || now - authDate > 86400) return false;
   const check = Object.keys(payload).filter(k => k !== 'hash' && payload[k] !== undefined && payload[k] !== null)
-    .sort().map(k => k + '=' + String(payload[k])).join('\\n');
+    .sort().map(k => k + '=' + String(payload[k])).join('\n');
   const secret = crypto.createHash('sha256').update(botToken).digest();
   const expected = crypto.createHmac('sha256', secret).update(check).digest('hex');
   return timingSafeEqualHex(expected, String(payload.hash));
@@ -88,7 +88,7 @@ async function verifyBotAdmin(botToken, chatId) {
 }
 module.exports = async function alphaScanAccess(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { ok: false, error: 'POST required' }); }
-  const url = (process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY || '';
   const secret = process.env.SUPABASE_SECRET_KEY || '';
   const botToken = process.env.BOT_TOKEN || '';
