@@ -7,7 +7,7 @@ const { spawnSync } = require('node:child_process');
 
 const api = fs.readFileSync('api/alpha-scan-access.js', 'utf8');
 const html = fs.readFileSync('strategy.html', 'utf8');
-const migration = fs.readFileSync('supabase/migrations/202612060001_alpha_scan_access.sql', 'utf8');
+const migration = fs.readFileSync('supabase/migrations/20261206134913_alpha_scan_access.sql', 'utf8');
 
 for (const token of [
   'alpha_consume_scan_tokens', 'getChatMember', 'validateTelegramLogin',
