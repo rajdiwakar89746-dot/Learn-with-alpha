@@ -923,38 +923,38 @@ function evaluateAlpha(m,w,h){
     const p=lo.slice(-2);
     if(p.length===2&&p[1].price>p[0].price){
       line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      z=wickZone(h,"low",line); gapPoints=Math.abs(last.c-line);
+      z=wickZone(h,"low",line); gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
       const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
       const bullish=recent.slice(-3);
       const confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-      const gapAllowed=gapPoints<=500;
+      const gapAllowed=gapPoints<=1.2;
       if(!z||z.count<2)blockers.push("Need at least two similar lower wicks near BLS");
       if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Lower-wick liquidity zone is too far from BLS");
       if(!touch)blockers.push("Price has not retested and closed above BLS");
       if(!confirm)blockers.push("Need 2–3 candle bullish follow-through");
-      if(!gapAllowed)blockers.push("Price is more than 500 points from BLS");
+      if(!gapAllowed)blockers.push("Price is more than 1.2% from BLS");
       if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapAllowed){
         side="long";stop=Math.min(p[1].price,z.price)-line*.001;
-        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bullish.","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
+        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bullish.","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+"% from the trendline (maximum 1.2%).","Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
     }else blockers.push("Two rising swing lows on the selected entry timeframe are not confirmed");
   }else if(shortSide){
     const p=hi.slice(-2);
     if(p.length===2&&p[1].price<p[0].price){
       line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      z=wickZone(h,"high",line); gapPoints=Math.abs(last.c-line);
+      z=wickZone(h,"high",line); gapPoints=Math.abs(last.c-line)/Math.max(Math.abs(line),1e-12)*100;
       const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
       const bearish=recent.slice(-3);
       const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-      const gapAllowed=gapPoints<=500;
+      const gapAllowed=gapPoints<=1.2;
       if(!z||z.count<2)blockers.push("Need at least two similar upper wicks near BRS");
       if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Upper-wick liquidity zone is too far from BRS");
       if(!touch)blockers.push("Price has not retested and closed below BRS");
       if(!confirm)blockers.push("Need 2–3 candle bearish follow-through");
-      if(!gapAllowed)blockers.push("Price is more than 500 points from BRS");
+      if(!gapAllowed)blockers.push("Price is more than 1.2% from BRS");
       if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapAllowed){
         side="short";stop=Math.max(p[1].price,z.price)+line*.001;
-        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bearish.","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
+        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bearish.","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+"% from the trendline (maximum 1.2%).","Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
       }
     }else blockers.push("Two falling swing highs on the selected entry timeframe are not confirmed");
   }
@@ -972,10 +972,18 @@ function evaluateAlpha(m,w,h){
 }
 async function loadBinanceSpotUniverse(){
   if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
-  const response=await fetch("https://api.binance.com/api/v3/exchangeInfo",{cache:"no-store"});
-  if(!response.ok)throw new Error("Binance Spot exchange info HTTP "+response.status);
-  const payload=await response.json();
-  if(!Array.isArray(payload.symbols))throw new Error("Binance returned an invalid Spot symbol list");
+  const bases=["https://api.binance.com","https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
+  let payload=null,lastError=null;
+  for(const base of bases){
+    try{
+      const response=await fetch(base+"/api/v3/exchangeInfo",{cache:"no-store",headers:{Accept:"application/json"}});
+      if(!response.ok)throw new Error("HTTP "+response.status+" from "+base);
+      const data=await response.json();
+      if(!Array.isArray(data.symbols))throw new Error("Invalid exchangeInfo response from "+base);
+      payload=data;break;
+    }catch(error){lastError=error;}
+  }
+  if(!payload)throw new Error("All Binance Spot exchange-info endpoints failed: "+(lastError?.message||"unknown error"));
   const live=payload.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
   const seen=new Set();
   SCAN_COINS=live.map(p=>[p.baseAsset,p.baseAsset,p.baseAsset.slice(0,1),p.symbol,p.symbol]).filter(p=>p[0]&&!seen.has(p[0])&&seen.add(p[0])).sort((a,b)=>a[0].localeCompare(b[0]));
