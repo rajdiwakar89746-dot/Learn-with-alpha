@@ -11,6 +11,35 @@ module.exports = async function alphaAI(req, res) {
 
   try {
     const body = req.body || {};
+    if (body.action === 'speech') {
+      const text = typeof body.text === 'string' ? body.text.trim().slice(0, 1800) : '';
+      if (!text) return json(res, 400, { error: 'Text is required for speech.' });
+      const spoken = await fetch('https://api.openai.com/v1/audio/speech', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: process.env.ALPHA_AI_TTS_MODEL || 'gpt-4o-mini-tts',
+          voice: process.env.ALPHA_AI_TTS_VOICE || 'alloy',
+          input: text,
+          instructions: 'Speak clearly and naturally in Hindi. Keep a friendly, calm, knowledgeable Indian Hindi voice. Preserve English trading terms naturally.',
+          response_format: 'mp3'
+        })
+      });
+      if (!spoken.ok) {
+        const err = await spoken.json().catch(() => ({}));
+        console.error('Alpha AI speech upstream error:', spoken.status, err?.error?.code || err?.error?.type || 'unknown');
+        return json(res, spoken.status === 429 ? 429 : 502, {
+          error: spoken.status === 401 ? 'OpenAI API key is not valid.' :
+            spoken.status === 429 ? 'Alpha AI voice is busy. Please try again shortly.' :
+            'Alpha AI voice is temporarily unavailable.'
+        });
+      }
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      const audio = Buffer.from(await spoken.arrayBuffer());
+      return res.status(200).send(audio);
+    }
     const question = typeof body.question === 'string' ? body.question.trim().slice(0, 1200) : '';
     const chart = body.chart && typeof body.chart === 'object' ? body.chart : {};
     const safe = {
