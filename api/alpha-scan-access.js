@@ -107,13 +107,13 @@ module.exports = async function alphaScanAccess(req, res) {
       const tgUser = body.telegram;
       if (!validateTelegramLogin(tgUser, botToken)) return json(res, 400, { ok: false, error: 'Telegram login could not be verified. Try linking again.' });
       await verifyBotAdmin(botToken, chatId);
-      const membership = await getMembership(botToken, chatId, String(tgUser.id));
+      const membership = await getMembership(botToken, chatId, Number(tgUser.id));
       if (!membership.active) return json(res, 403, { ok: false, error: 'Join Alpha Premium Signals first, then link your Telegram account.', membership: membership.status });
       const response = await db(url, secret, 'alpha_telegram_user_links?on_conflict=user_id', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         body: JSON.stringify({
-          user_id: user.id, telegram_user_id: String(tgUser.id),
+          user_id: user.id, telegram_user_id: Number(tgUser.id),
           telegram_username: tgUser.username ? String(tgUser.username).slice(0, 64) : null,
           updated_at: new Date().toISOString()
         })
@@ -132,7 +132,7 @@ module.exports = async function alphaScanAccess(req, res) {
       let unlimited = false, membership = 'not_linked';
       if (link) {
         await verifyBotAdmin(botToken, chatId);
-        const result = await getMembership(botToken, chatId, String(link.telegram_user_id));
+        const result = await getMembership(botToken, chatId, Number(link.telegram_user_id));
         membership = result.status;
         unlimited = result.active;
       }
