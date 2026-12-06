@@ -1022,6 +1022,14 @@ async function runAlphaAnalysis(automatic=false){
       if(!prev||x.entryTF==="4H")unique.set(key,x);
     });
     const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="4H"?-1:1));
+    // Publish only confirmed candidates; the server independently rechecks fresh completed Binance candles.
+    if(confirmed.length){
+      try{
+        const publishResponse=await fetch("/api/publish-signals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:confirmed.map(x=>({symbol:x.binanceSymbol,status:x.status,entryTF:x.entryTF,signalTime:x.signalTime}))})});
+        if(!publishResponse.ok) console.warn("Telegram signal publishing unavailable:",await publishResponse.text());
+        else console.info("Alpha Telegram signal publisher:",await publishResponse.json());
+      }catch(publishError){console.warn("Alpha Telegram signal publishing unavailable:",publishError.message);}
+    }
     const resultRows=$("#scanResultRows"),countEl=$("#scanCount");
     if(countEl)countEl.textContent=scan.length+" Binance Spot pairs checked · "+confirmed.length+" setups · "+errors.length+" skipped";
     if(resultRows){
