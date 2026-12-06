@@ -126,8 +126,27 @@ header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:
 .seg{display:flex;gap:4px;flex-wrap:wrap}
 .seg button{font-family:var(--body);font-weight:600;font-size:14px;padding:7px 13px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.chartbox{position:relative;height:380px}
-canvas{width:100%;height:100%;display:block}
+.chartbox{position:relative;height:560px}
+.tradingview-mount,.tradingview-widget-container{width:100%;height:100%;min-height:520px}
+.tradingview-widget-container__widget{height:calc(100% - 32px);width:100%}
+.tv-loading{height:100%;min-height:520px;display:grid;place-items:center;color:var(--muted);background:var(--soft);border-radius:12px}
+.position-tool{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
+.position-tool-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.position-tool h3{margin:0;font-size:19px}
+.position-tool p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.position-switch{display:flex;gap:8px;flex-wrap:wrap}
+.position-switch button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+.position-switch button.active.long{background:rgba(34,197,94,.14);border-color:#22c55e;color:#16a34a}
+.position-switch button.active.short{background:rgba(239,68,68,.14);border-color:#ef4444;color:#dc2626}
+.position-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.position-inputs label{display:grid;gap:7px;font-size:12px;color:var(--muted);font-weight:700}
+.position-inputs input{width:100%;min-width:0;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+.position-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:14px}
+.position-levels div{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}
+.position-levels small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
+.position-levels b{display:block;font-size:clamp(12px,1.5vw,16px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.position-note{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.5}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.chartbox{height:440px}.tradingview-mount,.tradingview-widget-container{min-height:420px}.position-inputs{grid-template-columns:1fr}.position-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
 .stat{background:var(--soft);border-radius:12px;padding:12px 14px}
 .stat small{color:var(--muted);font-size:12px;display:block}
@@ -467,7 +486,32 @@ table{min-width:640px}
       <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
       <div class="seg" id="tfSeg" role="group" aria-label="Timeframe"></div>
     </div>
-    <div class="chartbox"><canvas id="chart" role="img" aria-label="Live candlestick chart with stop, entry and target levels"></canvas></div>
+    <div class="chartbox tv-chart-frame">
+      <div id="tradingViewChart" class="tradingview-mount" aria-label="TradingView live chart">
+        <div class="tv-loading">Loading TradingView chart…</div>
+      </div>
+    </div>
+    <div class="position-tool" id="positionTool">
+      <div class="position-tool-head">
+        <div><h3>Long / Short Position</h3><p id="positionStatus">Waiting for Alpha Strategy analysis</p></div>
+        <div class="position-switch">
+          <button type="button" id="longPosition" class="active long">Long Position</button>
+          <button type="button" id="shortPosition">Short Position</button>
+        </div>
+      </div>
+      <div class="position-inputs">
+        <label>Entry Price<input id="positionEntry" type="number" step="any" inputmode="decimal" placeholder="Enter entry price"></label>
+        <label>Stop Loss<input id="positionStop" type="number" step="any" inputmode="decimal" placeholder="Enter stop-loss price"></label>
+      </div>
+      <div class="position-levels">
+        <div><small>Entry</small><b id="positionEntryValue">–</b></div>
+        <div><small>Stop Loss</small><b id="positionStopValue">–</b></div>
+        <div><small>Risk Distance</small><b id="positionRiskValue">–</b></div>
+        <div><small>T1 · 1:2</small><b id="positionT1Value">–</b></div>
+        <div><small>T2 · 1:5</small><b id="positionT2Value">–</b></div>
+      </div>
+      <p class="position-note" id="positionMessage">Run Start Analyzing to prefill the strategy Entry and Stop Loss. You can also enter your own levels.</p>
+    </div>
     <div class="stats">
       <div class="stat"><small>Price</small><b id="sPrice">–</b></div>
       <div class="stat"><small>Trend rule</small><b id="sTrend">–</b></div>
