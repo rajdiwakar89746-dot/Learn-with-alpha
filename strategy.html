@@ -113,10 +113,10 @@ header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:
 .v-call{font-family:var(--display);font-weight:800;font-size:56px;margin:10px 0 4px;letter-spacing:-.03em}
 .v-call.long{color:#4ADE80}.v-call.short{color:#FF7A80}
 .v-sub{color:#AEB4DA;font-size:14px}
-.v-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.v-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
 .v-levels div{background:rgba(255,255,255,.08);border-radius:12px;padding:12px}
 .v-levels small{display:block;color:#AEB4DA;font-size:12px}
-.v-levels b{font-variant-numeric:tabular-nums;font-size:16px}
+.v-levels b{font-variant-numeric:tabular-nums;font-size:16px;overflow-wrap:anywhere}
 .v-foot{margin-top:18px;font-size:13px;color:#AEB4DA}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
 
@@ -146,7 +146,7 @@ header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:
 .position-levels small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
 .position-levels b{display:block;font-size:clamp(12px,1.5vw,16px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .position-note{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.5}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.chartbox{height:440px}.tradingview-mount,.tradingview-widget-container{min-height:420px}.position-inputs{grid-template-columns:1fr}.position-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.v-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}.chartbox{height:440px}.tradingview-mount,.tradingview-widget-container{min-height:420px}.position-inputs{grid-template-columns:1fr}.position-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
 .stat{background:var(--soft);border-radius:12px;padding:12px 14px}
 .stat small{color:var(--muted);font-size:12px;display:block}
@@ -465,9 +465,11 @@ table{min-width:640px}
     <div class="v-call" id="vCall">WAIT</div>
     <div class="v-sub" id="vSub">Start analysis to check your Monthly, Weekly and 4H rules.</div>
     <div class="v-levels">
-      <div><small>Stop-loss</small><b id="vStop">–</b></div>
+      <div><small>Coin</small><b id="vCoin">–</b></div>
       <div><small>Entry</small><b id="vEntry">–</b></div>
-      <div><small>T1 / T2</small><b id="vTarget">–</b></div>
+      <div><small>Stop Loss</small><b id="vStop">–</b></div>
+      <div><small>T1</small><b id="vT1">–</b></div>
+      <div><small>T2</small><b id="vT2">–</b></div>
     </div>
     <button class="btn primary" id="startAnalyzing" type="button">Start Analyzing</button>
     <div class="position-tool" id="positionTool" hidden>
@@ -808,7 +810,7 @@ async function load(){
   $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
   $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → 4H";
   $("#vSub").textContent="Press Start Analyzing to check your study rules.";
-  $("#vStop").textContent=$("#vEntry").textContent=$("#vTarget").textContent="–";
+  ["#vCoin","#vStop","#vEntry","#vT1","#vT2"].forEach(id=>$(id).textContent="–");
   $("#alphaReason").textContent="Loading live market candles. Press Start Analyzing for the complete strategy check.";
   applyAnalysisToPosition(null); updateStrategyDashboard(null);
   try{
@@ -975,13 +977,15 @@ async function runAlphaAnalysis(automatic=false){
   if(alphaScanBusy) return;
   alphaScanBusy=true;
   const b=$("#startAnalyzing");
-  if(!automatic){b.disabled=true;b.textContent="THINKING…";b.setAttribute("aria-busy","true");}
+  if(!automatic){b.disabled=true;b.textContent="SCANNING…";b.setAttribute("aria-busy","true");}
   const positionTool=$("#positionTool");
-  if(!automatic){if(positionTool)positionTool.hidden=true;A=null;applyAnalysisToPosition(null);updateStrategyDashboard(null);}
   if(!automatic){
-    $("#vCall").textContent="THINKING…";$("#vCall").className="v-call";
-    $("#vSub").textContent="Loading every live Delta perpetual contract…";
-    $("#alphaReason").textContent="Only live Delta Exchange India perpetual crypto contracts are scanned. Monthly/Weekly context plus 4H and 1H BLS/BRS checks.";
+    if(positionTool)positionTool.hidden=true;
+    A=null;applyAnalysisToPosition(null);updateStrategyDashboard(null);
+    $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
+    $("#vPair").textContent="Delta Exchange · Crypto Perpetuals";
+    $("#vSub").textContent="Checking all live coins for a confirmed setup…";
+    $("#alphaReason").textContent="Scanning the complete live Delta Exchange perpetual crypto list.";
   }
   try{
     await loadDeltaPerpetualUniverse();
@@ -1000,7 +1004,7 @@ async function runAlphaAnalysis(automatic=false){
       }
     }
     await Promise.all(Array.from({length:8},()=>worker()));
-    const errors=scan.filter(x=>x.error).map(x=>x.symbol+": "+x.error);
+    const errors=scan.filter(x=>x.error);
     const all=scan.flatMap(x=>x.candidates.filter(c=>c.result&&(c.result.status==="LONG"||c.result.status==="SHORT")).map(c=>({...c.result,symbol:x.symbol,deltaSymbol:x.deltaSymbol,entryTF:c.tf,entryCandles:c.data})));
     const unique=new Map();
     all.forEach(x=>{
@@ -1008,34 +1012,45 @@ async function runAlphaAnalysis(automatic=false){
       if(!prev||x.entryTF==="4H")unique.set(key,x);
     });
     const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="4H"?-1:1));
-    const summary=scan.map(x=>x.symbol+" "+(x.error?"DATA ERROR":x.candidates.map(c=>c.tf+":"+c.result.status).join("/"))).join(" · ");
-    const ok=scan.filter(x=>!x.error).length;
     if(confirmed.length){
       const selected=confirmed[0];coin=selected.symbol;tf=selected.entryTF.toLowerCase();A=selected;candles=selected.entryCandles;
       buildSegs();mountTradingView();
-      $("#vSub").textContent=selected.symbol+" confirmed "+selected.status+" on "+selected.entryTF+". "+confirmed.length+" unique setup(s) across "+ok+"/"+total+" Delta perpetuals. "+summary;
+      $("#vCall").textContent=selected.status;$("#vCall").className="v-call "+(selected.status==="LONG"?"long":"short");
+      $("#vPair").textContent=selected.symbol+"/USD · Alpha Strategy Setup";
+      $("#vSub").textContent="Confirmed "+selected.status+" setup · "+selected.entryTF;
+      $("#alphaReason").textContent="Confirmed setup found. Entry, stop loss and targets are shown above.";
     }else{
-      const current=scan.find(x=>x.symbol===coin&&!x.error)||scan.find(x=>!x.error);
-      if(!current)throw new Error(errors.join(" | ")||"Market data unavailable for all Delta perpetuals.");
-      coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed BLS/BRS retest on 1H or 4H across "+ok+" Delta perpetuals."]};candles=current.data[2];
+      const current=scan.find(x=>!x.error);
+      if(!current){
+        throw new Error(errors[0]?.error||"Market data is unavailable for all live Delta perpetual coins.");
+      }
+      coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed setup found."]};candles=current.data[2];
       buildSegs();mountTradingView();
-      $("#vSub").textContent="No confirmed setup across "+ok+"/"+total+" live Delta perpetuals. Auto-scan continues. "+summary;
+      $("#vCall").textContent="NO SETUP FOUND";$("#vCall").className="v-call";
+      $("#vPair").textContent="Delta Exchange · All live crypto coins";
+      $("#vSub").textContent="No setup found in any coins.";
+      $("#alphaReason").textContent="No setup found in any coins.";
     }
-    const call=$("#vCall");call.textContent=A.status;call.className="v-call "+(A.status==="LONG"?"long":A.status==="SHORT"?"short":"");
-    $("#vPair").textContent=coin+"/USD · Monthly → Weekly → "+(A.entryTF||"4H");
-    $("#vStop").textContent=A.stop?px(A.stop):"–";$("#vEntry").textContent=A.e?px(A.e):"–";
-    $("#vTarget").textContent=A.t1?"T1 "+px(A.t1)+(A.t2?" · T2 "+px(A.t2):" · T2 not confirmed"):"–";
+    $("#vCoin").textContent=A.status==="LONG"||A.status==="SHORT"?coin+"/USD":"–";
+    $("#vStop").textContent=A.stop?px(A.stop):"–";
+    $("#vEntry").textContent=A.e?px(A.e):"–";
+    $("#vT1").textContent=A.t1?px(A.t1):"–";
+    $("#vT2").textContent=A.t2?px(A.t2):"Not confirmed";
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
     $("#sTrend").textContent="Monthly "+A.md+" / Weekly "+A.wd;
     $("#sAtr").textContent=(A.entryTF||"4H")+" structure "+(A.hd||"");
     $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
-    $("#alphaReason").textContent=(A.reason||[]).join(" ")+" Scanned "+ok+"/"+total+" live Delta perpetuals. "+summary+(errors.length?" · Data errors: "+errors.join("; "):"");
     applyAnalysisToPosition(A);updateStrategyDashboard(A);
     if(positionTool)positionTool.hidden=!(A.status==="LONG"||A.status==="SHORT");
     if(typeof storyRefresh==="function")storyRefresh();draw();
   }catch(e){
-    if(!automatic){A=null;$("#vCall").textContent="DATA ERROR";$("#vCall").className="v-call";if(positionTool)positionTool.hidden=true;$("#vSub").textContent="Delta market scan could not finish. No signal has been created.";}
-    $("#alphaReason").textContent="Analysis error: "+e.message+". Retrying on the next automatic scan.";
+    if(!automatic){
+      A=null;$("#vCall").textContent="DATA ERROR";$("#vCall").className="v-call";
+      $("#vPair").textContent="Delta Exchange · Scan unavailable";
+      $("#vSub").textContent="Market data could not be loaded. No setup result is being reported.";
+      if(positionTool)positionTool.hidden=true;
+    }
+    $("#alphaReason").textContent="Scan unavailable: "+e.message;
   }finally{
     alphaScanBusy=false;
     if(!automatic){b.disabled=false;b.removeAttribute("aria-busy");b.textContent="Start Analyzing";}
