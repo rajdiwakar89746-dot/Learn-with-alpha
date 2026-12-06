@@ -79,6 +79,11 @@ async function findTelegramLink(url, secret, userId) {
 }
 async function verifyBotAdmin(botToken, chatId) {
   const bot = await telegram(botToken, 'getMe', {});
+  if (String(bot.username || '').toLowerCase() !== 'learnwithalphastrategybot') {
+    const error = new Error('The server BOT_TOKEN must belong to @LearnWithAlphaStrategyBot.');
+    error.statusCode = 409;
+    throw error;
+  }
   const member = await telegram(botToken, 'getChatMember', { chat_id: chatId, user_id: bot.id });
   if (!['creator', 'administrator'].includes(member.status)) {
     const error = new Error('The Learn With Alpha bot must be an administrator in Alpha Premium Signals.');
