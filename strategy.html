@@ -939,7 +939,7 @@ function evaluateAlpha(m,w,h){
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
   return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop,t1,t2:t2ok?t2raw:null,md,wd,hd,gapPoints,pattern:pattern.label,signalTime:last.t,reason:why.concat(["Stop Loss is beyond the relevant trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only when market structure allows it."])};
 }
-async function loadDeltaPerpetualUniverse(){
+async function loadBinancePerpetualUniverse(){
   if(deltaCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
   const url="https://fapi.binance.com/fapi/v1/exchangeInfo";
   const response=await fetch(url,{cache:"no-store"});
@@ -965,10 +965,10 @@ async function runAlphaAnalysis(automatic=false){
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
     $("#vPair").textContent="Binance · USDT Perpetual Futures";
     $("#vSub").textContent="Checking all live coins for a confirmed setup…";
-    $("#alphaReason").textContent="Scanning the complete live Delta Exchange perpetual crypto list.";
+    $("#alphaReason").textContent="Scanning the complete live Binance USDT perpetual futures list.";
   }
   try{
-    await loadDeltaPerpetualUniverse();
+    await loadBinancePerpetualUniverse();
     const total=SCAN_COINS.length,scan=new Array(total);let cursor=0;
     async function worker(){
       while(cursor<total){
@@ -1002,7 +1002,7 @@ async function runAlphaAnalysis(automatic=false){
     }else{
       const current=scan.find(x=>!x.error);
       if(!current){
-        throw new Error(errors[0]?.error||"Market data is unavailable for all live Delta perpetual coins.");
+        throw new Error(errors[0]?.error||"Market data is unavailable for all live Binance USDT perpetual coins.");
       }
       coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed setup found."]};candles=current.data[2];
       buildSegs();mountTradingView();
