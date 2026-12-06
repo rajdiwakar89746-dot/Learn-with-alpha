@@ -43,7 +43,7 @@
 <div class="stat"><small>Payments</small><strong id="statPayments">—</strong><p>Payment records (read-only)</p></div>
 </div>
 <nav class="tabs" aria-label="Admin sections">
-<button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="courses">Courses</button><button class="tab" data-tab="lessons">Lessons</button><button class="tab" data-tab="bookings">Bookings</button><button class="tab" data-tab="enquiries">Enquiries</button><button class="tab" data-tab="payments">Payments</button><button class="tab" data-tab="students">Progress</button>
+<button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="courses">Courses</button><button class="tab" data-tab="lessons">Lessons</button><button class="tab" data-tab="bookings">Bookings</button><button class="tab" data-tab="enquiries">Enquiries</button><button class="tab" data-tab="payments">Payments</button><button class="tab" data-tab="students">Progress</button><button class="tab" data-tab="trades">Daily Trades</button>
 </nav>
 <section id="section-overview" class="tab-section">
 <div class="grid2"><div class="panel"><div class="panel-head"><h2>Recent bookings</h2><button class="btn small-btn" data-goto="bookings">View all</button></div><div id="recentBookings" class="empty">Loading…</div></div>
@@ -60,6 +60,20 @@
 <section id="section-bookings" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Booking requests</h2><button class="btn small-btn" id="loadBookings">↻ Reload</button></div><div id="bookingTable" class="empty">Loading…</div></div></section>
 <section id="section-enquiries" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Course enquiries</h2><button class="btn small-btn" id="loadEnquiries">↻ Reload</button></div><div id="enquiryTable" class="empty">Loading…</div></div></section>
 <section id="section-payments" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Payments</h2><button class="btn small-btn" id="loadPayments">↻ Reload</button></div><div class="notice">Read-only payment history. This page does not capture, refund, or alter payment records.</div><div id="paymentTable" class="empty">Loading…</div></div></section>
+<section id="section-trades" class="tab-section hidden">
+<div class="panel">
+  <div class="panel-head"><div><h2>Daily Trade Report</h2><div id="tradeReportWindow" class="muted" style="font-size:11px;margin-top:6px">Loading report window…</div></div><button class="btn small-btn" id="loadTradeReport">↻ Refresh report</button></div>
+  <div class="notice">This private report uses India time (IST). Each reporting session runs from 6:00 PM to the next day at 6:00 PM. Live trades are monitored continuously and are not closed or reset when a new session starts.</div>
+  <div class="stats">
+    <div class="stat"><small>Trades issued in session</small><strong id="tradeTotal">—</strong><p>New scanner signals</p></div>
+    <div class="stat"><small>TP1 hit in session</small><strong id="tradeTp1">—</strong><p>First target reached</p></div>
+    <div class="stat"><small>TP2 hit in session</small><strong id="tradeTp2">—</strong><p>Second target reached</p></div>
+    <div class="stat"><small>Stop Loss hit in session</small><strong id="tradeSl">—</strong><p>Stop loss reached</p></div>
+    <div class="stat"><small>Currently live</small><strong id="tradeLive">—</strong><p>Open scanner trades, not reset at 6 PM</p></div>
+  </div>
+  <div id="tradeReportMessage" class="message" role="status"></div>
+</div>
+</section>
 <section id="section-students" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Lesson progress</h2><button class="btn small-btn" id="loadProgress">↻ Reload</button></div><div class="notice">Progress records are shown by account ID. Student passwords and private authentication credentials are never displayed.</div><div id="progressTable" class="empty">Loading…</div></div></section>
 </div></main><div id="toast" class="toast hidden" role="status"></div>
 <script>
@@ -169,7 +183,25 @@
   async function loadEnquiries(){const data=await query('course_enquiries','id,name,email,phone,course,city,level,message,created_at');$('enquiryTable').innerHTML=table(['Name / Date','Contact','Course','Details'],data.map(x=>'<tr><td><b>'+esc(x.name)+'</b><br><span class="muted">'+date(x.created_at)+'</span></td><td>'+esc(x.email)+'<br>'+esc(x.phone)+'</td><td>'+esc(x.course)+'</td><td>'+esc([x.city,x.level,x.message].filter(Boolean).join(' · '))+'</td></tr>'))}
   async function loadPayments(){const data=await query('course_payments','id,user_id,course_id,amount_paise,currency,status,provider,provider_order_id,provider_payment_id,created_at');$('statPayments').textContent=data.length;$('paymentTable').innerHTML=table(['Date','Account ID','Course ID','Amount','Status','Provider'],data.map(x=>'<tr><td>'+date(x.created_at)+'</td><td>'+esc(x.user_id)+'</td><td>'+esc(x.course_id)+'</td><td>₹'+fmt(Number(x.amount_paise)/100)+'</td><td><span class="tag '+(x.status==='captured'?'': 'off')+'">'+esc(x.status)+'</span></td><td>'+esc(x.provider)+'</td></tr>'))}
   async function loadProgress(){const data=await query('lesson_progress','id,user_id,course_id,lesson_id,completed_at','completed_at');$('progressTable').innerHTML=table(['Account ID','Course ID','Lesson ID','Completed'],data.map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.course_id)+'</td><td>'+esc(x.lesson_id)+'</td><td>'+date(x.completed_at)+'</td></tr>'))}
-  async function refreshAll(){try{await Promise.all([loadCourses(),loadBookings(),loadPayments()]);await loadEnquiries();await loadProgress();if($('lessonCourse').value)await loadLessons()}catch(err){notify('Some records could not load: '+(err.message||'permission or network issue'))}}
+  async function loadDailyTradeReport(){
+    $('tradeReportMessage').textContent='Loading private trade report…';
+    const {data:{session}}=await client.auth.getSession();
+    if(!session?.access_token)throw new Error('Owner session expired. Please sign in again.');
+    const response=await fetch('/api/daily-trade-report',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.error||'Could not load daily trade report');
+    const options={timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true};
+    const start=new Date(result.window_start).toLocaleString('en-IN',options);
+    const end=new Date(result.window_end).toLocaleString('en-IN',options);
+    $('tradeReportWindow').textContent='Closed session · '+start+' to '+end+' (IST)';
+    $('tradeTotal').textContent=fmt(result.total_trades);
+    $('tradeTp1').textContent=fmt(result.tp1_hits);
+    $('tradeTp2').textContent=fmt(result.tp2_hits);
+    $('tradeSl').textContent=fmt(result.sl_hits);
+    $('tradeLive').textContent=fmt(result.live_trades);
+    $('tradeReportMessage').textContent='Report updated at '+new Date(result.generated_at).toLocaleString('en-IN',options)+'.';
+  }
+  async function refreshAll(){try{await Promise.all([loadCourses(),loadBookings(),loadPayments()]);await loadEnquiries();await loadProgress();await loadDailyTradeReport();if($('lessonCourse').value)await loadLessons()}catch(err){notify('Some records could not load: '+(err.message||'permission or network issue'))}}
   $('refreshBtn').onclick=()=>refreshAll().then(()=>notify('Dashboard refreshed'));
   $('loadCourses').onclick=()=>loadCourses().catch(e=>notify(e.message));
   $('loadLessons').onclick=()=>loadLessons().catch(e=>notify(e.message));
@@ -177,6 +209,7 @@
   $('loadEnquiries').onclick=()=>loadEnquiries().catch(e=>notify(e.message));
   $('loadPayments').onclick=()=>loadPayments().catch(e=>notify(e.message));
   $('loadProgress').onclick=()=>loadProgress().catch(e=>notify(e.message));
+  $('loadTradeReport').onclick=()=>loadDailyTradeReport().catch(e=>notify(e.message));
   client.auth.onAuthStateChange((_event,session)=>{if(!session)showLogin()});
   verifySession();
 })();
