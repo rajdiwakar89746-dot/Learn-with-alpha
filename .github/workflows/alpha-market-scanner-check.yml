@@ -25,7 +25,7 @@ jobs:
       - name: Format sources
         run: deno fmt supabase/functions/alpha-global-market-scanner
       - name: Type check
-        run: deno check --node-modules-dir=auto supabase/functions/alpha-global-market-scanner/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/alpha-global-market-scanner/index.ts supabase/functions/alpha-global-market-scanner/target-monitor.ts
       - name: Formatter tests
         run: deno test --node-modules-dir=auto --allow-read supabase/functions/alpha-global-market-scanner/telegram-format.test.ts
       - name: Live provider smoke tests
