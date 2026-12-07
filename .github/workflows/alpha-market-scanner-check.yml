@@ -28,3 +28,5 @@ jobs:
         run: deno check --node-modules-dir=auto supabase/functions/alpha-global-market-scanner/index.ts
       - name: Formatter tests
         run: deno test --node-modules-dir=auto --allow-read supabase/functions/alpha-global-market-scanner/telegram-format.test.ts
+      - name: Live provider smoke tests
+        run: deno test --node-modules-dir=auto --allow-net=biquote.io,query1.finance.yahoo.com,data-api.binance.vision supabase/functions/alpha-global-market-scanner/provider-smoke.test.ts
