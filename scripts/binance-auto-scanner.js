@@ -1,6 +1,6 @@
 const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
 // Focus on widely traded, established crypto assets; exchangeInfo still confirms live USDT Spot availability.
-const POPULAR_BASES = new Set("BTC ETH BNB XRP SOL ADA DOGE TRX TON LINK AVAX DOT LTC BCH UNI NEAR APT SUI ARB OP FIL ICP ETC XLM HBAR VET INJ ATOM RENDER FET TAO AAVE MKR CRV GRT ALGO SEI TIA PEPE SHIB WIF BONK FLOKI PAXG EGLD KAS MNT JUP".split(" "));
+const POPULAR_BASES = new Set("BTC ETH BNB XRP SOL ADA DOGE TRX TON LINK AVAX DOT LTC BCH UNI NEAR APT SUI ARB OP FIL ICP ETC XLM HBAR VET INJ ATOM RENDER FET TAO AAVE MKR CRV GRT ALGO SEI TIA PEPE SHIB WIF BONK FLOKI PAXG XAUT EGLD KAS MNT JUP".split(" "));
 const BASES = ["https://data-api.binance.vision","https://api-gcp.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
 async function binanceJson(path){
   let last;
