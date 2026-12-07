@@ -736,7 +736,7 @@ const STRATEGY = {
     "Use 15M to validate the setup and 5M for the final entry trigger. Daily Ray retest is mandatory; Monthly and Weekly retests add confluence.",
     "Mark the BRS resistance and BLS support trendlines. Use the trendline structure to understand where price is reacting; do not enter just because price touches a line.",
     "Identify liquidity zones where 2–3 candles show matching or similar wicks. Treat these areas as zones to watch, not automatic entry signals.",
-    "Keep the original distance rule: 200–300 points is workable; around 500 points is a large gap and should be avoided. The existing 500-point hard cap and 1.2% liquidity-to-Daily-Ray limit remain in force.",
+    "Keep the original distance rule: 200–300 points is workable; around 500 points is a large gap and should be avoided. Price must stay within the 500-point Daily-Ray hard cap, and the liquidity cluster must be within both 300 points and 1.2% of the Daily Ray.",
     "Wait for a candle to close around the trendline and show rejection or a clear break. Look for candle context such as Doji, Hammer, Hanging Man or Three Soldiers; no single pattern is enough by itself.",
     "Require 2 of the last 3 completed 15M candles to confirm the setup. Then use the latest completed 5M candle as the entry trigger: it must close in the 1H direction. If not, WAIT.",
     "Place the stop-loss beyond the relevant trendline so the setup is invalidated before the stop is reached. Do not widen the stop after entry.",
@@ -1006,6 +1006,7 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const zone=side?wickZone(m15,side==="long"?"low":"high",line):null;
  if(!zone||zone.count<2)blockers.push("At least two similar 15M liquidity wicks are required");
  if(zone&&Math.abs(zone.price-line)>300)blockers.push("Liquidity cluster is more than 300 points from Daily Ray");
+ if(zone&&line>0&&Math.abs(zone.price-line)/line>.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
  const q=m15.slice(-3),confirm=side==="long"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:side==="short"?q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o:false;
  if(!confirm)blockers.push("15M needs 2 of last 3 completed candles to confirm the setup");
  const entryCandle=last,entryTrigger=!!entryCandle&&(side==="long"?entryCandle.c>entryCandle.o:side==="short"?entryCandle.c<entryCandle.o:false);
