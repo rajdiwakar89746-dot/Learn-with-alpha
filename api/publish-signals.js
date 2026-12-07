@@ -181,7 +181,22 @@ module.exports = async function publishAlphaSignals(req,res){
           messageType='text';
         }
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
-        posted++;
+          const allowedPersonal=new Set(['BTC/USDT','ETH/USDT','XRP/USDT','XAUT/USDT','PAXG/USDT']);
+        const personalSymbol=symbol.replace(/USDT$/,'')+'/USDT';
+        if(allowedPersonal.has(personalSymbol)){
+          const linksResponse=await fetch(base+'/rest/v1/alpha_telegram_user_links?select=telegram_user_id');
+          if(!linksResponse.ok)throw new Error('Could not load linked personal Telegram accounts');
+          const linkedUsers=await linksResponse.json();
+          let personalSent=0,personalErrors=[];
+          for(const link of linkedUsers){
+            try{
+              await telegramMessage(token,String(link.telegram_user_id),caption);
+              personalSent++;
+            }catch(dmError){personalErrors.push(dmError.message);console.error('Personal Telegram delivery failed:',dmError.message);}
+          }
+          await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({personal_telegram_sent_at:personalSent?new Date().toISOString():null,personal_telegram_error:personalErrors.length?personalErrors.join('; ').slice(0,500):null})});
+        }
+      posted++;
       }catch(sendError){
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
         throw sendError;
