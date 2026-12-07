@@ -123,8 +123,14 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const chain=autoRayChain(m,w,d,side);
  if(!chain)return reject("Monthly-Weekly-Daily Ray chain unavailable");
  const rays=chain;
- const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6);
- if(!dt||(!mt&&!wt))return reject("Ray retest condition not met");
+ // The user's rule requires a retest on EACH linked timeframe:
+ // Monthly M1->M2, Weekly M2->W2, then Daily W2->D2.
+ const mt=rayRetest(m,rays.monthly,side,3);
+ if(!mt)return reject("Monthly Ray retest missing");
+ const wt=rayRetest(w,rays.weekly,side,4);
+ if(!wt)return reject("Weekly Ray retest missing");
+ const dt=rayRetest(d,rays.daily,side,6);
+ if(!dt)return reject("Daily Ray retest missing");
  const line=rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt,gap=Math.abs(last.c-line);
  if(!Number.isFinite(line)||gap>500)return reject("Price too far from Daily Ray (>500 points)");
  const zone=wickZone(m15,side==="LONG"?"low":"high",line);
