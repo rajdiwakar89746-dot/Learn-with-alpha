@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check open signal targets and update original Telegram messages
+      - name: Check open signal targets and send Telegram status updates
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
