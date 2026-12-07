@@ -2,6 +2,9 @@ const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
 // Scan the most liquid Binance USDT Spot markets, not only a hand-picked coin list.
 const MIN_QUOTE_VOLUME_USDT = 5_000_000;
 const MAX_PAIRS = 100;
+// Strategy tolerance: 200-300 points is acceptable; above 500 points is rejected.
+const RAY_RETEST_TOLERANCE_POINTS = 300;
+const MAX_DAILY_RAY_GAP_POINTS = 500;
 const EXCLUDED_BASES = new Set("USDC FDUSD TUSD USDP DAI USDE USDD BUSD EUR AEUR".split(" "));
 const BASES = ["https://data-api.binance.vision","https://api-gcp.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
 async function binanceJson(path){
@@ -113,7 +116,7 @@ function rayRetest(arr,r,side,count){
  return arr.slice(-count).some(c=>{
   if(c.t<=r.t2)return false;
   const price=r.p1+(r.p2-r.p1)*(c.t-r.t1)/r.dt;
-  return side==="LONG"?c.l<=price*1.01&&c.c>=price:c.h>=price*.99&&c.c<=price;
+  return side==="LONG"?c.l<=price+RAY_RETEST_TOLERANCE_POINTS&&c.c>=price-RAY_RETEST_TOLERANCE_POINTS:c.h>=price-RAY_RETEST_TOLERANCE_POINTS&&c.c<=price+RAY_RETEST_TOLERANCE_POINTS;
  });
 }
 function evaluateAlpha(m,w,d,h1,m15,m5){
@@ -131,9 +134,9 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const rayConfirmation=mt?{percent:100,timeframe:"Monthly"}:wt?{percent:80,timeframe:"Weekly"}:dt?{percent:50,timeframe:"Daily"}:null;
  if(!rayConfirmation)return reject("No Monthly, Weekly or Daily Ray retest");
  const line=rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt,gap=Math.abs(last.c-line);
- if(!Number.isFinite(line)||gap>500)return reject("Price too far from Daily Ray (>500 points)");
+ if(!Number.isFinite(line)||gap>MAX_DAILY_RAY_GAP_POINTS)return reject("Price too far from Daily Ray (>500 points)");
  const zone=wickZone(m15,side==="LONG"?"low":"high",line);
- if(!zone||zone.count<2||Math.abs(zone.price-line)/Math.max(line,1)>.012)return reject("15M liquidity wick cluster missing / too far");
+ if(!zone||zone.count<2||Math.abs(zone.price-line)>RAY_RETEST_TOLERANCE_POINTS)return reject("15M liquidity wick cluster missing / more than 300 points from Daily Ray");
  const q=m15.slice(-3),confirm=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c< c.o).length>=2&&q[2].c<q[0].o;
  if(!confirm)return reject("15M candle confirmation missing");
  const entryTrigger=side==="LONG"?last.c>last.o:last.c<last.o;
