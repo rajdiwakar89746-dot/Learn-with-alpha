@@ -12,17 +12,15 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - name: Validate required test secrets
+      - name: Validate required test secret
         env:
           SCAN_KEY: ${{ secrets.ALPHA_SCANNER_TEST_KEY }}
-          ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           test -n "$SCAN_KEY" || { echo "::error::Missing ALPHA_SCANNER_TEST_KEY"; exit 1; }
-          test -n "$ANON_KEY" || { echo "::error::Missing SUPABASE_ANON_KEY"; exit 1; }
       - name: Run Crypto and Forex scans against isolated test project
         env:
           SCAN_KEY: ${{ secrets.ALPHA_SCANNER_TEST_KEY }}
-          ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4aWV2YnhvdWpxeGVkdWJpYmV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2Mzk3NjYsImV4cCI6MjExMjIxNTc2Nn0.-mevQkcOEB7B2fYM0U0NHSXMnkIjm3tAn3gxwucDTeU"
           SCANNER_URL: https://zxievbxoujqxedubibex.supabase.co/functions/v1/alpha-global-market-scanner
         run: |
           set -euo pipefail
