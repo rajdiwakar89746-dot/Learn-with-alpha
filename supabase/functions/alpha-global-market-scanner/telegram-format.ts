@@ -43,7 +43,7 @@ export function formatAlphaTelegramSignal(input: AlphaSignalFormatInput, pointSi
   const marketLabel = crypto ? "Crypto • Top 50 by 24h volume" : "Forex • Top 50 provider activity";
   const target2 = input.target2 === null
     ? "⏳ <b>TP2:</b> Not confirmed — structure resistance/support"
-    : `🎯 <b>TP2 (1:${rr2?.toFixed(1)}):</b> ${price(input.target2, pointSize, input.market)}`;
+    : `🎯 <b>TP2 (1:${rr2?.toFixed(0)}):</b> ${price(input.target2, pointSize, input.market)}`;
   return [
     title,
     "",
@@ -52,7 +52,7 @@ export function formatAlphaTelegramSignal(input: AlphaSignalFormatInput, pointSi
     "",
     `📍 <b>Entry:</b> ${price(input.entry, pointSize, input.market)}`,
     `🛑 <b>Stop Loss:</b> ${price(input.stop, pointSize, input.market)}`,
-    `🎯 <b>TP1 (1:${rr1.toFixed(1)}):</b> ${price(input.target1, pointSize, input.market)}`,
+    `🎯 <b>TP1 (1:${rr1.toFixed(0)}):</b> ${price(input.target1, pointSize, input.market)}`,
     target2,
     "",
     `⏱️ <b>Entry TF:</b> ${input.entryTf}  |  <b>Setup:</b> ${input.setupTf}`,
