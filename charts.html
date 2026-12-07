@@ -371,30 +371,10 @@ const dz=dem.filter(z=>z.bot<c).sort((a,b)=>b.top-a.top)[0],sz=sup.filter(z=>z.t
 if(dz)dz.near=1;if(sz)sz.near=1;
 const pats=[];for(let i=Math.max(6,n-40);i<n;i++){const p=aiPat(i,ab,ar);if(p){p.i=i;pats.push(p)}}
 return{sw:sq,ev:ev.slice(-12),zones,trend,lastH,lastL,dz,sz,c,last:ev[ev.length-1],pats,latest:pats.find(p=>p.i==n-1),n}}
-// ---- panel (neutral description, no buy/sell call) ----
-const aiCol=d=>d>0?'#089981':d<0?'#f23645':'#ff9800',aiCls=d=>d>0?'Bullish':d<0?'Bearish':'Neutral';
-function aiPanel(){
-const R=AI.res,el=$('#aib2');if(!R){el.innerHTML='<p style="color:var(--mu)">Analysis ke liye kam se kam 40 candles chahiye.</p>';return}
-const t0=R.trend,col=aiCol(t0),tx=t0>0?'BULLISH STRUCTURE (HH-HL)':t0<0?'BEARISH STRUCTURE (LH-LL)':'SIDEWAYS / RANGE';
-const z2=z=>`${aiF(Math.min(z.top,z.bot))} – ${aiF(Math.max(z.top,z.bot))}`;
-let h=live?'<div class="air" style="color:#089981;font-size:11px">● Binance live data</div>':'<div class="air" style="color:#ff9800;font-size:11px">⚠ Sample data: Binance se connect nahi ho paya</div>';h+=`<div class="aibd" style="background:${col}22;border-color:${col};color:${col}">${tx}</div>`;
-h+=`<div class="air">${t0>0?'Higher high aur higher low ban rahe hain.':t0<0?'Lower high aur lower low ban rahe hain.':'Price ek range ke andar chal raha hai.'}</div>`;
-if(R.last)h+=`<div class="air">Last signal: <b style="color:${aiCol(R.last.d)}">${R.last.d>0?'Bullish':'Bearish'} ${R.last.n}</b> @ ${aiF(R.last.p)} <span style="color:var(--mu)">(${R.n-1-R.last.i1} candle pehle)</span></div>`;
-h+='<div class="ait">Candle pattern</div>';
-h+=R.latest?`<div class="air"><b style="color:${aiCol(R.latest.d)}">${R.latest.n}</b> <span style="color:var(--mu)">· ${aiCls(R.latest.d)} · last closed candle</span></div>`:'<div class="air" style="color:var(--mu)">Last closed candle par koi khaas pattern nahi.</div>';
-const rc=R.pats.filter(p=>p.i<R.n-1&&p.i>=R.n-9).reverse();
-if(rc.length)h+=rc.map(p=>`<div class="air" style="color:var(--mu)">${R.n-1-p.i} candle pehle: <b style="color:${aiCol(p.d)}">${p.n}</b></div>`).join('');
-h+='<div class="ait">Key levels</div>';
-h+=`<div class="air">Price <b>${aiF(R.c)}</b></div><div class="air">Swing High <b>${R.lastH?aiF(R.lastH.p):'-'}</b> · Swing Low <b>${R.lastL?aiF(R.lastL.p):'-'}</b></div>`;
-h+='<div class="ait">Base candle zones</div>';
-const zl=R.zones.slice().sort((a,b)=>b.b0-a.b0);
-h+=zl.length?zl.map(z=>`<div class="air"><span style="color:${z.d>0?'#089981':'#f23645'}">●</span> ${z.d>0?'Demand':'Supply'} <b>${z.ty}</b> ${z2(z)} <span style="color:var(--mu)">${z.touch?'tested '+z.touch+'x':'fresh'}${z.near?' · nearest':''}</span></div>`).join(''):'<div class="air" style="color:var(--mu)">Abhi koi valid base zone nahi mila.</div>';
-h+='<div class="air" style="color:var(--mu);font-size:10px;margin-top:8px">ℹ Ye sirf structure aur candle ka description hai. Market upar jayega ya neeche, iski koi prediction ya buy/sell salah nahi.</div>';
-el.innerHTML=h}
 // ---- chart overlay ----
 function aiDraw(){
 if(!AI||!AI.on||AI.busy||ct=='renko'||ct=='kagi')return;
-const k=sy+'|'+tf+'|'+N+'|'+D[0].t;if(AI.k!==k){AI.k=k;AI.res=aiAn();aiPanel()}
+const k=sy+'|'+tf+'|'+N+'|'+D[0].t;if(AI.k!==k){AI.k=k;AI.res=aiAn()}
 const R=AI.res;if(!R)return;const a=Math.max(0,Math.floor(I(0))-1),b=Math.min(N-1,Math.ceil(I(PW))),hb=Math.max(2,v.bw*.4);
 g.save();g.setLineDash([]);g.textBaseline='middle';g.textAlign='center';g.font='600 10px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
 if(AI.bs)R.zones.forEach(z=>{if(z.b0>b)return;const rgb=z.d>0?'8,153,129':'242,54,69',x0=Math.max(0,X(z.b0)-hb),y0=Y(Math.max(z.top,z.bot)),y1=Y(Math.min(z.top,z.bot)),hh=Math.max(2,y1-y0);
@@ -421,32 +401,6 @@ s+=R.latest?` आख़िरी बंद कैंडल पर ${AIPH[R.lates
 if(R.dz)s+=` नज़दीकी डिमांड बेस ${aiS(Math.min(R.dz.top,R.dz.bot))} से ${aiS(Math.max(R.dz.top,R.dz.bot))} के बीच है।`;
 if(R.sz)s+=` नज़दीकी सप्लाई बेस ${aiS(Math.min(R.sz.top,R.sz.bot))} से ${aiS(Math.max(R.sz.top,R.sz.bot))} के बीच है।`;
 return s+' यह सिर्फ़ स्ट्रक्चर का विवरण है। यह ऊपर या नीचे जाने की भविष्यवाणी या ख़रीद बिक्री की सलाह नहीं है।'}
-async function aiOpenAIExplain(){
-  const el=$('#aib2');if(!el||!AI.res)return;
-  let box=$('#ai-openai');
-  if(!box){box=document.createElement('div');box.id='ai-openai';box.style.cssText='margin-top:10px;padding:9px;border:1px solid rgba(255,23,68,.28);border-radius:9px;background:rgba(255,23,68,.06);line-height:1.6';el.appendChild(box)}
-  box.textContent='OpenAI Alpha AI chart ko detail mein samajh raha hai…';
-  const R=AI.res;
-  const context={
-    symbol:sy,timeframe:tf,liveBinanceData:!!live,lastPrice:R.c,
-    marketStructure:R.trend>0?'bullish HH-HL':R.trend<0?'bearish LH-LL':'sideways',
-    latestStructureEvent:R.last?{type:R.last.n,direction:R.last.d,level:R.last.p,candlesAgo:R.n-1-R.last.i1}:null,
-    latestCandlePattern:R.latest?{name:R.latest.n,direction:R.latest.d}:null,
-    recentPatterns:R.pats.slice(-6).map(p=>({name:p.n,direction:p.d,candlesAgo:R.n-1-p.i})),
-    demandZone:R.dz?{low:Math.min(R.dz.top,R.dz.bot),high:Math.max(R.dz.top,R.dz.bot),tested:R.dz.touch}:null,
-    supplyZone:R.sz?{low:Math.min(R.sz.top,R.sz.bot),high:Math.max(R.sz.top,R.sz.bot),tested:R.sz.touch}:null,
-    recentClosedCandles:D.slice(-12).map(c=>({open:c.o,high:c.h,low:c.l,close:c.c,volume:c.v}))
-  };
-  try{
-    const response=await fetch('/api/alpha-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({context})});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||'OpenAI service unavailable');
-    box.textContent='OPENAI ANALYSIS · '+data.answer;
-    if(AI.vo&&data.answer)aiSay(data.answer,1);
-  }catch(error){
-    box.textContent='OpenAI AI अभी उपलब्ध नहीं है: '+(error.message||'Request failed');
-  }
-}
 // ---- wake word "Hey Alpha" (speech recognition) ----
 const AIRE=/अल्फ|आल्फ|एल्फ|अलफ|alpha|alfa|elfa|alpa/,AIOFF=/बंद|बन्द|band|stop|close|चुप/;
 function aiWakeStop(save){AIW.on=0;try{AIW.r&&AIW.r.abort()}catch(_){}AIW.r=null;$('#aimic')&&$('#aimic').classList.remove('on');if(save!==0)try{localStorage.setItem('ai_wake','0')}catch(_){}}
@@ -466,43 +420,21 @@ go();if(user){toast('🎤 Mic chalu. "Hey Alpha" bolein.');aiSay('ठीक ह�
 const css=document.createElement('style');css.textContent=`#aib,#aimic{position:relative;width:34px;height:34px;flex:none}
 #aib{overflow:hidden;border-radius:10px}
 #aib::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,#ff1744,rgba(255,23,68,0) 35%,#ff8a9b 55%,rgba(255,23,68,0) 75%,#ff1744);animation:aispin 2.4s linear infinite}
-#aib img{position:relative;width:28px;height:28px;border-radius:8px;object-fit:cover;box-shadow:0 0 10px rgba(255,23,68,.85),inset 0 1px 1px rgba(255,255,255,.5)}
+#aib img{position:relative;width:28px;height:28px;border-radius:8px;object-fit:cover;box-shadow:0 0 10px rgba(255,23,68,.85)}
 #aib.on::before{animation-duration:1s}#aib.on{box-shadow:0 0 12px rgba(255,23,68,.8)}
 @keyframes aispin{to{transform:rotate(360deg)}}
-@keyframes aipulse{0%,100%{box-shadow:0 0 0 0 rgba(255,23,68,.7),0 0 5px rgba(255,23,68,.5)}50%{box-shadow:0 0 0 4px rgba(255,23,68,0),0 0 12px rgba(255,23,68,.95)}}
-#aimic.on{color:#ff5272;background:rgba(255,23,68,.15)}#aimic.on svg{animation:aipulse 1.4s infinite;border-radius:50%}
-#aisc{position:absolute;top:0;bottom:0;left:-120px;width:120px;display:none;pointer-events:none;z-index:5;background:linear-gradient(90deg,transparent,rgba(255,23,68,.45),rgba(255,120,140,.75),rgba(255,23,68,.45),transparent)}
-@keyframes aisweep{from{left:-120px}to{left:100%}}
-#aip{position:absolute;left:8px;top:62px;width:300px;max-height:calc(100% - 72px);overflow:auto;z-index:8;display:none;font-size:12px;border-radius:16px;border:1px solid rgba(255,23,68,.5);background:linear-gradient(160deg,rgba(60,8,16,.82),rgba(14,14,18,.88) 55%);color:#e9e9ee;backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 14px 44px rgba(0,0,0,.6),0 0 26px rgba(255,23,68,.28),inset 0 1px 0 rgba(255,255,255,.14);animation:pop .18s ease}
-:root[data-theme=light] #aip{background:linear-gradient(160deg,rgba(255,235,238,.92),rgba(255,255,255,.94) 55%);color:#131722}
-.aih{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);background:linear-gradient(90deg,rgba(255,23,68,.3),transparent)}
-.aiav{position:relative;width:32px;height:32px;border-radius:50%;padding:2px;background:conic-gradient(#ff1744,#ff8a9b,#ff1744);animation:aipulse 2s ease-in-out infinite}
-.aiav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-.aih b{font-size:14px;letter-spacing:.3px;flex:1}
-.aiwv{display:flex;align-items:center;gap:2px;height:16px}.aiwv i{width:3px;height:4px;border-radius:2px;background:#ff5272;transition:height .2s}
-#aip.sp .aiwv i{animation:aiwave .7s ease-in-out infinite}#aip.sp .aiwv i:nth-child(2){animation-delay:.1s}#aip.sp .aiwv i:nth-child(3){animation-delay:.2s}#aip.sp .aiwv i:nth-child(4){animation-delay:.3s}
-@keyframes aiwave{0%,100%{height:3px}50%{height:15px}}
-#aivo,#aix{cursor:pointer;padding:2px 5px;color:var(--mu);user-select:none}
-.aic{display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.08)}.aic label{display:flex;align-items:center;gap:5px;padding:2px 0}
-#aib2{padding:10px 12px}.air{padding:3px 0;line-height:1.55}.ait{margin:10px 0 3px;font-size:10.5px;font-weight:700;color:#ff5272;letter-spacing:.8px;text-transform:uppercase}
-.aibd{border:1px solid;border-radius:8px;padding:6px 8px;font-weight:700;text-align:center;margin-bottom:6px;letter-spacing:.3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-.aiscn{color:#ff5272;font-weight:600;padding:12px 0}.aiscn span{animation:aidot 1s infinite}.aiscn span:nth-child(2){animation-delay:.2s}.aiscn span:nth-child(3){animation-delay:.4s}@keyframes aidot{50%{opacity:.1}}
-@media(max-width:640px){#aip{left:4px;right:4px;width:auto;top:auto;bottom:34px;max-height:55%}}`;document.head.appendChild(css);
-const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Hey Alpha voice';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
-const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
-const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
-const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><b>Alpha AI</b><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div>';$('#cv').appendChild(p);
-aiOff=()=>{AI.on=0;AI.busy=0;p.style.display='none';p.classList.remove('sp');bt.classList.remove('on');aiStopVoice();AIW.mute=0;req()};
-aiOpen=()=>{if(AI.on){aiSay('नमस्ते! मैं Alpha AI हूँ। आपका स्वागत है। मैं आपके चार्ट को स्कैन करके आसान हिंदी और English में समझाऊँगा।',1);return}
-AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">आपका चार्ट स्कैन कर रहा हूँ<span>.</span><span>.</span><span>.</span></div>';
-aiSay('नमस्ते! मैं Alpha AI हूँ। आपका स्वागत है। मैं आपके चार्ट को स्कैन करके आसान हिंदी और English में समझाऊँगा।',1);
-sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';
-setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech());aiOpenAIExplain()}},1200)};
+#aimic.on{color:#ff5272;background:rgba(255,23,68,.15)}
+`;document.head.appendChild(css);
+const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Voice input';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
+const bt=document.createElement('button');bt.id='aib';bt.title='Talk to Alpha AI';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
+aiOff=()=>{AI.on=0;AI.busy=0;bt.classList.remove('on');aiStopVoice();AIW.mute=0;req()};
+aiOpen=()=>{if(AI.on){aiSay('मैं सुनने के लिए तैयार हूँ।',1);return}
+AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');
+aiSay('नमस्ते! मैं Alpha AI हूँ। आप मुझसे बात कर सकते हैं। मैं आपके चार्ट को स्कैन करके आसान हिंदी और English में समझाऊँगा।',1);
+setTimeout(()=>{AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiSay(aiSpeech())}},300)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
-$('#aix').onclick=()=>aiOff();
-$('#aivo').onclick=e=>{AI.vo=AI.vo?0:1;e.target.textContent=AI.vo?'🔊':'🔇';try{localStorage.setItem('ai_vo',AI.vo)}catch(_){}if(!AI.vo)aiStopVoice()};
-$('#ai1').onchange=e=>{AI.st=e.target.checked?1:0;req()};$('#ai2').onchange=e=>{AI.bs=e.target.checked?1:0;req()};$('#ai3').onchange=e=>{AI.pt=e.target.checked?1:0;req()};
+
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 try{if(localStorage.getItem('ai_wake')==='1')setTimeout(()=>aiWakeStart(0),900)}catch(_){}
 })();
