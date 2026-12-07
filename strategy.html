@@ -918,6 +918,15 @@ function makeRay(arr,side){
 }
 function rayAt(r,t){return r&&r.dt?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;}
 const CONSUMED_RAY_STORAGE_KEY="alpha_consumed_ray_chains_v1";
+let sharedConsumedRayChainKeys=new Set();
+async function refreshSharedConsumedRayChains(){
+ try{
+  const response=await fetch("/api/ray-chain-state",{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const payload=await response.json();
+  if(payload.ok&&Array.isArray(payload.consumed))sharedConsumedRayChainKeys=new Set(payload.consumed.map(x=>x.key).filter(Boolean));
+ }catch(error){console.warn("Shared Ray chain state unavailable; using this browser's saved state:",error.message);}
+}
 function rayChainKey(symbol,rays){
  if(!rays||!rays.monthly||!rays.weekly||!rays.daily)return "";
  const part=r=>[r.t1,r.t2,Number(r.p1).toPrecision(12),Number(r.p2).toPrecision(12)].join(":");
@@ -931,7 +940,7 @@ function consumeRayChain(symbol,rays){
  try{const keys=getConsumedRayChains();keys.add(key);localStorage.setItem(CONSUMED_RAY_STORAGE_KEY,JSON.stringify([...keys].slice(-1000)));}catch(e){console.warn("Could not save consumed Ray chain:",e.message);}
 }
 function isRayChainConsumed(symbol,rays){
- const key=rayChainKey(symbol,rays);return !!key&&getConsumedRayChains().has(key);
+ const key=rayChainKey(symbol,rays);return !!key&&(getConsumedRayChains().has(key)||sharedConsumedRayChainKeys.has(key));
 }
 function rayRetest(arr,r,side,count){return !!(r&&arr.slice(-count).some(c=>{if(c.t<=r.t2)return false;const p=rayAt(r,c.t);return side==="long"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;}));}
 function autoRayChain(m,w,d,side){
@@ -996,6 +1005,7 @@ async function loadBinanceSpotUniverse(){
 async function runAlphaAnalysis(automatic=false){
   if(alphaScanBusy) return;
   alphaScanBusy=true;
+  await refreshSharedConsumedRayChains();
   const b=$("#startAnalyzing");
   if(!automatic){b.disabled=true;b.textContent="SCANNING…";b.setAttribute("aria-busy","true");}
   const positionTool=$("#positionTool");
