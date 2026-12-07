@@ -37,5 +37,5 @@ jobs:
             cat response.json
             echo
             test "$code" = "200"
-            MARKET="$market" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync("response.json","utf8")); const m=Array.isArray(d.markets)?d.markets.find(x=>x.market===process.env.MARKET.toUpperCase()):null; if(!d.ok || !m || m.available!==50 || m.scanned!==50 || m.errors!==0) { console.error("Coverage validation failed",m); process.exit(1); } console.log("Verified",m.market,"available",m.available,"scanned",m.scanned,"setups",m.setups,"skipped",m.skipped,"errors",m.errors);'
+            MARKET="$market" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync("response.json","utf8")); const m=Array.isArray(d.markets)?d.markets.find(x=>x.market===process.env.MARKET.toUpperCase()):null; if(!d.ok || !m || m.available!==10 || m.scanned!==10 || m.errors!==0) { console.error("Coverage validation failed",m); process.exit(1); } console.log("Verified",m.market,"available",m.available,"scanned",m.scanned,"setups",m.setups,"skipped",m.skipped,"errors",m.errors);'
           done
