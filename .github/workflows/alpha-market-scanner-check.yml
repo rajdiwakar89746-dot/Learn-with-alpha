@@ -25,6 +25,6 @@ jobs:
       - name: Format sources
         run: deno fmt supabase/functions/alpha-global-market-scanner
       - name: Type check
-        run: deno check supabase/functions/alpha-global-market-scanner/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/alpha-global-market-scanner/index.ts
       - name: Formatter tests
-        run: deno test --allow-read supabase/functions/alpha-global-market-scanner/telegram-format.test.ts
+        run: deno test --node-modules-dir=auto --allow-read supabase/functions/alpha-global-market-scanner/telegram-format.test.ts
