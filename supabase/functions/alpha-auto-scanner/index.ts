@@ -96,7 +96,10 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1];
   const pattern=candleContext(m15);
   const side=h1d==="up"?"long":h1d==="down"?"short":null,blockers:string[]=[];
-  const chain=side?autoRayChain(m,w,d,side):null,rays=chain||{monthly:null,weekly:null,daily:null};
+  // Build both independent directional chains on every scan: bullish uses swing lows;
+  // bearish uses swing highs. Each chain is linked M1→M2, W1=M2→W2, D1=W2→D2.
+  const rayChains={bullish:autoRayChain(m,w,d,"long"),bearish:autoRayChain(m,w,d,"short")};
+  const chain=side?rayChains[side==="long"?"bullish":"bearish"]:null,rays=chain||{monthly:null,weekly:null,daily:null};
   if(!side)blockers.push("1H direction neutral; no trade");
   if(!chain)blockers.push("Fresh automatic BRS swing-point Ray chain is not confirmed");
   const mt=rayRetest(m,rays.monthly,side||"long",3),wt=rayRetest(w,rays.weekly,side||"long",4),dt=rayRetest(d,rays.daily,side||"long",6),rayCount=[mt,wt,dt].filter(Boolean).length;
@@ -123,7 +126,7 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   if((side==="long"&&m15[m15.length-1].c<ema)||(side==="short"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
   const structure=structureSignal(m15);
   if(structure.side!==String(side||"").toUpperCase())blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
-  if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:blockers,pattern:pattern.label};
+  if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,reason:blockers,pattern:pattern.label};
   const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map((p:any)=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map((p:any)=>p.price))+line*.001;
   const entry=entryCandle.c,risk=Math.abs(entry-stop);
   if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["Invalid stop-loss calculation"],pattern:pattern.label};
@@ -131,7 +134,7 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   const opposing=side==="long"?hi.filter((p:any)=>p.price>entry).map((p:any)=>p.price):lo.filter((p:any)=>p.price<entry).map((p:any)=>p.price);
   const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
-  return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
+  return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayChains,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
 }
 async function telegram(token:string,payload:Record<string,unknown>){
   const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
