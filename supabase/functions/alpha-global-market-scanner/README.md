@@ -1,7 +1,7 @@
-# Top 50 Crypto + Forex scanner (prepared only)
+# Top 10 Crypto + Forex scanner (prepared only)
 
-- Crypto: Binance Spot USDT pairs ranked by 24-hour quoteVolume; top 50.
-- Forex: BiQuote active six-letter FX pairs ranked by the sum of tickVolume across 96 completed 15-minute candles; top 50. This is an activity/liquidity proxy, not centralized FX traded volume.
+- Crypto: Binance Spot USDT pairs ranked by 24-hour quoteVolume; top 10.
+- Forex: BiQuote active six-letter FX pairs ranked by the sum of tickVolume across 96 completed 15-minute candles; top 10. This is an activity/liquidity proxy, not centralized FX traded volume.
 - Forex candles: Yahoo Finance public chart feed, using 1mo, 1wk, 1d, 1h, 4h, 15m and 5m intervals.
 - The Alpha Strategy is applied; Forex point size is 0.00001 (JPY pairs 0.001); Crypto point size is Binance tickSize.
 - Qualified Crypto and Forex setups are saved to alpha_market_scan_candidates with status ready_for_telegram; each candidate includes a Telegram HTML message in details.telegramMessage using the user's approved market-specific branding. The scanner does not send Telegram messages yet.
