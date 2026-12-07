@@ -1897,7 +1897,7 @@ setInterval(() => { loadTickers(); }, 30000);
         try{
           const vr=await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({...response,course:'Alpha Strategy'})});
           const result=await vr.json();if(!vr.ok||!result.verified)throw new Error(result.error||'Payment verification pending.');
-          alert('Payment successful! Alpha Strategy access activated.');window.location.href='/student.html';
+          alert('Payment successful! Alpha Strategy access activated.');window.location.href='/strategy.html';
         }catch(err){alert(err.message||'Payment verification pending. Please contact support.');}finally{reset();}
       },modal:{ondismiss:reset}});
       checkout.on('payment.failed',r=>{alert(r.error?.description||'Payment was not completed.');reset();});checkout.open();
