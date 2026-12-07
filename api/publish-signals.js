@@ -9,6 +9,24 @@ async function binanceJson(path){
   throw new Error("All Binance public endpoints failed: "+(last?.message||"unknown error"));
 }
 
+
+async function getCandles(symbol,interval,limit){
+ const rows=await binanceJson('/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit='+limit);
+ if(!Array.isArray(rows))throw new Error('Invalid Binance candle response for '+symbol+' '+interval);
+ return rows.map(r=>({t:Number(r[0]),o:Number(r[1]),h:Number(r[2]),l:Number(r[3]),c:Number(r[4]),v:Number(r[5]),closeTime:Number(r[6])}))
+  .filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.o)&&Number.isFinite(x.h)&&Number.isFinite(x.l)&&Number.isFinite(x.c)&&x.closeTime<Date.now());
+}
+const fmt=value=>Number(value).toLocaleString('en-US',{maximumFractionDigits:8});
+async function telegramMessage(token,chat,text){
+ const r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',disable_web_page_preview:true})});
+ const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.description||'Telegram sendMessage failed');return j.result;
+}
+async function telegramPhoto(token,chat,caption,chart){
+ const url='https://quickchart.io/chart?width=1200&height=700&format=png&backgroundColor=%230b1020&c='+encodeURIComponent(JSON.stringify(chart));
+ const r=await fetch('https://api.telegram.org/bot'+token+'/sendPhoto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,photo:url,caption,parse_mode:'HTML'})});
+ const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.description||'Telegram sendPhoto failed');return j.result;
+}
+
 const pivots = (a, type) => {
   const out=[];
   for(let i=2;i<a.length-2;i++){
@@ -116,7 +134,7 @@ function evaluate(m,w,d,h1,m15,m5){
  const piv=pivots(m5,side==="LONG"?"low":"high").slice(-2),pivot=piv.length?piv[piv.length-1].price:zone,stop=side==="LONG"?Math.min(zone,pivot)-line*.001:Math.max(zone,pivot)+line*.001,entry=last.c,risk=Math.abs(entry-stop);
  if(!risk||side==="LONG"&&stop>=entry||side==="SHORT"&&stop<=entry)return null;
  const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk,opp=side==="LONG"?pivots(m5,"high").filter(x=>x.price>entry).map(x=>x.price):pivots(m5,"low").filter(x=>x.price<entry).map(x=>x.price),next=side==="LONG"?Math.min(...opp,Infinity):Math.max(...opp,-Infinity),t2=side==="LONG"?next>=t2raw?t2raw:null:next<=t2raw?t2raw:null;
- return {status:side,side,entry,stop,t1,t2,signalTime:last.t,md,wd,dd,h1d,hd,pattern:candleContext(m15).label,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",monthlyTrendline:true,weeklyTrendline:true,dailyTrendline:true,trendlineConfirmations:3,rayChain:"Auto BRS M1-M2 → W1-W2 → D1-D2",rayPoints:chain.points};
+ return {status:side,side,entry,stop,t1,t2,signalTime:last.t,md,wd,dd,h1d,hd,pattern:candleContext(m15).label,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",monthlyTrendline:true,weeklyTrendline:true,dailyTrendline:true,trendlineConfirmations:3,rayChain:"Fresh auto BRS M1-M2 → W1-W2 → D1-D2",rayPoints:chain.points};
 }
 module.exports = async function publishAlphaSignals(req,res){
   if(req.method!=='POST'){res.setHeader('Allow','POST');return json(res,405,{ok:false});}
@@ -145,7 +163,7 @@ module.exports = async function publishAlphaSignals(req,res){
       if(!ins.ok)throw new Error('Signal log database insert failed');
       const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
       const label=expected==='LONG'?'🟢 LONG / BUY':'🔴 SHORT / SELL';
-      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> 1H bias → 15M setup → 5M entry\n<b>Ray chain:</b> '+verified.rayChain+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · Daily '+verified.dd+' · 1H '+verified.h1d+' · Entry '+tf+' '+verified.hd+'\n<b>Trendline Retests:</b> Monthly '+(verified.monthlyTrendline?'Confirmed':'No touch')+' · Weekly '+(verified.weeklyTrendline?'Confirmed':'No touch')+' · Daily '+(verified.dailyTrendline?'Confirmed':'No touch')+' ('+verified.trendlineConfirmations+'/3)\n<b>1H Direction Filter:</b> '+verified.h1d.toUpperCase()+' — '+(verified.side==='LONG'?'LONG bias':'SHORT bias')+'\n<b>Structure:</b> '+verified.structure+'\n<b>EMA 200:</b> '+fmt(verified.ema200)+' · Price '+(verified.side==='LONG'?'above':'below')+'\n<b>Setup:</b> Manual linked Ray retest + 15M liquidity wicks + 2/3 candle confirmation + 5M close\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
+      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> 1H bias → 15M setup → 5M entry\n<b>Ray chain:</b> '+verified.rayChain+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · Daily '+verified.dd+' · 1H '+verified.h1d+' · Entry '+tf+' '+verified.hd+'\n<b>Trendline Retests:</b> Monthly '+(verified.monthlyTrendline?'Confirmed':'No touch')+' · Weekly '+(verified.weeklyTrendline?'Confirmed':'No touch')+' · Daily '+(verified.dailyTrendline?'Confirmed':'No touch')+' ('+verified.trendlineConfirmations+'/3)\n<b>1H Direction Filter:</b> '+verified.h1d.toUpperCase()+' — '+(verified.side==='LONG'?'LONG bias':'SHORT bias')+'\n<b>Structure:</b> '+verified.structure+'\n<b>EMA 200:</b> '+fmt(verified.ema200)+' · Price '+(verified.side==='LONG'?'above':'below')+'\n<b>Setup:</b> Fresh automatic BRS Ray chain + 15M liquidity wicks + 2/3 candle confirmation + 5M close\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
       const labels=verified.chartData.map(x=>x.time),ohlc=verified.chartData.map(x=>({x:x.time,o:x.o,h:x.h,l:x.l,c:x.c})),volumes=verified.chartData.map(x=>x.v),level=v=>labels.map(()=>v);
       const long=expected==='LONG',entry=verified.entry,stop=verified.stop,t1=verified.t1,t2=verified.t2;
       const positionAnnotations={
