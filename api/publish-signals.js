@@ -159,9 +159,10 @@ function evaluate(m,w,d,h1,m15,m5){
  if(!side)blockers.push("1H direction neutral; no trade");
  if(!chain)blockers.push("Fresh automatic BRS swing-point Ray chain is not confirmed");
  const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6),rayCount=[mt,wt,dt].filter(Boolean).length;
- // Any ONE timeframe retest is sufficient. Prefer the highest confidence if several occur.
- const rayConfirmation=mt?{percent:100,timeframe:"Monthly"}:wt?{percent:80,timeframe:"Weekly"}:dt?{percent:50,timeframe:"Daily"}:null;
- if(!rayConfirmation)blockers.push("No Monthly, Weekly or Daily Ray retest confirmed");
+ // New strict strategy: Daily Ray retest AND Monthly or Weekly confluence are both mandatory.
+ const rayConfirmation=mt?{percent:100,timeframe:"Monthly"}:wt?{percent:80,timeframe:"Weekly"}:null;
+ if(!dt)blockers.push("New strategy requires Daily Ray retest");
+ if(!mt&&!wt)blockers.push("New strategy requires Monthly or Weekly Ray confluence");
  const line=rays.daily? rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt:NaN,gap=Math.abs(last.c-line);
  if(!Number.isFinite(line)||gap>MAX_DAILY_RAY_GAP_POINTS)blockers.push("Price is more than 500 points from Daily Ray");
  const zone=side?wickZone(m15,side==="LONG"?"low":"high",line):null;
