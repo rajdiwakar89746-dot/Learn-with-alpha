@@ -1018,7 +1018,7 @@ async function runAlphaAnalysis(automatic=false){
       if(!current){
         throw new Error(errors[0]?.error||"Market data is unavailable for all live Binance USDT Spot coins.");
       }
-      coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),dd:direction(current.data[2]),h1d:direction(current.data[3]),hd:direction(current.data[4]),reason:["No confirmed setup found."]};candles=current.data[4];
+      coin=current.symbol;tf="4h";A=current.candidates[0]?.result||{status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),dd:direction(current.data[2]),h1d:direction(current.data[3]),hd:direction(current.data[4]),reason:["No confirmed setup found."]};A.status="WAIT";candles=current.data[4];
       buildSegs();mountTradingView();
       $("#vCall").textContent="NO SETUP FOUND";$("#vCall").className="v-call";
       $("#vPair").textContent="Binance · All live USDT Spot pairs";
