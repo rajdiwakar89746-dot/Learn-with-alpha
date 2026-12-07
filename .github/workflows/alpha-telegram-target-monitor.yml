@@ -2,18 +2,12 @@ name: Alpha Telegram Target Monitor
 on:
   workflow_dispatch:
 concurrency:
-  group: alpha-telegram-target-monitor
+  group: alpha-telegram-target-monitor-paused
   cancel-in-progress: true
 jobs:
   monitor:
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - name: Check open signal targets and send Telegram status updates
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          test -n "$CRON_SECRET" || (echo "CRON_SECRET GitHub Actions secret is missing" && exit 1)
-          curl --fail-with-body --silent --show-error -X POST \
-            -H "x-cron-secret: $CRON_SECRET" \
-            https://learn-with-alpha.vercel.app/api/check-signal-targets
+      - name: Target monitoring paused
+        run: echo "Telegram target updates are paused while the original Alpha Strategy pipeline is restored."
