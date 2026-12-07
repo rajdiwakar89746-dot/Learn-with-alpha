@@ -1,5 +1,5 @@
 name: Alpha scanner test E2E
-# Verify Top 10 Crypto volume and Forex tick-volume-ranked scan coverage and zero provider errors.
+# Verify Top 10 Crypto volume and Forex latest tick-volume-ranked scan coverage and zero provider errors.
 on:
   push:
     branches:
