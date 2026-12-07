@@ -1,25 +1,13 @@
 name: Alpha Binance Auto Scanner
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 concurrency:
-  group: alpha-binance-auto-scanner-v2
+  group: alpha-binance-auto-scanner-paused
   cancel-in-progress: true
 jobs:
   scan:
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 18
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Validate scanner and Telegram publisher syntax
-        run: |
-          node --check scripts/binance-auto-scanner.js
-          node --check api/publish-signals.js
-          node --check api/ray-chain-state.js
-          node --check api/check-signal-targets.js
-      - name: Run Binance Alpha Strategy scanner
-        run: node scripts/binance-auto-scanner.js
+      - name: Scanner paused
+        run: echo "Automated Telegram scanning is paused until the original Alpha Strategy is restored."
