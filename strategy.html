@@ -1197,7 +1197,7 @@ function renderMarkets(){
       <td class="${ch==null?"":ch>=0?"up":"down"}">${ch==null?"–":(ch>=0?"+":"")+ch.toFixed(2)+"%"}</td>
       <td class="spk">${SPARK[s] ? sparkSvg(SPARK[s]) : ""}</td>
       <td>${t ? "$"+Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2}).format(+t.quoteVolume) : "–"}</td>
-      <td><button class="link" data-analyze="${s}">Analyze</button></td></tr>`;
+      <td><button class="link" data-analyze="${s}" ${window.alphaAnalysisLocked?'disabled':''}>Analyze</button></td></tr>`;
   }).join("");
   /* live price ticker removed from the hero */
 }
@@ -1934,6 +1934,7 @@ setInterval(() => { loadTickers(); }, 30000);
   const show=(text)=>{msg.textContent=text;gate.hidden=false;document.body.classList.add('alpha-member-pending');};
   const setCreditState=(data)=>{
     if(!panel||!creditText)return;
+    window.alphaAnalysisLocked=!data.unlimited&&Number(data.balance||0)<10;
     panel.hidden=false;
     const start=document.getElementById('startAnalyzing');
     const exhausted=!data.unlimited&&Number(data.balance||0)<10;
