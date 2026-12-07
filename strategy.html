@@ -986,7 +986,7 @@ async function runAlphaAnalysis(automatic=false){
         const idx=cursor++,item=SCAN_COINS[idx],symbol=item[0],binanceSymbol=item[3];
         try{
           const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["1d",180],["1h",220],["15m",220],["5m",220]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
-          const rayConfig=sharedRayConfig&&sharedRayConfig.symbol===binanceSymbol?sharedRayConfig:null;
+          const rayConfig=sharedRayConfig?.symbols?.[binanceSymbol]||null;
           const candidates=[{tf:"5M",data:d[5],result:evaluateAlpha(d[0],d[1],d[2],d[3],d[4],d[5],rayConfig)}];
           scan[idx]={symbol,binanceSymbol,data:d,candidates,error:null};
         }catch(error){scan[idx]={symbol,binanceSymbol,data:null,candidates:[],error:error.message};}
