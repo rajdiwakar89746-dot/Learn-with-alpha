@@ -3,6 +3,10 @@
     {
       "path": "/api/telegram-expiry",
       "schedule": "5 0 * * *"
+    },
+    {
+      "path": "/api/daily-trade-report",
+      "schedule": "30 13 * * *"
     }
   ]
 }

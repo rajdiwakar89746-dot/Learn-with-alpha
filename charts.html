@@ -311,7 +311,7 @@ const vis=d=>!d.hide&&(!d.tfs||d.tfs.includes(tf)),pick=m=>{for(let i=DR.length-
 const BH=['https://api.binance.com','https://data-api.binance.vision','https://api1.binance.com','https://api-gcp.binance.com'],WSH=['wss://stream.binance.com:9443/ws/','wss://data-stream.binance.vision/ws/'];let bhi=0,wsH=0;
 async function bf(path){let er;for(let k=0;k<BH.length;k++){const i=(bhi+k)%BH.length;try{const r=await fetch(BH[i]+path);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();bhi=i;return j}catch(x){er=x}}throw er}
 // ===== AI Alpha: Market Structure + Base Candle + Candle Patterns + Voice =====
-var AI={on:0,k:'',res:null,st:1,bs:1,pt:1,busy:0,vo:1},AIW={on:0,r:null,mute:0,cool:0,fail:0},aiOpen=null,aiOff=null;
+var AI={on:0,k:'',res:null,st:1,bs:1,pt:1,busy:0,vo:1,drawError:0},AIW={on:0,r:null,mute:0,cool:0,fail:0},aiOpen=null,aiOff=null;
 try{if(localStorage.getItem('ai_vo')==='0')AI.vo=0}catch(_){}
 const AILOGO='data:image/jpeg;base64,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';
 const aiF=p=>p>=1000?p.toFixed(1):p>=100?p.toFixed(2):p>=1?p.toFixed(3):p.toFixed(5);
@@ -373,10 +373,10 @@ const pats=[];for(let i=Math.max(6,n-40);i<n;i++){const p=aiPat(i,ab,ar);if(p){p
 return{sw:sq,ev:ev.slice(-12),zones,trend,lastH,lastL,dz,sz,c,last:ev[ev.length-1],pats,latest:pats.find(p=>p.i==n-1),n}}
 // ---- chart overlay ----
 function aiDraw(){
-if(!AI||!AI.on||AI.busy||ct=='renko'||ct=='kagi')return;
+if(!AI||!AI.on||AI.busy||AI.drawError||ct=='renko'||ct=='kagi')return;
 const k=sy+'|'+tf+'|'+N+'|'+D[0].t;if(AI.k!==k){AI.k=k;AI.res=aiAn()}
 const R=AI.res;if(!R)return;const a=Math.max(0,Math.floor(I(0))-1),b=Math.min(N-1,Math.ceil(I(PW))),hb=Math.max(2,v.bw*.4);
-g.save();g.setLineDash([]);g.textBaseline='middle';g.textAlign='center';g.font='600 10px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
+g.save();try{g.setLineDash([]);g.textBaseline='middle';g.textAlign='center';g.font='600 10px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif';
 if(AI.bs)R.zones.forEach(z=>{if(z.b0>b)return;const rgb=z.d>0?'8,153,129':'242,54,69',x0=Math.max(0,X(z.b0)-hb),y0=Y(Math.max(z.top,z.bot)),y1=Y(Math.min(z.top,z.bot)),hh=Math.max(2,y1-y0);
 const gr=g.createLinearGradient(0,y0,0,y0+hh);gr.addColorStop(0,`rgba(${rgb},${z.d>0?.1:.3})`);gr.addColorStop(1,`rgba(${rgb},${z.d>0?.3:.1})`);g.fillStyle=gr;g.fillRect(x0,y0,PW-x0,hh);g.strokeStyle=`rgba(${rgb},.85)`;g.lineWidth=z.near?1.8:1;g.strokeRect(x0+.5,y0+.5,PW-x0-1,hh);
 const bx=X(z.b0)-hb,bw2=X(z.b1)-X(z.b0)+2*hb;g.setLineDash([3,2]);g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(bx,Y(z.hi)-2,bw2,Y(z.lo)-Y(z.hi)+4);g.setLineDash([]);
@@ -385,15 +385,44 @@ if(AI.st){R.ev.forEach(e=>{if(e.i1<a||e.i0>b)return;const col=e.n=='CHoCH'?'#ff9
 R.sw.forEach(s=>{if(s.i<a||s.i>b)return;const up=s.t=='H',col=(s.lb=='HH'||s.lb=='HL')?'#089981':(s.lb=='LH'||s.lb=='LL')?'#f23645':'#9598a1';g.fillStyle=col;g.fillText(s.lb,X(s.i),up?Y(s.p)-10:Y(s.p)+11)})}
 if(AI.pt)R.pats.forEach(p=>{if(p.i<R.n-25||p.i<a||p.i>b)return;const k2=D[p.i],col=aiCol(p.d),x=X(p.i),below=p.d>0,y=below?Y(k2.l)+(AI.st?24:12):Y(k2.h)-(AI.st?24:12),w=g.measureText(p.n).width+8;
 g.fillStyle=col+'dd';g.beginPath();g.roundRect(x-w/2,y-7,w,14,4);g.fill();g.fillStyle='#fff';g.fillText(p.n,x,y+.5)});
-g.restore()}
-// ---- AI voice (ElevenLabs Adam, Hindi + English; browser fallback) ----
-let aiAudio=null,aiAudioUrl=null,aiVoiceSeq=0;
-function aiStopVoice(){aiVoiceSeq++;if(aiAudio){aiAudio.pause();aiAudio.src='';aiAudio=null}if(aiAudioUrl){URL.revokeObjectURL(aiAudioUrl);aiAudioUrl=null}if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;const pn=$('#aip');pn&&pn.classList.remove('sp')}
-function aiVoiceUnavailable(message){AIW.mute=0;const pn=$('#aip');pn&&pn.classList.remove('sp');toast(message||'Adam voice unavailable. Check ElevenLabs API settings.')}
-
-async function aiSay(t,flush){if(!AI.vo)return;const text=String(t||'').trim();if(!text)return;if(flush)aiStopVoice();const seq=++aiVoiceSeq;AIW.mute=1;const pn=$('#aip');pn&&pn.classList.add('sp');
-try{const response=await fetch('/api/alpha-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'ElevenLabs voice unavailable')}const blob=await response.blob();if(seq!==aiVoiceSeq||!AI.vo)return;aiAudioUrl=URL.createObjectURL(blob);aiAudio=new Audio(aiAudioUrl);aiAudio.onended=()=>{if(seq===aiVoiceSeq){aiStopVoice()}};aiAudio.onerror=()=>{if(seq===aiVoiceSeq)aiVoiceUnavailable('Adam voice playback failed. Check ElevenLabs settings.');};await aiAudio.play()}catch(_){if(seq===aiVoiceSeq)aiVoiceUnavailable('Adam voice unavailable. Check ElevenLabs API key and quota.')}}
-
+}finally{g.restore()}}
+// ---- AI voice (use the device/browser default voice; no external API) ----
+let aiVoiceSeq=0;
+function aiStopVoice(){
+  aiVoiceSeq++;
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  AIW.mute=0;
+  const pn=$('#aip'); pn&&pn.classList.remove('sp');
+}
+function aiVoiceUnavailable(){
+  AIW.mute=0;
+  const pn=$('#aip'); pn&&pn.classList.remove('sp');
+}
+function aiSay(t,flush){
+  if(!AI.vo) return;
+  const text=String(t||'').trim();
+  if(!text||!window.speechSynthesis||!window.SpeechSynthesisUtterance) return;
+  if(flush) aiStopVoice();
+  const seq=++aiVoiceSeq;
+  AIW.mute=1;
+  const pn=$('#aip'); pn&&pn.classList.add('sp');
+  const utterance=new SpeechSynthesisUtterance(text);
+  // Leave voice selection to the browser/device default.
+  utterance.lang=/[\\u0900-\\u097F]/.test(text)?'hi-IN':'en-US';
+  utterance.rate=1;
+  utterance.pitch=1;
+  utterance.volume=1;
+  const finish=()=>{
+    if(seq!==aiVoiceSeq) return;
+    AIW.mute=0;
+    const panel=$('#aip'); panel&&panel.classList.remove('sp');
+  };
+  utterance.onend=finish;
+  utterance.onerror=finish;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+}
+ 
 function aiSpeech(){
 const R=AI.res;if(!R)return'अभी विश्लेषण के लिए पर्याप्त कैंडल नहीं हैं।';
 const sym=sy.replace('USDT',''),tt=AITF[tf]||tf,t0=R.trend;let s=(live?'':'ध्यान दें, यह सैंपल डेटा है, बाइनेंस से कनेक्ट नहीं हो पाया। ')+`${AISY[sym]||sym}, ${tt} चार्ट पर मार्केट स्ट्रक्चर ${t0>0?'बुलिश है। हायर हाई और हायर लो बन रहे हैं':t0<0?'बेयरिश है। लोअर हाई और लोअर लो बन रहे हैं':'साइडवेज़ है। प्राइस एक रेंज के अंदर चल रहा है'}।`;
@@ -428,16 +457,15 @@ const css=document.createElement('style');css.textContent=`#aib,#aimic{position:
 `;document.head.appendChild(css);
 const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.title='Voice input';mic.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';top.appendChild(mic);
 const bt=document.createElement('button');bt.id='aib';bt.title='Talk to Alpha AI';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
-aiOff=()=>{AI.on=0;AI.busy=0;bt.classList.remove('on');aiStopVoice();AIW.mute=0;req()};
+aiOff=()=>{AI.on=0;AI.busy=0;AI.drawError=0;bt.classList.remove('on');aiStopVoice();AIW.mute=0;req()};
 aiOpen=()=>{if(AI.on){aiSay('मैं सुनने के लिए तैयार हूँ।',1);return}
-AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');
-aiSay('नमस्ते! मैं Alpha AI हूँ। आप मुझसे बात कर सकते हैं। मैं आपके चार्ट को स्कैन करके आसान हिंदी और English में समझाऊँगा।',1);
-setTimeout(()=>{AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiSay(aiSpeech())}},300)};
+AI.on=1;AI.busy=1;AI.drawError=0;AI.k='';bt.classList.add('on');
+setTimeout(()=>{AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiSay('नमस्ते! मैं Alpha AI हूँ। '+aiSpeech(),1)}},300)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
 
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
-try{if(localStorage.getItem('ai_wake')==='1')setTimeout(()=>aiWakeStart(0),900)}catch(_){}
+// Voice wake-word listening starts only after the user taps the microphone; it never auto-starts on page load.
 })();
 // ---- main draw ----
 function vw(a,b){if(!IND.vwap)return;pn();g.setLineDash([]);g.strokeStyle='#e91e63';g.lineWidth=1.5;g.beginPath();for(let i=a;i<=b;i++)i==a?g.moveTo(X(i),Y(memo.vwap[i])):g.lineTo(X(i),Y(memo.vwap[i]));g.stroke()}
@@ -453,7 +481,7 @@ g.setLineDash([]);g.save();g.beginPath();g.rect(0,0,PW,PH);g.clip();
 const a=Math.max(0,Math.floor(I(0))),b=Math.min(N-1,Math.ceil(I(PW))),bw=Math.max(1,v.bw*.7);
 series(a,b,bw);vw(a,b);
 const L=D[N-1],ly=Y(L.c),lc=L.c>=L.o?T.up:T.dn;g.strokeStyle=lc;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,ly);g.lineTo(PW,ly);g.stroke();g.setLineDash([]);
-LB.length=0;aiDraw();DR.forEach(d=>vis(d)&&render(d));if(cur)render(cur);
+LB.length=0;DR.forEach(d=>vis(d)&&render(d));if(cur)render(cur);\n// Keep Alpha AI annotations on the top canvas layer; never let them cover user drawings or their point labels.\ntry{aiDraw()}catch(e){AI.drawError=1;console.error('Alpha AI chart overlay disabled after render error:',e)}
 PT.pos.forEach(p=>{if(p.sy!=sy)return;const pl=(L.c-p.e)*p.q*p.s,c=pl>=0?T.up:T.dn,y=Y(p.e);g.save();g.strokeStyle=c;g.setLineDash([6,4]);g.beginPath();g.moveTo(0,y);g.lineTo(PW,y);g.stroke();g.restore();tag((p.s>0?'LONG ':'SHORT ')+p.lv+'x  '+fm(pl),70,y-12,c);LB.push([y,(p.s>0?'L ':'S ')+fm(pl),c]);['sl','tp'].forEach(f=>{if(!p[f])return;const yy=Y(p[f]),cc=f=='sl'?T.dn:T.up;g.save();g.strokeStyle=cc;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,yy);g.lineTo(PW,yy);g.stroke();g.restore();tag(f.toUpperCase()+' '+fm(p[f]),70,yy-12,cc);LB.push([yy,f.toUpperCase(),cc])})});
 (PT.ord||[]).forEach(o=>{if(o.sy!=sy)return;const yy=Y(o.px),cc=o.s>0?T.up:T.dn;g.save();g.strokeStyle=cc;g.setLineDash([8,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(PW,yy);g.stroke();g.restore();tag(o.ty.toUpperCase()+(o.s>0?' BUY ':' SELL ')+fm(o.px),70,yy-12,cc);LB.push([yy,o.ty[0].toUpperCase(),cc])});
 if(ms.length>1)ms.forEach(x=>{if(x!==sel&&x._hp&&!x.hide){g.lineWidth=2;g.strokeStyle=T.ac;x._hp.forEach(([px,py])=>{g.beginPath();g.arc(px,py,4,0,7);g.stroke()})}});if(sel&&!cur&&!sel.nh&&!sel.lock&&sel._hp){g.lineWidth=2;sel._hp.forEach(([x,y])=>{g.beginPath();g.arc(x,y,5.5,0,7);g.fillStyle=T.bg;g.fill();g.strokeStyle=T.ac;g.stroke()})}
