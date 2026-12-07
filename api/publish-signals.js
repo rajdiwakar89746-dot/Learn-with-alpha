@@ -205,7 +205,7 @@ module.exports = async function publishAlphaSignals(req,res){
       const key=[symbol,tf,expected,signalTime].join('|');
       const ins=await fetch(base+'/rest/v1/alpha_telegram_signals?on_conflict=signal_key',{
         method:'POST',headers:{...dbHeaders,Prefer:'resolution=ignore-duplicates,return=representation'},
-        body:JSON.stringify({signal_key:key,symbol:symbol.replace(/USDT$/,'')+'/USDT',direction:expected,timeframe:tf,signal_time:signalTime,entry:verified.entry,stop_loss:verified.stop,target_1:verified.t1,target_2:verified.t2,status:'posted',last_checked_at:new Date(signalTime).toISOString()})
+        body:JSON.stringify({signal_key:key,symbol:symbol.replace(/USDT$/,'')+'/USDT',direction:expected,timeframe:tf,signal_time:signalTime,entry:verified.entry,stop_loss:verified.stop,target_1:verified.t1,target_2:verified.t2,status:'posted',strategy_version:'alpha_ray_v2',last_checked_at:new Date(signalTime).toISOString()})
       });
       if(!ins.ok)throw new Error('Signal log database insert failed');
       const inserted=await ins.json();if(!inserted.length){try{await saveConsumedRayChain(base,dbHeaders,symbol,expected,signalTime,baseVerified.rayPoints);}catch(syncError){raySyncFailed++;console.error('Previously published Ray history sync failed:',syncError.message);}duplicates++;continue;}
