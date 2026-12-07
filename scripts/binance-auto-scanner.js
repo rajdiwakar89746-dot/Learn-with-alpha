@@ -1,6 +1,8 @@
 const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
-// Focus on widely traded, established crypto assets; exchangeInfo still confirms live USDT Spot availability.
-const POPULAR_BASES = new Set("BTC ETH BNB XRP SOL ADA DOGE TRX TON LINK AVAX DOT LTC BCH UNI NEAR APT SUI ARB OP FIL ICP ETC XLM HBAR VET INJ ATOM RENDER FET TAO AAVE MKR CRV GRT ALGO SEI TIA PEPE SHIB WIF BONK FLOKI PAXG EGLD KAS MNT JUP".split(" "));
+// Scan the most liquid Binance USDT Spot markets, not only a hand-picked coin list.
+const MIN_QUOTE_VOLUME_USDT = 5_000_000;
+const MAX_PAIRS = 100;
+const EXCLUDED_BASES = new Set("USDC FDUSD TUSD USDP DAI USDE USDD BUSD EUR AEUR".split(" "));
 const BASES = ["https://data-api.binance.vision","https://api-gcp.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
 async function binanceJson(path){
   let last;
@@ -153,9 +155,15 @@ async function getCandles(symbol,interval,limit){
   throw lastError;
 }
 async function main(){
-  const info=await binanceJson("/api/v3/exchangeInfo");
-  const coins=info.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&POPULAR_BASES.has(p.baseAsset)&&p.symbol===p.baseAsset+"USDT");
-  console.log(`Scanning ${coins.length} Binance USDT Spot pairs`);
+  const [info,tickers]=await Promise.all([binanceJson("/api/v3/exchangeInfo"),binanceJson("/api/v3/ticker/24hr")]);
+  const volumeBySymbol=new Map((Array.isArray(tickers)?tickers:[]).map(t=>[t.symbol,Number(t.quoteVolume)||0]));
+  const coins=info.symbols
+    .filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&p.symbol===p.baseAsset+"USDT"&&!EXCLUDED_BASES.has(p.baseAsset)&&!/(UP|DOWN|BULL|BEAR)$/.test(p.baseAsset))
+    .map(p=>({...p,quoteVolume24h:volumeBySymbol.get(p.symbol)||0}))
+    .filter(p=>p.quoteVolume24h>=MIN_QUOTE_VOLUME_USDT)
+    .sort((a,b)=>b.quoteVolume24h-a.quoteVolume24h)
+    .slice(0,MAX_PAIRS);
+  console.log(`Scanning ${coins.length} highest-volume Binance USDT Spot pairs (minimum 24h quote volume ${MIN_QUOTE_VOLUME_USDT.toLocaleString()} USDT; top ${MAX_PAIRS})`);
   let cursor=0,done=0,errors=0,skipped=0;
   const found=[];
   async function worker(){
