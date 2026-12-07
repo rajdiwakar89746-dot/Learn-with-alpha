@@ -92,47 +92,51 @@ function timeframeTrendlineRetest(a,side){
  return {valid:true,touch,line};
 }
 
-function evaluateAlpha(m,w,d,h1,h){
- const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
- const ema200=emaValue(h,200),structure=structureSignal(h);
- const monthlyTrendlineLong=timeframeTrendlineRetest(m,"LONG"),weeklyTrendlineLong=timeframeTrendlineRetest(w,"LONG"),dailyTrendlineLong=timeframeTrendlineRetest(d,"LONG");
- const monthlyTrendlineShort=timeframeTrendlineRetest(m,"SHORT"),weeklyTrendlineShort=timeframeTrendlineRetest(w,"SHORT"),dailyTrendlineShort=timeframeTrendlineRetest(d,"SHORT");
- if(ema200===null||!structure.side)return null;
- const aboveEma=last.c>ema200,belowEma=last.c<ema200;
- const longSide=structure.side==="LONG"&&h1d==="up"&&aboveEma&&(wd==="up"||wd==="neutral")&&md!=="down"&&(dd==="up"||dd==="neutral")&&(hd==="up"||structure.label==="Bullish CHoCH");
- const shortSide=structure.side==="SHORT"&&h1d==="down"&&belowEma&&(wd==="down"||wd==="neutral")&&md!=="up"&&(dd==="down"||dd==="neutral")&&(hd==="down"||structure.label==="Bearish CHoCH");
- let side=null,stop=null,gapPoints=null;
- if(longSide){
-  const p=pivots(d,"low").slice(-2),dailyRecent=d.slice(-6);
-  if(p.length===2&&p[1].price>p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(d.length-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(d,"low",line);gapPoints=Math.abs(last.c-line);
-   const touch=dailyRecent.some(c=>c.l<=line*1.01&&c.c>=line);
-   const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
-  }
- }else if(shortSide){
-  const p=pivots(d,"high").slice(-2),dailyRecent=d.slice(-6);
-  if(p.length===2&&p[1].price<p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(d.length-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(d,"high",line);gapPoints=Math.abs(last.c-line);
-   const touch=dailyRecent.some(c=>c.h>=line*.99&&c.c<=line);
-   const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
-  }
- }
- if(!side||!stop||!Number.isFinite(stop))return null;
- const entry=last.c,risk=Math.abs(entry-stop);
- if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
- const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
- const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
- const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
- const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- const monthlyTrendline=side==="LONG"?monthlyTrendlineLong:monthlyTrendlineShort;
- const weeklyTrendline=side==="LONG"?weeklyTrendlineLong:weeklyTrendlineShort;
- const dailyTrendline=side==="LONG"?dailyTrendlineLong:dailyTrendlineShort;
- const trendlineConfirmations=Number(monthlyTrendline.touch)+Number(weeklyTrendline.touch)+Number(dailyTrendline.touch);
- return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,dd,h1d,hd,gapPoints,pattern:pattern.label,ema200,structure:structure.label,monthlyTrendline:monthlyTrendline.touch,weeklyTrendline:weeklyTrendline.touch,dailyTrendline:dailyTrendline.touch,trendlineConfirmations};
+function autoRayChain(m,w,d,side){
+ const kind=side==="LONG"?"low":"high",valid=(a,b)=>side==="LONG"?b.price>a.price:b.price<a.price;
+ const mp=pivots(m,kind);if(mp.length<2)return null;
+ let pair=null;for(let i=mp.length-1;i>0;i--){if(valid(mp[i-1],mp[i])){pair=[mp[i-1],mp[i]];break;}}
+ if(!pair)return null;
+ const point=(arr,p)=>({t:arr[p.i].t,price:p.price}),m1=point(m,pair[0]),m2=point(m,pair[1]);
+ const wp=pivots(w,kind).filter(p=>w[p.i].t>m2.t&&valid({price:m2.price},p));if(!wp.length)return null;
+ const w2=point(w,wp[wp.length-1]),w1={t:m2.t,price:m2.price};
+ const dp=pivots(d,kind).filter(p=>d[p.i].t>w2.t&&valid({price:w2.price},p));if(!dp.length)return null;
+ const d2=point(d,dp[dp.length-1]),d1={t:w2.t,price:w2.price};
+ const ray=(a,b)=>b.t>a.t?{t1:a.t,t2:b.t,p1:a.price,p2:b.price,dt:b.t-a.t}:null;
+ const monthly=ray(m1,m2),weekly=ray(w1,w2),daily=ray(d1,d2);
+ return monthly&&weekly&&daily?{monthly,weekly,daily,points:{monthly:[m1,m2],weekly:[w1,w2],daily:[d1,d2]}}:null;
+}
+function rayRetest(arr,r,side,count){
+ if(!r)return false;
+ return arr.slice(-count).some(c=>{
+  if(c.t<=r.t2)return false;
+  const price=r.p1+(r.p2-r.p1)*(c.t-r.t1)/r.dt;
+  return side==="LONG"?c.l<=price*1.01&&c.c>=price:c.h>=price*.99&&c.c<=price;
+ });
+}
+function evaluateAlpha(m,w,d,h1,m15,m5){
+ const h1d=direction(h1),last=m5[m5.length-1],hi=pivots(m5,"high"),lo=pivots(m5,"low"),side=h1d==="up"?"LONG":h1d==="down"?"SHORT":null,blockers=[];
+ const chain=side?autoRayChain(m,w,d,side):null,rays=chain||{monthly:null,weekly:null,daily:null};
+ if(!side||!chain)return null;
+ const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6);
+ if(!dt||(!mt&&!wt))return null;
+ const line=rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt,gap=Math.abs(last.c-line);
+ if(!Number.isFinite(line)||gap>500)return null;
+ const zone=wickZone(m15,side==="LONG"?"low":"high",line);
+ if(!zone||zone.count<2||Math.abs(zone.price-line)/Math.max(line,1)>.012)return null;
+ const q=m15.slice(-3),confirm=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o;
+ if(!confirm)return null;
+ const entryTrigger=side==="LONG"?last.c>last.o:last.c<last.o;
+ if(!entryTrigger)return null;
+ const cl=m15.slice(-200).map(c=>c.c);if(cl.length<200)return null;
+ let ema=0;cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
+ if((side==="LONG"&&m15[m15.length-1].c<ema)||(side==="SHORT"&&m15[m15.length-1].c>ema))return null;
+ const prev=m15.slice(-25,-1),bos=side==="LONG"?m15[m15.length-1].c>Math.max(...prev.map(c=>c.h)):m15[m15.length-1].c<Math.min(...prev.map(c=>c.l));
+ if(!bos)return null;
+ const stop=side==="LONG"?Math.min(zone.price,...lo.slice(-2).map(x=>x.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(x=>x.price))+line*.001,risk=Math.abs(last.c-stop);
+ if(!risk||(side==="LONG"&&stop>=last.c)||(side==="SHORT"&&stop<=last.c))return null;
+ const sign=side==="LONG"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="LONG"?hi.filter(x=>x.price>last.c).map(x=>x.price):lo.filter(x=>x.price<last.c).map(x=>x.price),next=side==="LONG"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
+ return {status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t};
 }
 async function getCandles(symbol,interval,limit){
   let lastError;
@@ -158,17 +162,16 @@ async function main(){
     while(cursor<coins.length){
       const item=coins[cursor++];
       try{
-        const [m,w,d,h1,h4]=await Promise.all([
+        const [m,w,d,h1,m15,m5]=await Promise.all([
           getCandles(item.symbol,"1M",120),
           getCandles(item.symbol,"1w",160),
           getCandles(item.symbol,"1d",300),
           getCandles(item.symbol,"1h",300),
-          getCandles(item.symbol,"4h",300)
+          getCandles(item.symbol,"15m",300),
+          getCandles(item.symbol,"5m",300)
         ]);
-        for(const [tf,h] of [["4H",h4]]){
-          const r=evaluateAlpha(m,w,d,h1,h);
-          if(r)found.push({symbol:item.symbol,status:r.status,entryTF:tf,signalTime:r.signalTime});
-        }
+        const r=evaluateAlpha(m,w,d,h1,m15,m5);
+        if(r)found.push({symbol:item.symbol,status:r.status,entryTF:"5M",signalTime:r.signalTime});
       }catch(e){if(String(e.message).includes("Insufficient completed candles")){skipped++;}else{errors++;console.warn(item.symbol,e.message);}}
       done++;
       if(done%10===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; skipped ${skipped}; API errors ${errors}`);
