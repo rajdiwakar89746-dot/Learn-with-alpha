@@ -40,8 +40,22 @@ async function telegramMessage(token,chat,text){
  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.description||'Telegram sendMessage failed');return j.result;
 }
 async function telegramPhoto(token,chat,caption,chart){
- const url='https://quickchart.io/chart?width=1200&height=700&format=png&backgroundColor=%230b1020&c='+encodeURIComponent(JSON.stringify(chart));
- const r=await fetch('https://api.telegram.org/bot'+token+'/sendPhoto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,photo:url,caption,parse_mode:'HTML'})});
+ const chartResponse=await fetch('https://quickchart.io/chart',{
+  method:'POST',
+  headers:{'Content-Type':'application/json',Accept:'image/png'},
+  body:JSON.stringify({chart,width:1200,height:700,format:'png',backgroundColor:'#0b1020'})
+ });
+ if(!chartResponse.ok)throw new Error('QuickChart HTTP '+chartResponse.status);
+ const imageType=chartResponse.headers.get('content-type')||'';
+ if(!imageType.includes('image/'))throw new Error('QuickChart returned non-image content: '+imageType);
+ const imageBytes=await chartResponse.arrayBuffer();
+ if(!imageBytes.byteLength)throw new Error('QuickChart returned an empty image');
+ const form=new FormData();
+ form.append('chat_id',chat);
+ form.append('caption',caption);
+ form.append('parse_mode','HTML');
+ form.append('photo',new Blob([imageBytes],{type:imageType.split(';')[0]||'image/png'}),'alpha-signal.png');
+ const r=await fetch('https://api.telegram.org/bot'+token+'/sendPhoto',{method:'POST',body:form});
  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.description||'Telegram sendPhoto failed');return j.result;
 }
 
