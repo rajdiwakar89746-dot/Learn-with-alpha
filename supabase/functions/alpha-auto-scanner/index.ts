@@ -92,7 +92,14 @@ function structureSignal(a:any[]){
   }
   events.sort((x,y)=>y.index-x.index);return events[0]||{side:null,label:"No recent BOS/CHoCH"};
 }
-function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
+function ema200(arr:any[]){
+  if(arr.length<200)return {value:null,price:arr[arr.length-1]?.c??null,position:"INSUFFICIENT_DATA",bias:"UNKNOWN"};
+  const closes=arr.slice(-200).map((c:any)=>c.c);let value=closes[0];
+  for(let i=1;i<closes.length;i++)value=closes[i]*(2/201)+value*(1-2/201);
+  const price=arr[arr.length-1].c,position=price>value?"ABOVE":price<value?"BELOW":"AT";
+  return {value,price,position,bias:position==="ABOVE"?"BULLISH":position==="BELOW"?"BEARISH":"NEUTRAL"};
+}
+function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:any[]){
   const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1];
   const pattern=candleContext(m15);
   const side=h1d==="up"?"long":h1d==="down"?"short":null,blockers:string[]=[];
@@ -121,12 +128,13 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   const entryCandle=entryTF==="5M"?candle5:entryTF==="15M"?candle15:null;
   if(!entryCandle)blockers.push("Neither 15M nor 5M entry candle has closed in the 1H direction");
   const entryBars=entryTF==="5M"?m5:m15,hi=pivots(entryBars,"high"),lo=pivots(entryBars,"low");
-  const cl=m15.slice(-200).map((c:any)=>c.c);let ema=0;cl.forEach((v:number,i:number)=>ema=i===0?v:ema+(2/201)*(v-ema));
-  if(cl.length<200)blockers.push("Not enough completed 15M candles for EMA 200");
-  if((side==="long"&&m15[m15.length-1].c<ema)||(side==="short"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
+  const ema={ "5M":ema200(m5),"15M":ema200(m15),"1H":ema200(h1),"4H":ema200(h4) };
+  const ema15=ema["15M"].value;
+  if(ema15===null)blockers.push("Not enough completed 15M candles for EMA 200");
+  if((side==="long"&&ema15!==null&&m15[m15.length-1].c<ema15)||(side==="short"&&ema15!==null&&m15[m15.length-1].c>ema15))blockers.push("15M EMA 200 filter failed");
   const structure=structureSignal(m15);
   if(structure.side!==String(side||"").toUpperCase())blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
-  if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,reason:blockers,pattern:pattern.label};
+  if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,reason:blockers,pattern:pattern.label};
   const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map((p:any)=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map((p:any)=>p.price))+line*.001;
   const entry=entryCandle.c,risk=Math.abs(entry-stop);
   if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,reason:["Invalid stop-loss calculation"],pattern:pattern.label};
@@ -134,7 +142,7 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   const opposing=side==="long"?hi.filter((p:any)=>p.price>entry).map((p:any)=>p.price):lo.filter((p:any)=>p.price<entry).map((p:any)=>p.price);
   const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
-  return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayChains,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
+  return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
 }
 async function telegram(token:string,payload:Record<string,unknown>){
   const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
@@ -160,11 +168,11 @@ Deno.serve(async(req:Request)=>{
       while(true){
         const index=cursor++;if(index>=work.length)return;const symbol=work[index].symbol;
         try{
-          const [m,w,d,h1,m15,m5]=await Promise.all([
+          const [m,w,d,h1,h4,m15,m5]=await Promise.all([
             getCandles(symbol,"1M",120),getCandles(symbol,"1w",160),getCandles(symbol,"1d",180),
-            getCandles(symbol,"1h",220),getCandles(symbol,"15m",220),getCandles(symbol,"5m",220)
+            getCandles(symbol,"1h",220),getCandles(symbol,"4h",220),getCandles(symbol,"15m",220),getCandles(symbol,"5m",220)
           ]);
-          const result=evaluateAlpha(m,w,d,h1,m15,m5);
+          const result=evaluateAlpha(m,w,d,h1,h4,m15,m5);
           if(result.status==="LONG"||result.status==="SHORT")found.push({...result,symbol});
         }catch(e){
           if(String(e).includes("Insufficient completed"))skipped++;
@@ -191,7 +199,8 @@ Deno.serve(async(req:Request)=>{
             "\n<b>Entry:</b> "+signal.entry+"\n<b>Stop Loss:</b> "+signal.stop+"\n<b>TP1 (1:2):</b> "+signal.t1+
             "\n<b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
             "\n\n<b>Ray retests:</b> Daily + "+(signal.rayCount>=2?"Monthly/Weekly confluence":"higher-timeframe confluence")+
-            "\n<b>15M structure:</b> "+signal.structure+" · EMA 200 passed · 2/3 candle confirmation"+
+            "\n<b>EMA 200 positions:</b> "+["5M","15M","1H","4H"].map(tf=>tf+" "+signal.ema[tf].position+" ("+signal.ema[tf].bias+")").join(" · ")+
+            "\n<b>15M structure:</b> "+signal.structure+" · 15M EMA 200 passed · 2/3 candle confirmation"+
             "\n<b>Liquidity:</b> similar wicks confirmed · Daily Ray gap "+Number(signal.gapPoints).toFixed(2)+" points"+
             "\n<b>Pattern context:</b> "+signal.pattern+
             "\n\n<i>Monthly → Weekly → Daily → 1H → 15M → 5M. Completed candles only. Manage risk.</i>";
@@ -210,7 +219,7 @@ Deno.serve(async(req:Request)=>{
       const metric=await fetch(supabaseUrl+"/rest/v1/alpha_scanner_report_metrics",{method:"POST",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({shard,shards,scanned,total_symbols:coins.length,setups:found.length,posted,duplicates,failed,strategy_version:VERSION})});
       if(!metric.ok)console.error("Alpha scanner metrics insert failed",metric.status);
     }
-    const result={ok:failed===0,version:VERSION,ruleSet:"Monthly-Weekly-Daily-Ray / 1H-bias / 15M-setup / 15M-or-5M-entry",shard,shards,scanned,total:coins.length,setups:found.length,posted,duplicates,skipped,errors,failed,dryRun,samples,durationMs:Date.now()-started};
+    const result={ok:failed===0,version:VERSION,ruleSet:"Monthly-Weekly-Daily-Ray / 1H-bias / EMA200-5M-15M-1H-4H / 15M-setup / 15M-or-5M-entry",shard,shards,scanned,total:coins.length,setups:found.length,posted,duplicates,skipped,errors,failed,dryRun,samples,durationMs:Date.now()-started};
     console.log("alpha-auto-scanner",JSON.stringify(result));return json(result,failed?207:200);
   }catch(e){console.error("alpha-auto-scanner failed",String(e));return json({ok:false,error:String(e),durationMs:Date.now()-started},500);}
 });
