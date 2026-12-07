@@ -1082,7 +1082,7 @@ async function runAlphaAnalysis(automatic=false){
     // Website results render immediately; the exact same confirmed list is sent to Telegram in the background.
     // The server independently rechecks fresh completed Binance candles before publishing.
     if(confirmed.length){
-      fetch("/api/publish-signals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:confirmed.map(x=>({symbol:x.binanceSymbol,status:x.status,entryTF:x.entryTF,signalTime:x.signalTime}))})})
+      fetch("/api/publish-signals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:confirmed.slice(0,30).map(x=>({symbol:x.binanceSymbol,status:x.status,entryTF:x.entryTF,signalTime:x.signalTime}))})})
         .then(async response=>{
           const payload=await response.json().catch(()=>({}));
           if(!response.ok||!payload.ok) console.warn("Telegram signal publishing unavailable:",payload.error||response.status);
