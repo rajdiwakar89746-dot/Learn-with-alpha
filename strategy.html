@@ -491,17 +491,22 @@ table{min-width:640px}
         </div>
       </div>
       <div class="position-inputs">
-        <label>Entry Price<input id="positionEntry" type="number" step="any" inputmode="decimal" placeholder="Enter entry price"></label>
-        <label>Stop Loss<input id="positionStop" type="number" step="any" inputmode="decimal" placeholder="Enter stop-loss price"></label>
+        <label>Entry Price<input id="positionEntry" type="number" step="any" inputmode="decimal" placeholder="Entry price"></label>
+        <label>Stop Loss<input id="positionStop" type="number" step="any" inputmode="decimal" placeholder="Stop-loss price"></label>
+        <label>Account Balance (USDT)<input id="accountBalance" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter trading balance"></label>
+        <label>Risk per Trade (%)<input id="riskPercent" type="number" min="0.01" max="100" step="0.01" value="1" inputmode="decimal"></label>
       </div>
       <div class="position-levels">
         <div><small>Entry</small><b id="positionEntryValue">–</b></div>
         <div><small>Stop Loss</small><b id="positionStopValue">–</b></div>
         <div><small>Risk Distance</small><b id="positionRiskValue">–</b></div>
+        <div><small>Max Risk (USDT)</small><b id="positionRiskAmount">Enter balance</b></div>
+        <div><small>Position Size (coin)</small><b id="positionQuantity">–</b></div>
+        <div><small>Position Value (USDT)</small><b id="positionNotional">–</b></div>
         <div><small>T1 · 1:2</small><b id="positionT1Value">–</b></div>
         <div><small>T2 · 1:5</small><b id="positionT2Value">–</b></div>
       </div>
-      <p class="position-note" id="positionMessage">Run Start Analyzing to prefill the strategy Entry and Stop Loss. You can also enter your own levels.</p>
+      <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
     </div>
     <div class="v-foot">Only confirmed Alpha Strategy setups are shown. No setup = WAIT.</div>
     <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Binance market scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan Binance markets.</p></div>
@@ -1065,18 +1070,32 @@ function setPositionSide(side){
 }
 function updatePositionPanel(){
   const entry=Number($("#positionEntry").value), stop=Number($("#positionStop").value);
+  const balance=Number($("#accountBalance").value), riskPct=Number($("#riskPercent").value);
   const valid=Number.isFinite(entry)&&entry>0&&Number.isFinite(stop)&&stop>0&&(positionSide==="LONG"?stop<entry:stop>entry);
   $("#positionEntryValue").textContent=entry>0?px(entry):"–"; $("#positionStopValue").textContent=stop>0?px(stop):"–";
+  const money=n=>Number.isFinite(n)?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:4})+" USDT":"–";
   if(!valid){
-    $("#positionRiskValue").textContent="–"; $("#positionT1Value").textContent="–"; $("#positionT2Value").textContent="–";
+    $("#positionRiskValue").textContent="–"; $("#positionRiskAmount").textContent=balance>0&&riskPct>0?money(balance*riskPct/100):"Enter balance";
+    $("#positionQuantity").textContent="–"; $("#positionNotional").textContent="–";
+    $("#positionT1Value").textContent="–"; $("#positionT2Value").textContent="–";
     $("#positionMessage").textContent="Enter a valid Entry and Stop Loss. For LONG, Stop Loss must be below Entry; for SHORT, it must be above Entry."; return;
   }
-  const risk=Math.abs(entry-stop), sign=positionSide==="LONG"?1:-1;
+  const distance=Math.abs(entry-stop), sign=positionSide==="LONG"?1:-1;
   const sameSignal=A&&A.status===positionSide&&Math.abs(entry-A.e)<1e-9&&Math.abs(stop-A.stop)<1e-9;
-  const t1=sameSignal?A.t1:entry+sign*2*risk, t2=sameSignal?A.t2:entry+sign*5*risk;
-  $("#positionRiskValue").textContent=px(risk)+" ("+(risk/entry*100).toFixed(2)+"%)";
+  const t1=sameSignal?A.t1:entry+sign*2*distance, t2=sameSignal?A.t2:entry+sign*5*distance;
+  $("#positionRiskValue").textContent=px(distance)+" ("+(distance/entry*100).toFixed(2)+"% of entry)";
   $("#positionT1Value").textContent=px(t1); $("#positionT2Value").textContent=t2?px(t2):"Not confirmed";
-  $("#positionMessage").textContent=sameSignal?"Prefilled from the confirmed Alpha Strategy setup. T2 is shown only when the next market structure allows it.":"Manual "+positionSide+" planning only. Targets are calculated at 1:2 and 1:5; this is not an Alpha Strategy signal.";
+  if(balance>0&&riskPct>0&&riskPct<=100){
+    const riskCash=balance*riskPct/100, qty=riskCash/distance, notional=qty*entry;
+    $("#positionRiskAmount").textContent=money(riskCash);
+    $("#positionQuantity").textContent=qty.toLocaleString("en-US",{maximumFractionDigits:8});
+    $("#positionNotional").textContent=money(notional);
+    $("#positionMessage").textContent=(sameSignal?"Confirmed Alpha Strategy setup. ":"Manual "+positionSide+" plan. ")+"Estimated position size is based on "+riskPct+"% account risk and the Entry-to-Stop distance. Fees, slippage, funding and contract rules are excluded; actual loss may differ.";
+  }else{
+    $("#positionRiskAmount").textContent="Enter balance";
+    $("#positionQuantity").textContent="–"; $("#positionNotional").textContent="–";
+    $("#positionMessage").textContent="Enter a positive account balance and a risk percentage between 0.01 and 100 to calculate position size.";
+  }
 }
 function applyAnalysisToPosition(result){
   if(result&&(result.status==="LONG"||result.status==="SHORT")){
@@ -1100,6 +1119,8 @@ $("#longPosition").addEventListener("click",()=>setPositionSide("LONG"));
 $("#shortPosition").addEventListener("click",()=>setPositionSide("SHORT"));
 $("#positionEntry").addEventListener("input",updatePositionPanel);
 $("#positionStop").addEventListener("input",updatePositionPanel);
+$("#accountBalance").addEventListener("input",updatePositionPanel);
+$("#riskPercent").addEventListener("input",updatePositionPanel);
 async function loadTickers(){
   try {
     const syms = encodeURIComponent(JSON.stringify(COINS.map(c => c[0]+"USDT")));
