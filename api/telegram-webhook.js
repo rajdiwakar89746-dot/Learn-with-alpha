@@ -4,7 +4,7 @@ module.exports=async function telegramWebhook(req,res){
   if(req.method!=='POST'){res.setHeader('Allow','POST');return json(res,405,{ok:false});}
   const botToken=process.env.BOT_TOKEN||'';
   const channelId=process.env.PRIVATE_CHANNEL_ID||'';
-  const secretToken=process.env.TELEGRAM_WEBHOOK_SECRET||'';
+  const secretToken=process.env.TELEGRAM_WEBHOOK_SECRET||(botToken.includes(':')?botToken.split(':')[1]:botToken);
   if(!botToken||!channelId||!secretToken||req.headers['x-telegram-bot-api-secret-token']!==secretToken)return json(res,401,{ok:false});
   const update=req.body||{};
   const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
