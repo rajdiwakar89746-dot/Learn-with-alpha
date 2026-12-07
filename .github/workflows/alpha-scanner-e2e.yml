@@ -1,4 +1,5 @@
 name: Alpha scanner test E2E
+# Re-run against scanner V4: Forex now uses BiQuote OHLC and provider-ranked Top 50.
 on:
   push:
     branches:
