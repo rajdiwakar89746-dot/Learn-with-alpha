@@ -21,7 +21,7 @@ async function getCandles(symbol:string,interval:string,limit:number):Promise<an
       const out=rows.map((x:any)=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
         .filter((x:any)=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now())
         .map(({closeTime,...x}:any)=>x);
-      const minimum=interval==="1M"?12:interval==="1w"?30:interval==="1d"?50:interval==="15m"?200:50;
+      const minimum=interval==="1M"?12:interval==="1w"?30:interval==="1d"?50:200;
       if(out.length<minimum)throw new Error("Insufficient completed "+interval+" candles");
       return out;
     }catch(e){last=e;if(attempt<3)await sleep(350*(attempt+1));}
@@ -57,7 +57,8 @@ function candleContext(arr:any[]){
   const hammer=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c>=c.o;
   const hangingMan=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c<c.o;
   const threeSoldiers=prev.length===3&&prev.every((x:any,i:number)=>x.c>x.o&&(i===0||x.c>prev[i-1].c));
-  return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
+  const side=hammer||threeSoldiers?"LONG":hangingMan?"SHORT":null;
+  return {doji,hammer,hangingMan,threeSoldiers,side,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
 }
 function rayAt(r:any,t:number){return r&&r.dt?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;}
 function rayRetest(arr:any[],r:any,side:"long"|"short",count:number){
@@ -129,9 +130,14 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:an
   if(!entryCandle)blockers.push("Neither 15M nor 5M entry candle has closed in the 1H direction");
   const entryBars=entryTF==="5M"?m5:m15,hi=pivots(entryBars,"high"),lo=pivots(entryBars,"low");
   const ema={ "5M":ema200(m5),"15M":ema200(m15),"1H":ema200(h1),"4H":ema200(h4) };
-  const ema15=ema["15M"].value;
-  if(ema15===null)blockers.push("Not enough completed 15M candles for EMA 200");
-  if((side==="long"&&ema15!==null&&m15[m15.length-1].c<ema15)||(side==="short"&&ema15!==null&&m15[m15.length-1].c>ema15))blockers.push("15M EMA 200 filter failed");
+  const emaFrames:any[]=[["5M",m5],["15M",m15],["1H",h1],["4H",h4]];
+  for(const [tf,bars] of emaFrames){
+    const e=ema[tf];
+    if(e.value===null){blockers.push("Not enough completed "+tf+" candles for EMA 200");continue;}
+    if(side==="long"&&e.position!=="ABOVE")blockers.push(tf+" EMA 200 filter failed: LONG requires price above EMA 200");
+    if(side==="short"&&e.position!=="BELOW")blockers.push(tf+" EMA 200 filter failed: SHORT requires price below EMA 200");
+  }
+  if(pattern.side!==String(side||"").toUpperCase())blockers.push("15M candlestick confirmation missing: LONG requires Hammer or Three Soldiers; SHORT requires Hanging Man");
   const structure=structureSignal(m15);
   if(structure.side!==String(side||"").toUpperCase())blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
   if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,reason:blockers,pattern:pattern.label};
@@ -158,6 +164,8 @@ Deno.serve(async(req:Request)=>{
   const auth=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_monitor_secret_matches",{method:"POST",headers,body:JSON.stringify({candidate:scanKey}),signal:AbortSignal.timeout(10000)});
   if(!auth.ok||await auth.json()!==true)return json({ok:false,error:"Unauthorized"},401);
   try{
+    const chatLookup=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_get_report_chat_id",{method:"POST",headers,body:"{}",signal:AbortSignal.timeout(10000)});
+    const personalChat=chatLookup.ok?String(await chatLookup.json()||""):"";
     const payload:any=await req.json().catch(()=>({})),shards=Math.max(1,Math.min(4,Number(payload.shards)||4)),shard=Math.max(0,Math.min(shards-1,Number(payload.shard)||0)),dryRun=payload.dry_run===true;
     const info:any=await binance("/api/v3/exchangeInfo");
     const coins=info.symbols.filter((p:any)=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
@@ -205,15 +213,13 @@ Deno.serve(async(req:Request)=>{
             "\n<b>Liquidity:</b> similar wicks confirmed · Daily Ray gap "+Number(signal.gapPoints).toFixed(2)+" points"+
             "\n<b>Pattern context:</b> "+signal.pattern+
             "\n\n<i>Monthly → Weekly → Daily → 1H → 15M → 5M. Completed candles only. Manage risk.</i>";
-          try{
-            const sent=await telegram(bot,{chat_id:chat,text:caption,parse_mode:"HTML",disable_web_page_preview:true});
-            const patch=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?id=eq."+rows[0].id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({status:"posted",telegram_message_id:sent.message_id,telegram_message_type:"text",last_checked_at:new Date().toISOString()})});
-            if(!patch.ok)throw new Error("Signal posted but database confirmation failed");
-            posted++;
-          }catch(e){
-            await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?id=eq."+rows[0].id,{method:"DELETE",headers});
-            throw e;
-          }
+          const sent=await telegram(bot,{chat_id:chat,text:caption,parse_mode:"HTML",disable_web_page_preview:true});
+          let personalSentAt:string|null=null,personalError:string|null=null;
+          if(personalChat){try{await telegram(bot,{chat_id:personalChat,text:caption,parse_mode:"HTML",disable_web_page_preview:true});personalSentAt=new Date().toISOString();}catch(e){personalError=String(e);}}
+          else{personalError="Personal Telegram chat is not configured";}
+          const patch=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?id=eq."+rows[0].id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({status:"posted",telegram_message_id:sent.message_id,telegram_message_type:"text",personal_telegram_sent_at:personalSentAt,personal_telegram_error:personalError,last_checked_at:new Date().toISOString()})});
+          if(!patch.ok)throw new Error("Signal posted but database confirmation failed");
+          posted++;
           await sleep(500);
         }catch(e){failed++;if(samples.length<8)samples.push("Publish "+signal.symbol+": "+String(e));}
       }
