@@ -1040,8 +1040,7 @@ async function runAlphaAnalysis(automatic=false){
       if(!prev||x.entryTF==="5M")unique.set(key,x);
     });
     const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="5M"?-1:1));
-    // A Ray chain stays visible through WAIT states. Consume it only after a fully confirmed trade.
-    confirmed.forEach(x=>consumeRayChain(x.symbol,x.rays));
+    // Do not consume Rays locally. Shared history is written only after Telegram publication succeeds.
     // Website results render immediately; the exact same confirmed list is sent to Telegram in the background.
     // The server independently rechecks fresh completed Binance candles before publishing.
     if(confirmed.length){
