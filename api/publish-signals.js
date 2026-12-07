@@ -66,9 +66,26 @@ function candleContext(arr){
  return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
 }
 
+function timeframeTrendlineRetest(a,side){
+ const source=side==="LONG"?pivots(a,"low"):pivots(a,"high");
+ if(source.length<2)return {valid:false,touch:false,line:null};
+ const p=source.slice(-2);
+ if(side==="LONG"&&p[1].price<=p[0].price)return {valid:false,touch:false,line:null};
+ if(side==="SHORT"&&p[1].price>=p[0].price)return {valid:false,touch:false,line:null};
+ const line=p[0].price+(p[1].price-p[0].price)*(a.length-1-p[0].i)/(p[1].i-p[0].i);
+ if(!Number.isFinite(line)||line<=0)return {valid:false,touch:false,line:null};
+ const recent=a.slice(-6);
+ const touch=side==="LONG"
+  ?recent.some(c=>c.l<=line*1.01&&c.c>=line)
+  :recent.some(c=>c.h>=line*.99&&c.c<=line);
+ return {valid:true,touch,line};
+}
+
 function evaluate(m,w,h){
  const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
  const ema200=emaValue(h,200),structure=structureSignal(h);
+ const monthlyTrendlineLong=timeframeTrendlineRetest(m,"LONG"),weeklyTrendlineLong=timeframeTrendlineRetest(w,"LONG");
+ const monthlyTrendlineShort=timeframeTrendlineRetest(m,"SHORT"),weeklyTrendlineShort=timeframeTrendlineRetest(w,"SHORT");
  if(ema200===null||!structure.side)return null;
  const aboveEma=last.c>ema200,belowEma=last.c<ema200;
  const longSide=structure.side==="LONG"&&aboveEma&&(wd==="up"||wd==="neutral")&&md!=="down"&&(hd==="up"||structure.label==="Bullish CHoCH");
@@ -100,7 +117,10 @@ function evaluate(m,w,h){
  const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
  const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
  const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gapPoints,pattern:pattern.label,ema200,structure:structure.label};
+ const monthlyTrendline=side==="LONG"?monthlyTrendlineLong:monthlyTrendlineShort;
+ const weeklyTrendline=side==="LONG"?weeklyTrendlineLong:weeklyTrendlineShort;
+ const trendlineConfirmations=Number(monthlyTrendline.touch)+Number(weeklyTrendline.touch)+1;
+ return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gapPoints,pattern:pattern.label,ema200,structure:structure.label,monthlyTrendline:monthlyTrendline.touch,weeklyTrendline:weeklyTrendline.touch,fourHourTrendline:true,trendlineConfirmations};
 }
 async function getCandles(symbol,interval,limit){
   const rows=await binanceJson('/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit);
@@ -179,7 +199,7 @@ module.exports = async function publishAlphaSignals(req,res){
       if(!ins.ok)throw new Error('Signal log database insert failed');
       const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
       const label=expected==='LONG'?'🟢 LONG / BUY':'🔴 SHORT / SELL';
-      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> '+tf+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · '+tf+' '+verified.hd+'\n<b>Structure:</b> '+verified.structure+'\n<b>EMA 200:</b> '+fmt(verified.ema200)+' · Price '+(verified.side==='LONG'?'above':'below')+'\n<b>Setup:</b> Trendline retest + liquidity wick + candle confirmation\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
+      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> '+tf+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · '+tf+' '+verified.hd+'\n<b>Trendline Retests:</b> Monthly '+(verified.monthlyTrendline?'Confirmed':'No touch')+' · Weekly '+(verified.weeklyTrendline?'Confirmed':'No touch')+' · 4H Confirmed ('+verified.trendlineConfirmations+'/3)\n<b>Structure:</b> '+verified.structure+'\n<b>EMA 200:</b> '+fmt(verified.ema200)+' · Price '+(verified.side==='LONG'?'above':'below')+'\n<b>Setup:</b> Trendline retest + liquidity wick + candle confirmation\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
       const labels=verified.chartData.map(x=>x.time),ohlc=verified.chartData.map(x=>({x:x.time,o:x.o,h:x.h,l:x.l,c:x.c})),volumes=verified.chartData.map(x=>x.v),level=v=>labels.map(()=>v);
       const long=expected==='LONG',entry=verified.entry,stop=verified.stop,t1=verified.t1,t2=verified.t2;
       const positionAnnotations={
