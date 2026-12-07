@@ -113,28 +113,41 @@ function autoRayChain(m,w,d,side){
  const monthly=ray(m1,m2),weekly=ray(w1,w2),daily=ray(d1,d2);
  return monthly&&weekly&&daily?{monthly,weekly,daily,points:{monthly:[m1,m2],weekly:[w1,w2],daily:[d1,d2]}}:null;
 }
+function rayRetest(arr,r,side,count){
+ if(!r)return false;
+ return arr.slice(-count).some(c=>{
+  if(c.t<=r.t2)return false;
+  const price=r.p1+(r.p2-r.p1)*(c.t-r.t1)/r.dt;
+  return side==="LONG"?c.l<=price*1.01&&c.c>=price:c.h>=price*.99&&c.c<=price;
+ });
+}
 function evaluate(m,w,d,h1,m15,m5){
- const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),side=h1d==="up"?"LONG":h1d==="down"?"SHORT":null,block=[];
- const chain=side?autoRayChain(m,w,d,side):null;
- if(!chain||!side)return null;
- const rays=chain;
- const at=(r,t)=>r?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;
- const touch=(arr,r,count)=>!!r&&arr.slice(-count).some(c=>{const p=at(r,c.t);return side==="LONG"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;});
- if(!touch(m,rays.monthly,3)||!touch(w,rays.weekly,4)||!touch(d,rays.daily,6))return null;
- const last=m5[m5.length-1],line=at(rays.daily,m15[m15.length-1].t);
- if(!Number.isFinite(line)||Math.abs(m15[m15.length-1].c-line)>500)return null;
- const tail=m15.slice(-36),tol=line*.003,vals=tail.map(c=>side==="LONG"?c.l:c.h);let cluster=null;
- for(const v of vals){const group=vals.filter(x=>Math.abs(x-v)<=tol);if(group.length>=2&&(!cluster||group.length>cluster.length))cluster=group;}
- if(!cluster)return null;const zone=cluster.reduce((x,y)=>x+y,0)/cluster.length;if(Math.abs(zone-line)/line>.012)return null;
- const q=m15.slice(-3),confirmed=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o;if(!confirmed)return null;
- const closes=m15.slice(-200).map(c=>c.c);if(closes.length<200)return null;const k=2/201;let ema=closes.slice(0,200).reduce((x,y)=>x+y,0)/200;for(let i=200;i<closes.length;i++)ema=closes[i]*k+ema*(1-k);
- if(side==="LONG"?m15.at(-1).c<ema:m15.at(-1).c>ema)return null;
- const prev=m15.slice(-25,-1),bos=side==="LONG"?m15.at(-1).c>Math.max(...prev.map(c=>c.h)):m15.at(-1).c<Math.min(...prev.map(c=>c.l));if(!bos)return null;
- if(side==="LONG"?last.c<=last.o:last.c>=last.o)return null;
- const piv=pivots(m5,side==="LONG"?"low":"high").slice(-2),pivot=piv.length?piv[piv.length-1].price:zone,stop=side==="LONG"?Math.min(zone,pivot)-line*.001:Math.max(zone,pivot)+line*.001,entry=last.c,risk=Math.abs(entry-stop);
- if(!risk||side==="LONG"&&stop>=entry||side==="SHORT"&&stop<=entry)return null;
- const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk,opp=side==="LONG"?pivots(m5,"high").filter(x=>x.price>entry).map(x=>x.price):pivots(m5,"low").filter(x=>x.price<entry).map(x=>x.price),next=side==="LONG"?Math.min(...opp,Infinity):Math.max(...opp,-Infinity),t2=side==="LONG"?next>=t2raw?t2raw:null:next<=t2raw?t2raw:null;
- return {status:side,side,entry,stop,t1,t2,signalTime:last.t,md,wd,dd,h1d,hd,pattern:candleContext(m15).label,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",monthlyTrendline:true,weeklyTrendline:true,dailyTrendline:true,trendlineConfirmations:3,rayChain:"Fresh auto BRS M1-M2 → W1-W2 → D1-D2",rayPoints:chain.points};
+ const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1],hi=pivots(m5,"high"),lo=pivots(m5,"low"),side=h1d==="up"?"LONG":h1d==="down"?"SHORT":null,blockers=[];
+ const chain=side?autoRayChain(m,w,d,side):null,rays=chain||{monthly:null,weekly:null,daily:null};
+ if(!side)blockers.push("1H direction neutral; no trade");
+ if(!chain)blockers.push("Fresh automatic BRS swing-point Ray chain is not confirmed");
+ const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6),rayCount=[mt,wt,dt].filter(Boolean).length;
+ if(!dt)blockers.push("Daily Ray retest not confirmed");
+ if(!mt&&!wt)blockers.push("Monthly or Weekly Ray retest confluence missing");
+ const line=rays.daily? rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt:NaN,gap=Math.abs(last.c-line);
+ if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
+ const zone=side?wickZone(m15,side==="LONG"?"low":"high",line):null;
+ if(!zone||zone.count<2)blockers.push("At least two similar 15M liquidity wicks are required");
+ if(zone&&Math.abs(zone.price-line)/Math.max(line,1)>.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
+ const q=m15.slice(-3),confirm=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:side==="SHORT"?q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o:false;
+ if(!confirm)blockers.push("15M needs 2 of last 3 completed candles to confirm the setup");
+ const entryCandle=last,entryTrigger=!!entryCandle&&(side==="LONG"?entryCandle.c>entryCandle.o:side==="SHORT"?entryCandle.c<entryCandle.o:false);
+ if(!entryTrigger)blockers.push("5M entry candle has not closed in the 1H direction; wait for the 5M close");
+ const cl=m15.slice(-200).map(c=>c.c);let ema=0;cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
+ if(cl.length<200)blockers.push("Not enough completed 15M candles for EMA 200");
+ if((side==="LONG"&&m15[m15.length-1].c<ema)||(side==="SHORT"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
+ const prev=m15.slice(-25,-1),bos=side==="LONG"?m15[m15.length-1].c>Math.max(...prev.map(c=>c.h)):side==="SHORT"?m15[m15.length-1].c<Math.min(...prev.map(c=>c.l)):false;
+ if(!bos)blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
+ if(blockers.length)return null;
+ const stop=side==="LONG"?Math.min(zone.price,...lo.slice(-2).map(x=>x.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(x=>x.price))+line*.001,risk=Math.abs(last.c-stop);
+ if(!risk||(side==="LONG"&&stop>=last.c)||(side==="SHORT"&&stop<=last.c))return null;
+ const sign=side==="LONG"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="LONG"?hi.filter(x=>x.price>last.c).map(x=>x.price):lo.filter(x=>x.price<last.c).map(x=>x.price),next=side==="LONG"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
+ return {status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,dd,h1d,hd,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",rayChain:"Fresh automatic BRS swing-point Ray chain M1-M2 → W1-W2 → D1-D2",monthlyTrendline:mt,weeklyTrendline:wt,dailyTrendline:dt,trendlineConfirmations:rayCount,rayPoints:chain.points};
 }
 module.exports = async function publishAlphaSignals(req,res){
   if(req.method!=='POST'){res.setHeader('Allow','POST');return json(res,405,{ok:false});}
@@ -163,7 +176,7 @@ module.exports = async function publishAlphaSignals(req,res){
       if(!ins.ok)throw new Error('Signal log database insert failed');
       const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
       const label=expected==='LONG'?'🟢 LONG / BUY':'🔴 SHORT / SELL';
-      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> 1H bias → 15M setup → 5M entry\n<b>Ray chain:</b> '+verified.rayChain+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · Daily '+verified.dd+' · 1H '+verified.h1d+' · Entry '+tf+' '+verified.hd+'\n<b>Trendline Retests:</b> Monthly '+(verified.monthlyTrendline?'Confirmed':'No touch')+' · Weekly '+(verified.weeklyTrendline?'Confirmed':'No touch')+' · Daily '+(verified.dailyTrendline?'Confirmed':'No touch')+' ('+verified.trendlineConfirmations+'/3)\n<b>1H Direction Filter:</b> '+verified.h1d.toUpperCase()+' — '+(verified.side==='LONG'?'LONG bias':'SHORT bias')+'\n<b>Structure:</b> '+verified.structure+'\n<b>EMA 200:</b> '+fmt(verified.ema200)+' · Price '+(verified.side==='LONG'?'above':'below')+'\n<b>Setup:</b> Fresh automatic BRS Ray chain + 15M liquidity wicks + 2/3 candle confirmation + 5M close\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
+      const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Market data:</b> Binance Spot (SHORT execution requires Futures/Margin; Spot is data only)\n<b>Timeframe:</b> 1H bias → 15M setup → 5M entry\n<b>Ray chain:</b> '+verified.rayChain+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · Daily '+verified.dd+' · 1H '+verified.h1d+' · Entry '+tf+' '+verified.hd+'\n<b>Trendline Retests:</b> Monthly '+(verified.monthlyTrendline?'Confirmed':'No touch')+' · Weekly '+(verified.weeklyTrendline?'Confirmed':'No touch')+' · Daily '+(verified.dailyTrendline?'Confirmed':'No touch')+' ('+verified.trendlineConfirmations+'/3)\n<b>1H Direction Filter:</b> '+verified.h1d.toUpperCase()+' — '+(verified.side==='LONG'?'LONG bias':'SHORT bias')+'\n<b>Structure:</b> '+verified.structure+'\n<b>EMA 200:</b> '+fmt(verified.ema200)+' · Price '+(verified.side==='LONG'?'above':'below')+'\n<b>Setup:</b> Fresh automatic BRS Ray chain + 15M liquidity wicks + 2/3 candle confirmation + 5M close\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
       const labels=verified.chartData.map(x=>x.time),ohlc=verified.chartData.map(x=>({x:x.time,o:x.o,h:x.h,l:x.l,c:x.c})),volumes=verified.chartData.map(x=>x.v),level=v=>labels.map(()=>v);
       const long=expected==='LONG',entry=verified.entry,stop=verified.stop,t1=verified.t1,t2=verified.t2;
       const positionAnnotations={
