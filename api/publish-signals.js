@@ -17,10 +17,18 @@ module.exports = async function publishAlphaSignals(req, res) {
   if (!candidates.length) return json(res, 200, { ok: true, posted: 0, duplicates: 0, invalid: 0 });
   if (candidates.length > 30) return json(res, 400, { ok: false, error: "Too many candidate signals" });
 
-  const symbols = [...new Set(candidates
-    .map(item => String(item?.symbol || "").toUpperCase())
-    .filter(symbol => /^[A-Z0-9]{2,20}USDT$/.test(symbol)))];
-  if (!symbols.length) {
+  const verifiedCandidates = candidates.map(item => ({
+    symbol: String(item?.symbol || "").toUpperCase(),
+    status: String(item?.status || "").toUpperCase(),
+    entryTF: String(item?.entryTF || "").toUpperCase(),
+    signalTime: Number(item?.signalTime)
+  })).filter(item =>
+    /^[A-Z0-9]{2,20}USDT$/.test(item.symbol) &&
+    ["LONG", "SHORT"].includes(item.status) &&
+    ["5M", "15M"].includes(item.entryTF) &&
+    Number.isFinite(item.signalTime)
+  );
+  if (!verifiedCandidates.length) {
     return json(res, 200, { ok: true, posted: 0, duplicates: 0, invalid: candidates.length });
   }
 
@@ -48,7 +56,7 @@ module.exports = async function publishAlphaSignals(req, res) {
         "Content-Type": "application/json",
         "x-scan-key": scanKey
       },
-      body: JSON.stringify({ trigger: "website", symbols })
+      body: JSON.stringify({ trigger: "website", candidates: verifiedCandidates })
     });
     const result = await scanResponse.json().catch(() => ({}));
     if (!scanResponse.ok || !result.ok) {
