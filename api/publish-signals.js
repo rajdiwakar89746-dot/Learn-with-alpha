@@ -92,20 +92,20 @@ function evaluate(m,w,d,h1,h){
  const shortSide=structure.side==="SHORT"&&h1d==="down"&&belowEma&&(wd==="down"||wd==="neutral")&&md!=="up"&&(dd==="down"||dd==="neutral")&&(hd==="down"||structure.label==="Bearish CHoCH");
  let side=null,stop=null,gapPoints=null;
  if(longSide){
-  const p=lo.slice(-2);
+  const p=pivots(d,"low").slice(-2),dailyRecent=d.slice(-6);
   if(p.length===2&&p[1].price>p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line);
-   const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
+   const line=p[0].price+(p[1].price-p[0].price)*(d.length-1-p[0].i)/(p[1].i-p[0].i);
+   const z=wickZone(d,"low",line);gapPoints=Math.abs(last.c-line);
+   const touch=dailyRecent.some(c=>c.l<=line*1.01&&c.c>=line);
    const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
    if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
   }
  }else if(shortSide){
-  const p=hi.slice(-2);
+  const p=pivots(d,"high").slice(-2),dailyRecent=d.slice(-6);
   if(p.length===2&&p[1].price<p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line);
-   const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
+   const line=p[0].price+(p[1].price-p[0].price)*(d.length-1-p[0].i)/(p[1].i-p[0].i);
+   const z=wickZone(d,"high",line);gapPoints=Math.abs(last.c-line);
+   const touch=dailyRecent.some(c=>c.h>=line*.99&&c.c<=line);
    const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
    if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
   }
