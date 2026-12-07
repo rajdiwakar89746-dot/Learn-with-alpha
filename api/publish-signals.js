@@ -22,6 +22,16 @@ function rayChainKeyFromPoints(symbol,points){
  const part=p=>[p[0].t,p[1].t,Number(p[0].price).toPrecision(12),Number(p[1].price).toPrecision(12)].join(":");
  return [String(symbol||"").toUpperCase().replace(/USDT$/,''),part(points.monthly),part(points.weekly),part(points.daily)].join("|");
 }
+async function saveConsumedRayChain(base,dbHeaders,symbol,direction,signalTime,rayPoints){
+ const rayKey=rayChainKeyFromPoints(symbol,rayPoints);
+ if(!rayKey)throw new Error('Confirmed signal is missing its Ray chain fingerprint');
+ const response=await fetch(base+'/rest/v1/alpha_consumed_ray_chains?on_conflict=ray_chain_key',{
+  method:'POST',headers:{...dbHeaders,Prefer:'resolution=merge-duplicates,return=minimal'},
+  body:JSON.stringify({ray_chain_key:rayKey,symbol:String(symbol).toUpperCase().replace(/USDT$/,''),direction,signal_time:new Date(signalTime).toISOString(),ray_points:rayPoints,published_at:new Date().toISOString()})
+ });
+ if(!response.ok)throw new Error('Consumed Ray history sync failed: HTTP '+response.status);
+ return rayKey;
+}
 async function telegramMessage(token,chat,text){
  const r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',disable_web_page_preview:true})});
  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.description||'Telegram sendMessage failed');return j.result;
@@ -179,7 +189,7 @@ module.exports = async function publishAlphaSignals(req,res){
         body:JSON.stringify({signal_key:key,symbol:symbol.replace(/USDT$/,'')+'/USDT',direction:expected,timeframe:tf,signal_time:signalTime,entry:verified.entry,stop_loss:verified.stop,target_1:verified.t1,target_2:verified.t2,status:'posted',last_checked_at:new Date(signalTime).toISOString()})
       });
       if(!ins.ok)throw new Error('Signal log database insert failed');
-      const inserted=await ins.json();if(!inserted.length){duplicates++;continue;}
+      const inserted=await ins.json();if(!inserted.length){try{await saveConsumedRayChain(base,dbHeaders,symbol,expected,signalTime,baseVerified.rayPoints);}catch(syncError){raySyncFailed++;console.error('Previously published Ray history sync failed:',syncError.message);}duplicates++;continue;}
       const label=expected==='LONG'?'🟢 LONG / BUY':'🔴 SHORT / SELL';
       const caption='⚡ <b>LEARN WITH ALPHA · CONFIRMED SIGNAL</b>\n\n<b>'+symbol.replace(/USDT$/,'')+'/USDT</b> · '+label+'\n<b>Market data:</b> Binance Spot (SHORT execution requires Futures/Margin; Spot is data only)\n<b>Timeframe:</b> 1H bias → 15M setup → 5M entry\n<b>Ray chain:</b> '+verified.rayChain+'\n<b>Entry:</b> '+fmt(verified.entry)+'\n<b>Stop Loss:</b> '+fmt(verified.stop)+'\n<b>T1 (1:2):</b> '+fmt(verified.t1)+'\n<b>T2 (1:5):</b> '+(verified.t2?fmt(verified.t2):'Not confirmed')+'\n\n<b>Trend:</b> Monthly '+verified.md+' · Weekly '+verified.wd+' · Daily '+verified.dd+' · 1H '+verified.h1d+' · Entry '+tf+' '+verified.hd+'\n<b>Trendline Retests:</b> Monthly '+(verified.monthlyTrendline?'Confirmed':'No touch')+' · Weekly '+(verified.weeklyTrendline?'Confirmed':'No touch')+' · Daily '+(verified.dailyTrendline?'Confirmed':'No touch')+' ('+verified.trendlineConfirmations+'/3)\n<b>1H Direction Filter:</b> '+verified.h1d.toUpperCase()+' — '+(verified.side==='LONG'?'LONG bias':'SHORT bias')+'\n<b>Structure:</b> '+verified.structure+'\n<b>EMA 200:</b> '+fmt(verified.ema200)+' · Price '+(verified.side==='LONG'?'above':'below')+'\n<b>Setup:</b> Fresh automatic BRS Ray chain + 15M liquidity wicks + 2/3 candle confirmation + 5M close\n\n<i>Chart levels are illustrative. Verified from fresh completed Binance candles; manage risk.</i>';
       const labels=verified.chartData.map(x=>x.time),ohlc=verified.chartData.map(x=>({x:x.time,o:x.o,h:x.h,l:x.l,c:x.c})),volumes=verified.chartData.map(x=>x.v),level=v=>labels.map(()=>v);
@@ -208,13 +218,8 @@ module.exports = async function publishAlphaSignals(req,res){
           messageType='text';
         }
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
-        const rayKey=rayChainKeyFromPoints(symbol,verified.rayPoints);
-        if(!rayKey)throw new Error('Confirmed signal is missing its Ray chain fingerprint');
-        const raySaved=await fetch(base+'/rest/v1/alpha_consumed_ray_chains?on_conflict=ray_chain_key',{
-          method:'POST',headers:{...dbHeaders,Prefer:'resolution=merge-duplicates,return=minimal'},
-          body:JSON.stringify({ray_chain_key:rayKey,symbol:symbol.replace(/USDT$/,''),direction:expected,signal_time:new Date(signalTime).toISOString()})
-        });
-        if(!raySaved.ok){raySyncFailed++;console.error('Telegram signal posted but shared Ray state sync failed: HTTP '+raySaved.status);}
+        try{await saveConsumedRayChain(base,dbHeaders,symbol,expected,signalTime,verified.rayPoints);}
+        catch(syncError){raySyncFailed++;console.error('Telegram signal posted but shared Ray state sync failed:',syncError.message);}
         posted++;
       }catch(sendError){
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
@@ -222,5 +227,5 @@ module.exports = async function publishAlphaSignals(req,res){
       }
     }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);failed++;}
   }
-  return json(res,200,{ok:failed===0,posted,duplicates,invalid,failed,raySyncFailed});
+  return json(res,200,{ok:failed===0&&raySyncFailed===0,posted,duplicates,invalid,failed,raySyncFailed});
 };
