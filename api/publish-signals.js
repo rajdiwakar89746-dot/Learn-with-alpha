@@ -1,5 +1,8 @@
 const json = (res, status, body) => res.status(status).json(body);
 const BINANCE_BASES = ["https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
+// Keep publisher verification identical to the scanner: 300 points acceptable, >500 rejected.
+const RAY_RETEST_TOLERANCE_POINTS = 300;
+const MAX_DAILY_RAY_GAP_POINTS = 500;
 async function binanceJson(path){
   let last;
   for(const base of BINANCE_BASES){
@@ -133,7 +136,7 @@ function rayRetest(arr,r,side,count){
  return arr.slice(-count).some(c=>{
   if(c.t<=r.t2)return false;
   const price=r.p1+(r.p2-r.p1)*(c.t-r.t1)/r.dt;
-  return side==="LONG"?c.l<=price*1.01&&c.c>=price:c.h>=price*.99&&c.c<=price;
+  return side==="LONG"?c.l<=price+RAY_RETEST_TOLERANCE_POINTS&&c.c>=price-RAY_RETEST_TOLERANCE_POINTS:c.h>=price-RAY_RETEST_TOLERANCE_POINTS&&c.c<=price+RAY_RETEST_TOLERANCE_POINTS;
  });
 }
 function evaluate(m,w,d,h1,m15,m5){
@@ -146,10 +149,10 @@ function evaluate(m,w,d,h1,m15,m5){
  const rayConfirmation=mt?{percent:100,timeframe:"Monthly"}:wt?{percent:80,timeframe:"Weekly"}:dt?{percent:50,timeframe:"Daily"}:null;
  if(!rayConfirmation)blockers.push("No Monthly, Weekly or Daily Ray retest confirmed");
  const line=rays.daily? rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt:NaN,gap=Math.abs(last.c-line);
- if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
+ if(!Number.isFinite(line)||gap>MAX_DAILY_RAY_GAP_POINTS)blockers.push("Price is more than 500 points from Daily Ray");
  const zone=side?wickZone(m15,side==="LONG"?"low":"high",line):null;
  if(!zone||zone.count<2)blockers.push("At least two similar 15M liquidity wicks are required");
- if(zone&&Math.abs(zone.price-line)/Math.max(line,1)>.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
+ if(zone&&Math.abs(zone.price-line)>RAY_RETEST_TOLERANCE_POINTS)blockers.push("Liquidity cluster is more than 300 points from Daily Ray");
  const q=m15.slice(-3),confirm=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:side==="SHORT"?q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o:false;
  if(!confirm)blockers.push("15M needs 2 of last 3 completed candles to confirm the setup");
  const entryCandle=last,entryTrigger=!!entryCandle&&(side==="LONG"?entryCandle.c>entryCandle.o:side==="SHORT"?entryCandle.c<entryCandle.o:false);
