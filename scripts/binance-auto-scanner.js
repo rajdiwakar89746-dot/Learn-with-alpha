@@ -35,6 +35,29 @@ function direction(a){
   if(h[1].price<h[0].price&&l[1].price<l[0].price)return "down";
   return "neutral";
 }
+
+function emaValue(a,period=200){
+ if(a.length<period)return null;
+ const closes=a.map(x=>x.c),k=2/(period+1);
+ let value=closes.slice(0,period).reduce((s,x)=>s+x,0)/period;
+ for(let i=period;i<closes.length;i++)value=closes[i]*k+value*(1-k);
+ return value;
+}
+function structureSignal(a){
+ const highs=pivots(a,"high"),lows=pivots(a,"low");
+ if(!highs.length||!lows.length)return {side:null,label:"No BOS/CHoCH"};
+ const sh=highs[highs.length-1],sl=lows[lows.length-1],start=Math.max(1,a.length-24);
+ let events=[];
+ for(let i=Math.max(start,sh.i+1);i<a.length;i++)if(a[i-1].c<=sh.price&&a[i].c>sh.price){
+  const prior=direction(a.slice(0,i));events.push({side:"LONG",label:prior==="down"?"Bullish CHoCH":"Bullish BOS",index:i});
+ }
+ for(let i=Math.max(start,sl.i+1);i<a.length;i++)if(a[i-1].c>=sl.price&&a[i].c<sl.price){
+  const prior=direction(a.slice(0,i));events.push({side:"SHORT",label:prior==="up"?"Bearish CHoCH":"Bearish BOS",index:i});
+ }
+ events.sort((x,y)=>y.index-x.index);
+ return events[0]||{side:null,label:"No recent BOS/CHoCH"};
+}
+
 function wickZone(a,side,near){
   const tail=a.slice(-36),tol=near*.003,vals=tail.map((c,i)=>({i:a.length-tail.length+i,p:side==="low"?c.l:c.h}));
   let best=null;
@@ -51,10 +74,14 @@ function candleContext(arr){
  const threeSoldiers=prev.length===3&&prev.every((x,i)=>x.c>x.o&&(i===0||x.c>prev[i-1].c));
  return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
 }
+
 function evaluateAlpha(m,w,h){
  const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
- const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
- const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
+ const ema200=emaValue(h,200),structure=structureSignal(h);
+ if(ema200===null||!structure.side)return null;
+ const aboveEma=last.c>ema200,belowEma=last.c<ema200;
+ const longSide=structure.side==="LONG"&&aboveEma&&(wd==="up"||wd==="neutral")&&md!=="down"&&(hd==="up"||structure.label==="Bullish CHoCH");
+ const shortSide=structure.side==="SHORT"&&belowEma&&(wd==="down"||wd==="neutral")&&md!=="up"&&(hd==="down"||structure.label==="Bearish CHoCH");
  let side=null,stop=null,gapPoints=null;
  if(longSide){
   const p=lo.slice(-2);
@@ -63,9 +90,7 @@ function evaluateAlpha(m,w,h){
    const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line);
    const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
    const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){
-    side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;
-   }
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
   }
  }else if(shortSide){
   const p=hi.slice(-2);
@@ -74,9 +99,7 @@ function evaluateAlpha(m,w,h){
    const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line);
    const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
    const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){
-    side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;
-   }
+   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
   }
  }
  if(!side||!stop||!Number.isFinite(stop))return null;
@@ -86,7 +109,7 @@ function evaluateAlpha(m,w,h){
  const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
  const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
  const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gapPoints,pattern:pattern.label};
+ return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gapPoints,pattern:pattern.label,ema200,structure:structure.label};
 }
 async function getCandles(symbol,interval,limit){
   let lastError;
@@ -115,7 +138,7 @@ async function main(){
         const [m,w,h4]=await Promise.all([
           getCandles(item.symbol,"1M",120),
           getCandles(item.symbol,"1w",160),
-          getCandles(item.symbol,"4h",180)
+          getCandles(item.symbol,"4h",300)
         ]);
         for(const [tf,h] of [["4H",h4]]){
           const r=evaluateAlpha(m,w,h);
