@@ -131,7 +131,7 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   const opposing=side==="long"?hi.filter((p:any)=>p.price>entry).map((p:any)=>p.price):lo.filter((p:any)=>p.price<entry).map((p:any)=>p.price);
   const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
-  return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t,entryTF,setupTF:"15M",structure:structure.label};
+  return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
 }
 async function telegram(token:string,payload:Record<string,unknown>){
   const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
@@ -207,7 +207,7 @@ Deno.serve(async(req:Request)=>{
       const metric=await fetch(supabaseUrl+"/rest/v1/alpha_scanner_report_metrics",{method:"POST",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({shard,shards,scanned,total_symbols:coins.length,setups:found.length,posted,duplicates,failed,strategy_version:VERSION})});
       if(!metric.ok)console.error("Alpha scanner metrics insert failed",metric.status);
     }
-    const result={ok:failed===0,version:VERSION,ruleSet:"Monthly-Weekly-Daily-Ray / 1H-bias / 15M-setup / 5M-entry",shard,shards,scanned,total:coins.length,setups:found.length,posted,duplicates,skipped,errors,failed,dryRun,samples,durationMs:Date.now()-started};
+    const result={ok:failed===0,version:VERSION,ruleSet:"Monthly-Weekly-Daily-Ray / 1H-bias / 15M-setup / 15M-or-5M-entry",shard,shards,scanned,total:coins.length,setups:found.length,posted,duplicates,skipped,errors,failed,dryRun,samples,durationMs:Date.now()-started};
     console.log("alpha-auto-scanner",JSON.stringify(result));return json(result,failed?207:200);
   }catch(e){console.error("alpha-auto-scanner failed",String(e));return json({ok:false,error:String(e),durationMs:Date.now()-started},500);}
 });
