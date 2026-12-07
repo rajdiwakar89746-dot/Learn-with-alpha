@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alpha Ray Lab | Monthly → Weekly → Daily</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#11131b;--line:#242837;--muted:#9ba3b7;--text:#f3f5fb;--gold:#f5b301;--green:#31d18a;--red:#ff6572;--blue:#63a8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#0c0e14}
+.brand{font-size:18px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--gold)}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+.wrap{max-width:1440px;margin:auto;padding:18px}.toolbar,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+label{font-size:12px;color:var(--muted)}select,input,button{background:#191d29;color:var(--text);border:1px solid #343a4c;border-radius:8px;padding:9px 11px;font:inherit}
+button{cursor:pointer;font-weight:650}button.primary{background:var(--gold);color:#141414;border-color:var(--gold)}button:disabled{opacity:.4;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px}.chartbox{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.charthead{padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#chart{height:590px;width:100%}.side{display:flex;flex-direction:column;gap:12px}.panel h3{margin:0 0 10px;font-size:14px}.step{padding:10px;border:1px solid var(--line);border-radius:9px;margin:8px 0}.step strong{display:block;margin-bottom:5px}.step small{color:var(--muted);line-height:1.5}.tag{display:inline-block;padding:3px 7px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.5px;margin-right:5px}.m{background:#4b3710;color:#ffd66a}.w{background:#123c30;color:#7be5b6}.d{background:#142d4b;color:#91c4ff}
+.point{font-size:12px;color:var(--muted);margin-top:5px;word-break:break-word}.point b{color:var(--text)}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.note{color:var(--muted);font-size:12px;line-height:1.6}.status{font-size:12px;color:var(--gold);min-height:18px}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{font-size:12px;padding:7px 9px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#chart{height:490px}}
+@media(max-width:560px){.wrap{padding:10px}.side{display:flex}#chart{height:430px}header{padding:12px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">LEARN WITH <span>ALPHA</span> / RAY LAB</div><div class="sub">One trade · One chart · Multi-timeframe Ray chain</div></div><div class="legend"><span><i class="dot" style="background:#f5b301"></i>Monthly</span><span><i class="dot" style="background:#31d18a"></i>Weekly</span><span><i class="dot" style="background:#63a8ff"></i>Daily</span></div></header>
+<main class="wrap">
+<div class="toolbar">
+<label>SYMBOL<br><select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option></select></label>
+<label>CHART TIMEFRAME<br><select id="interval"><option value="1d">1D</option><option value="1w">1W</option><option value="1M">1M</option><option value="4h">4H</option></select></label>
+<label>DISPLAY<br><select id="view"><option value="all">All Rays</option><option value="monthly">Monthly only</option><option value="weekly">Weekly only</option><option value="daily">Daily only</option></select></label>
+<button id="reload">Refresh candles</button><button id="undo">Undo last point</button><button id="reset">Reset this trade</button>
+</div>
+<div class="layout">
+<section class="chartbox">
+<div class="charthead"><div><b id="chartTitle">BTCUSDT · 1D</b><div class="sub">Click candle chart to place the next Ray point</div></div><div class="status" id="status">Loading market candles…</div></div>
+<div id="chart"></div>
+</section>
+<aside class="side">
+<div class="panel"><h3>Ray drawing sequence</h3>
+<div class="step"><strong><span class="tag m">MONTHLY</span> Ray M</strong><small>Click two confirmed Monthly BRS points: M1 → M2. The ray extends to the right.</small><div class="point" id="mInfo">Waiting for M1 and M2</div></div>
+<div class="step"><strong><span class="tag w">WEEKLY</span> Ray W</strong><small>W1 is automatically locked to the exact M2 point. Click one Weekly point for W2.</small><div class="point" id="wInfo">Waiting for Monthly M2</div></div>
+<div class="step"><strong><span class="tag d">DAILY</span> Ray D</strong><small>D1 is automatically locked to the exact W2 point. Click one Daily point for D2.</small><div class="point" id="dInfo">Waiting for Weekly W2</div></div>
+<div class="note" style="margin-top:10px">The linked start points are inherited from the previous Ray. Only the next endpoint is manually selected. Use the timeframe selector to view the candles appropriate to each point.</div>
+</div>
+<div class="panel"><h3>Active drawing</h3><div class="actions"><button data-mode="monthly" class="primary">Draw Monthly</button><button data-mode="weekly">Draw Weekly</button><button data-mode="daily">Draw Daily</button></div><p class="note" id="modeHelp" style="margin-top:9px">Monthly: click M1, then M2.</p></div>
+<div class="panel"><h3>Trade notes</h3><label>Direction<br><select id="direction"><option>Unspecified</option><option>Bullish</option><option>Bearish</option></select></label><br><br><label>Trade / setup notes<br><input id="notes" placeholder="e.g. BRS retest, confirmation…"></label><div class="actions" style="margin-top:10px"><button id="save">Save drawing</button><button id="export">Export points</button></div><p class="note" id="saved" style="margin-top:8px">Drawings are stored in this browser on this device.</p></div>
+<div class="panel"><h3>Important</h3><p class="note">The chart shows Binance market candles. Ray points are manually placed by you; this page does not automatically detect BRS or confirm trade signals. Pick confirmed swing points from your own BRS rules.</p></div>
+</aside>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const colors={monthly:'#f5b301',weekly:'#31d18a',daily:'#63a8ff'};
+const state={monthly:[],weekly:[],daily:[]};let mode='monthly',chart,candleSeries,series={};
+const chartEl=$('chart');
+chart=LightweightCharts.createChart(chartEl,{width:chartEl.clientWidth,height:590,layout:{background:{color:'#11131b'},textColor:'#c8cede'},grid:{vertLines:{color:'#202431'},horzLines:{color:'#202431'}},rightPriceScale:{borderColor:'#303647'},timeScale:{borderColor:'#303647',timeVisible:true,secondsVisible:false},crosshair:{mode:0}});
+candleSeries=chart.addCandlestickSeries({upColor:'#31d18a',downColor:'#ff6572',borderUpColor:'#31d18a',borderDownColor:'#ff6572',wickUpColor:'#31d18a',wickDownColor:'#ff6572'});
+for(const k of Object.keys(colors))series[k]=chart.addLineSeries({color:colors[k],lineWidth:2,lineStyle:0,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+new ResizeObserver(()=>chart.applyOptions({width:chartEl.clientWidth})).observe(chartEl);
+function setStatus(t){$('status').textContent=t}
+function fmt(p){return p?Number(p).toLocaleString(undefined,{maximumFractionDigits:2}):'—'}
+function pointText(p){return p?'time '+new Date(p.time*1000).toISOString().slice(0,10)+' · price '+fmt(p.price):'Not placed'}
+function updateInfo(){ $('mInfo').innerHTML=state.monthly.map((p,i)=>'<b>M'+(i+1)+'</b> '+pointText(p)).join('<br>')||'Waiting for M1 and M2';$('wInfo').innerHTML=(state.weekly[0]?'<b>W1 (linked to M2)</b> '+pointText(state.weekly[0])+'<br>':'')+(state.weekly[1]?'<b>W2</b> '+pointText(state.weekly[1]):'Waiting for W2');$('dInfo').innerHTML=(state.daily[0]?'<b>D1 (linked to W2)</b> '+pointText(state.daily[0])+'<br>':'')+(state.daily[1]?'<b>D2</b> '+pointText(state.daily[1]):'Waiting for D2');renderRays()}
+function renderRays(){for(const k of Object.keys(series)){const visible=$('view').value==='all'||$('view').value===k;series[k].applyOptions({visible});const pts=state[k];if(pts.length===2){const a=pts[0],b=pts[1];const span=Math.max(86400,Math.abs(b.time-a.time));const end=Math.floor(Date.now()/1000)+span*4;series[k].setData([{time:a.time,value:a.price},{time:b.time,value:b.price},{time:end,value:b.price+(b.price-a.price)*(end-b.time)/(b.time-a.time||1)}].sort((x,y)=>x.time-y.time))}else series[k].setData([])}}
+function normalizeTime(t){return typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000}
+function addPoint(time,price){const p={time:normalizeTime(time),price:Number(price)};if(mode==='monthly'){if(state.monthly.length>=2)state.monthly.length=0;state.monthly.push(p);if(state.monthly.length===2){state.weekly=[{...state.monthly[1]}];state.daily=[];mode='weekly';$('modeHelp').textContent='Weekly: W1 is linked to M2. Click W2.'}}else if(mode==='weekly'){if(state.monthly.length!==2){setStatus('Complete Monthly Ray first');return}state.weekly=[{...state.monthly[1]},p];state.daily=[{...p}];mode='daily';$('modeHelp').textContent='Daily: D1 is linked to W2. Click D2.'}else{if(state.weekly.length!==2){setStatus('Complete Weekly Ray first');return}state.daily=[{...state.weekly[1]},p];$('modeHelp').textContent='Chain complete: M → W → D. Select a mode to redraw.'}document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('primary',b.dataset.mode===mode));updateInfo();setStatus(mode.toUpperCase()+' Ray point saved')}
+chart.subscribeClick(param=>{if(!param.time||param.point.y<0)return;const price=candleSeries.coordinateToPrice(param.point.y);if(price==null)return;addPoint(param.time,price)});
+async function load(){const sym=$('symbol').value,iv=$('interval').value;$('chartTitle').textContent=sym+' · '+iv.toUpperCase();setStatus('Loading candles…');try{const url='https://api.binance.com/api/v3/klines?symbol='+sym+'&interval='+iv+'&limit=500';const res=await fetch(url);if(!res.ok)throw new Error('Binance candle request failed ('+res.status+')');const rows=await res.json();candleSeries.setData(rows.map(r=>({time:Math.floor(r[0]/1000),open:+r[1],high:+r[2],low:+r[3],close:+r[4]})));chart.timeScale().fitContent();setStatus(rows.length+' candles loaded · Click to draw')}catch(e){setStatus('Could not load candles: '+e.message)}}
+function setMode(k){mode=k;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('primary',b.dataset.mode===k));$('modeHelp').textContent=k==='monthly'?'Monthly: click M1, then M2.':k==='weekly'?'Weekly: W1 is linked to M2. Click W2.':'Daily: D1 is linked to W2. Click D2.';setStatus('Drawing '+k.toUpperCase()+' Ray')}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('interval').onchange=load;$('symbol').onchange=load;$('reload').onclick=load;$('view').onchange=renderRays;
+$('undo').onclick=()=>{if(mode==='daily'&&state.daily.length)state.daily.pop();else if(mode==='weekly'&&state.weekly.length>1){state.weekly.pop();state.daily=[]}else if(state.monthly.length)state.monthly.pop();updateInfo();setStatus('Last point removed')};
+$('reset').onclick=()=>{if(confirm('Clear all Ray points for this trade?')){state.monthly=[];state.weekly=[];state.daily=[];setMode('monthly');updateInfo();setStatus('Trade drawing cleared')}};
+function snapshot(){return {symbol:$('symbol').value,direction:$('direction').value,notes:$('notes').value,monthly:state.monthly,weekly:state.weekly,daily:state.daily,updatedAt:new Date().toISOString()}}
+$('save').onclick=()=>{localStorage.setItem('alpha-ray-lab-drawing',JSON.stringify(snapshot()));$('saved').textContent='Saved on this device · '+new Date().toLocaleTimeString()};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='alpha-ray-points.json';a.click();URL.revokeObjectURL(a.href)};
+try{const old=JSON.parse(localStorage.getItem('alpha-ray-lab-drawing')||'null');if(old){for(const k of Object.keys(colors))state[k]=old[k]||[];$('symbol').value=old.symbol||'BTCUSDT';$('direction').value=old.direction||'Unspecified';$('notes').value=old.notes||'';updateInfo()}}catch(e){}
+load();setMode('monthly');
+</script>
+</body></html>
