@@ -15,5 +15,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Validate scanner and Telegram publisher syntax
+        run: |
+          node --check scripts/binance-auto-scanner.js
+          node --check api/publish-signals.js
       - name: Run Binance Alpha Strategy scanner
         run: node scripts/binance-auto-scanner.js
