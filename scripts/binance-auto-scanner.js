@@ -126,13 +126,13 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const chain=autoRayChain(m,w,d,side);
  if(!chain)return reject("Monthly-Weekly-Daily Ray chain unavailable");
  const rays=chain;
- // Any ONE timeframe retest can confirm; assign the user's confidence weight.
- // If more than one retests, use the highest level: Monthly 100 > Weekly 80 > Daily 50.
+ // New strict strategy: Daily Ray retest AND Monthly or Weekly confluence are both mandatory.
  const mt=rayRetest(m,rays.monthly,side,3);
  const wt=rayRetest(w,rays.weekly,side,4);
  const dt=rayRetest(d,rays.daily,side,6);
- const rayConfirmation=mt?{percent:100,timeframe:"Monthly"}:wt?{percent:80,timeframe:"Weekly"}:dt?{percent:50,timeframe:"Daily"}:null;
- if(!rayConfirmation)return reject("No Monthly, Weekly or Daily Ray retest");
+ const rayConfirmation=mt?{percent:100,timeframe:"Monthly"}:wt?{percent:80,timeframe:"Weekly"}:null;
+ if(!dt)return reject("New strategy requires Daily Ray retest");
+ if(!mt&&!wt)return reject("New strategy requires Monthly or Weekly Ray confluence");
  const line=rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt,gap=Math.abs(last.c-line);
  if(!Number.isFinite(line)||gap>MAX_DAILY_RAY_GAP_POINTS)return reject("Price too far from Daily Ray (>500 points)");
  const zone=wickZone(m15,side==="LONG"?"low":"high",line);
