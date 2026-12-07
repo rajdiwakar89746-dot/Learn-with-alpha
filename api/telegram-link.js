@@ -18,6 +18,12 @@ module.exports=async function telegramLink(req,res){
   const botResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getMe');
   const botData=await botResponse.json();
   if(!botResponse.ok||!botData.ok||!botData.result?.username)return json(res,503,{ok:false,error:'Could not resolve Telegram bot'});
+  const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(':')[0];
+  if(host!=='learn-with-alpha.vercel.app')return json(res,409,{ok:false,error:'Personal Telegram linking can be activated after this feature is deployed to the main website.'});
+  const webhookSecret=process.env.TELEGRAM_WEBHOOK_SECRET||(botToken.includes(':')?botToken.split(':')[1]:botToken);
+  const webhook=await fetch('https://api.telegram.org/bot'+botToken+'/setWebhook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:'https://learn-with-alpha.vercel.app/api/telegram-webhook',secret_token:webhookSecret,allowed_updates:['message','chat_member'],drop_pending_updates:false})});
+  const webhookResult=await webhook.json();
+  if(!webhook.ok||!webhookResult.ok)return json(res,503,{ok:false,error:'Could not activate Telegram bot updates'});
   const oneTime=crypto.randomBytes(24).toString('base64url');
   const hash=crypto.createHash('sha256').update(oneTime).digest('hex');
   const headers={apikey:secret,...(secret.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+secret}),'Content-Type':'application/json',Prefer:'return=minimal'};
