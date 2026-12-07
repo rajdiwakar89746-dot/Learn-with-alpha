@@ -18,5 +18,5 @@ Caveats:
 - BiQuote exposes only its own provider universe; it is not every global broker's Forex catalogue.
 - Forex tickVolume is an activity proxy, not real centralized volume.
 - Yahoo Finance is an unofficial public chart feed, can throttle or change without notice, and is indicative rather than an executable broker feed.
-- The code has not been runtime-tested in this environment. Do not use live trading signals until both market scans are manually tested and data freshness is checked.
-- No production deployment, migration, cron, Telegram message or existing scanner change is performed by this branch. The formatter is prepared but still needs TypeScript/runtime tests and Telegram HTML preview validation.
+- The external market-provider endpoints and end-to-end scanner have not yet passed live runtime tests. Do not use live trading signals until both market scans are manually tested and data freshness is checked.
+- No production deployment, migration, cron, Telegram message or existing scanner change is performed by this branch. The formatter has unit tests in the branch. Deno type-check/runtime CI and provider endpoint validation must pass before this is considered ready. Telegram sending remains disabled.
