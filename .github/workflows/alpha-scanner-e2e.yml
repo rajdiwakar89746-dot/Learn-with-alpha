@@ -1,0 +1,42 @@
+name: Alpha scanner test E2E
+on:
+  push:
+    branches:
+      - feature/top50-crypto-forex-scanner
+    paths:
+      - ".github/workflows/alpha-scanner-e2e.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate required test secrets
+        env:
+          SCAN_KEY: ${{ secrets.ALPHA_SCANNER_TEST_KEY }}
+          ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$SCAN_KEY" || { echo "::error::Missing ALPHA_SCANNER_TEST_KEY"; exit 1; }
+          test -n "$ANON_KEY" || { echo "::error::Missing SUPABASE_ANON_KEY"; exit 1; }
+      - name: Run Crypto and Forex scans against isolated test project
+        env:
+          SCAN_KEY: ${{ secrets.ALPHA_SCANNER_TEST_KEY }}
+          ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SCANNER_URL: https://zxievbxoujqxedubibex.supabase.co/functions/v1/alpha-global-market-scanner
+        run: |
+          set -euo pipefail
+          for market in crypto forex; do
+            code=$(curl --silent --show-error --output response.json --write-out "%{http_code}" \
+              --request POST "$SCANNER_URL" \
+              --header "Content-Type: application/json" \
+              --header "apikey: $ANON_KEY" \
+              --header "Authorization: Bearer $ANON_KEY" \
+              --header "x-scan-key: $SCAN_KEY" \
+              --data "{\"market\":\"$market\"}")
+            echo "$market HTTP $code"
+            cat response.json
+            echo
+            test "$code" = "200"
+            MARKET="$market" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync("response.json","utf8")); if(!d.ok || !Array.isArray(d.markets) || !d.markets.some(x=>x.market===process.env.MARKET.toUpperCase())) process.exit(1);'
+          done
