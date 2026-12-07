@@ -51,7 +51,7 @@ module.exports=async function monitorTargets(req,res){
       if(hit){
         const emoji=hit==="target_2_hit"?"🏆":hit==="target_1_hit"?"🎯":"🛑";
         const label=hit==="target_2_hit"?"TARGET 2 HIT":hit==="target_1_hit"?"TARGET 1 HIT":"STOP LOSS HIT";
-        const text="⚡ <b>LEARN WITH ALPHA · "+emoji+" "+label+"</b>\n\n<b>"+row.symbol+"</b> · "+(long?"🟢 LONG / BUY":"🔴 SHORT / SELL")+"\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> "+row.timeframe+"\n<b>Entry:</b> "+fmt(row.entry)+"\n<b>Stop Loss:</b> "+fmt(sl)+"\n<b>T1 (1:2):</b> "+fmt(t1)+"\n<b>T2 (1:5):</b> "+(t2==null?"Not confirmed":fmt(t2))+"\n\n<b>Status:</b> "+emoji+" <b>"+label+"</b>\n<i>Target/stop checked against completed Binance 1-minute candles. Educational signal; manage risk.</i>";
+        const text="⚡ <b>ALPHA STRATEGY</b>\n<b>"+emoji+" "+label+"</b>\n\n<b>"+row.symbol+"</b> · "+(long?"🟢 LONG / BUY":"🔴 SHORT / SELL")+"\n<b>Exchange:</b> Binance Spot\n<b>Timeframe:</b> "+row.timeframe+"\n<b>Entry:</b> "+fmt(row.entry)+"\n<b>Stop Loss:</b> "+fmt(sl)+"\n<b>T1 (1:2):</b> "+fmt(t1)+"\n<b>T2 (1:5):</b> "+(t2==null?"Not confirmed":fmt(t2))+"\n\n<b>Status:</b> "+emoji+" <b>"+label+"</b>\n<i>Target/stop checked against completed Binance 1-minute candles. Educational signal; manage risk.</i>";
         const chartCandles=completed.slice(-65),labels=chartCandles.map(c=>new Date(Number(c[0])).toISOString().slice(11,16)),ohlc=chartCandles.map(c=>({x:new Date(Number(c[0])).toISOString().slice(11,16),o:Number(c[1]),h:Number(c[2]),l:Number(c[3]),c:Number(c[4])})),volumes=chartCandles.map(c=>Number(c[5]||0)),level=v=>labels.map(()=>v);
         const targetForBox=t2==null?t1:t2;
         const positionAnnotations={
