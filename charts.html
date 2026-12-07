@@ -431,13 +431,12 @@ const bt=document.createElement('button');bt.id='aib';bt.title='Talk to Alpha AI
 aiOff=()=>{AI.on=0;AI.busy=0;bt.classList.remove('on');aiStopVoice();AIW.mute=0;req()};
 aiOpen=()=>{if(AI.on){aiSay('मैं सुनने के लिए तैयार हूँ।',1);return}
 AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');
-aiSay('नमस्ते! मैं Alpha AI हूँ। आप मुझसे बात कर सकते हैं। मैं आपके चार्ट को स्कैन करके आसान हिंदी और English में समझाऊँगा।',1);
-setTimeout(()=>{AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiSay(aiSpeech())}},300)};
+setTimeout(()=>{AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiSay('नमस्ते! मैं Alpha AI हूँ। '+aiSpeech(),1)}},300)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
 
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
-try{if(localStorage.getItem('ai_wake')==='1')setTimeout(()=>aiWakeStart(0),900)}catch(_){}
+// Voice wake-word listening starts only after the user taps the microphone; it never auto-starts on page load.
 })();
 // ---- main draw ----
 function vw(a,b){if(!IND.vwap)return;pn();g.setLineDash([]);g.strokeStyle='#e91e63';g.lineWidth=1.5;g.beginPath();for(let i=a;i<=b;i++)i==a?g.moveTo(X(i),Y(memo.vwap[i])):g.lineTo(X(i),Y(memo.vwap[i]));g.stroke()}
