@@ -406,11 +406,13 @@ R.sw.forEach(s=>{if(s.i<a||s.i>b)return;const up=s.t=='H',col=(s.lb=='HH'||s.lb=
 if(AI.pt)R.pats.forEach(p=>{if(p.i<R.n-25||p.i<a||p.i>b)return;const k2=D[p.i],col=aiCol(p.d),x=X(p.i),below=p.d>0,y=below?Y(k2.l)+(AI.st?24:12):Y(k2.h)-(AI.st?24:12),w=g.measureText(p.n).width+8;
 g.fillStyle=col+'dd';g.beginPath();g.roundRect(x-w/2,y-7,w,14,4);g.fill();g.fillStyle='#fff';g.fillText(p.n,x,y+.5)});
 g.restore()}
-// ---- AI voice (speechSynthesis) ----
-function aiVoice(){const vs=window.speechSynthesis?speechSynthesis.getVoices():[];return vs.find(v=>/^hi[-_]IN/i.test(v.lang)&&/google|microsoft|neural|swara|madhur|natural/i.test(v.name))||vs.find(v=>/^hi/i.test(v.lang))||vs.find(v=>/^en[-_]IN/i.test(v.lang))||null}
-function aiSay(t,flush){if(!AI.vo||!window.speechSynthesis)return;if(flush)speechSynthesis.cancel();AIW.mute=1;const pn=$('#aip');
-t.split('।').map(s=>s.trim()).filter(Boolean).forEach(s=>{const u=new SpeechSynthesisUtterance(s+'।'),v=aiVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='hi-IN';u.rate=1;u.pitch=1;
-u.onstart=()=>pn&&pn.classList.add('sp');u.onend=u.onerror=()=>setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){AIW.mute=0;pn&&pn.classList.remove('sp')}},700);speechSynthesis.speak(u)})}
+// ---- AI voice (ElevenLabs Adam, Hindi + English; browser fallback) ----
+let aiAudio=null,aiAudioUrl=null,aiVoiceSeq=0;
+function aiStopVoice(){aiVoiceSeq++;if(aiAudio){aiAudio.pause();aiAudio.src='';aiAudio=null}if(aiAudioUrl){URL.revokeObjectURL(aiAudioUrl);aiAudioUrl=null}if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;const pn=$('#aip');pn&&pn.classList.remove('sp')}
+function aiBrowserSay(t,seq){if(!window.speechSynthesis||seq!==aiVoiceSeq){AIW.mute=0;return}const pn=$('#aip');t.split('।').map(s=>s.trim()).filter(Boolean).forEach(s=>{const u=new SpeechSynthesisUtterance(s+'।');u.lang=/[\\u0900-\\u097F]/.test(s)?'hi-IN':'en-IN';u.rate=1;u.pitch=1;u.onstart=()=>pn&&pn.classList.add('sp');u.onend=u.onerror=()=>setTimeout(()=>{if(seq===aiVoiceSeq&&!speechSynthesis.speaking&&!speechSynthesis.pending){AIW.mute=0;pn&&pn.classList.remove('sp')}},500);speechSynthesis.speak(u)})}
+async function aiSay(t,flush){if(!AI.vo)return;const text=String(t||'').trim();if(!text)return;if(flush)aiStopVoice();const seq=++aiVoiceSeq;AIW.mute=1;const pn=$('#aip');pn&&pn.classList.add('sp');
+try{const response=await fetch('/api/alpha-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'ElevenLabs voice unavailable')}const blob=await response.blob();if(seq!==aiVoiceSeq||!AI.vo)return;aiAudioUrl=URL.createObjectURL(blob);aiAudio=new Audio(aiAudioUrl);aiAudio.onended=()=>{if(seq===aiVoiceSeq){aiStopVoice()}};aiAudio.onerror=()=>{if(seq===aiVoiceSeq)aiBrowserSay(text,seq)};await aiAudio.play()}catch(_){if(seq===aiVoiceSeq)aiBrowserSay(text,seq)}}
+
 function aiSpeech(){
 const R=AI.res;if(!R)return'अभी विश्लेषण के लिए पर्याप्त कैंडल नहीं हैं।';
 const sym=sy.replace('USDT',''),tt=AITF[tf]||tf,t0=R.trend;let s=(live?'':'ध्यान दें, यह सैंपल डेटा है, बाइनेंस से कनेक्ट नहीं हो पाया। ')+`${AISY[sym]||sym}, ${tt} चार्ट पर मार्केट स्ट्रक्चर ${t0>0?'बुलिश है। हायर हाई और हायर लो बन रहे हैं':t0<0?'बेयरिश है। लोअर हाई और लोअर लो बन रहे हैं':'साइडवेज़ है। प्राइस एक रेंज के अंदर चल रहा है'}।`;
@@ -419,6 +421,32 @@ s+=R.latest?` आख़िरी बंद कैंडल पर ${AIPH[R.lates
 if(R.dz)s+=` नज़दीकी डिमांड बेस ${aiS(Math.min(R.dz.top,R.dz.bot))} से ${aiS(Math.max(R.dz.top,R.dz.bot))} के बीच है।`;
 if(R.sz)s+=` नज़दीकी सप्लाई बेस ${aiS(Math.min(R.sz.top,R.sz.bot))} से ${aiS(Math.max(R.sz.top,R.sz.bot))} के बीच है।`;
 return s+' यह सिर्फ़ स्ट्रक्चर का विवरण है। यह ऊपर या नीचे जाने की भविष्यवाणी या ख़रीद बिक्री की सलाह नहीं है।'}
+async function aiOpenAIExplain(){
+  const el=$('#aib2');if(!el||!AI.res)return;
+  let box=$('#ai-openai');
+  if(!box){box=document.createElement('div');box.id='ai-openai';box.style.cssText='margin-top:10px;padding:9px;border:1px solid rgba(255,23,68,.28);border-radius:9px;background:rgba(255,23,68,.06);line-height:1.6';el.appendChild(box)}
+  box.textContent='OpenAI Alpha AI chart ko detail mein samajh raha hai…';
+  const R=AI.res;
+  const context={
+    symbol:sy,timeframe:tf,liveBinanceData:!!live,lastPrice:R.c,
+    marketStructure:R.trend>0?'bullish HH-HL':R.trend<0?'bearish LH-LL':'sideways',
+    latestStructureEvent:R.last?{type:R.last.n,direction:R.last.d,level:R.last.p,candlesAgo:R.n-1-R.last.i1}:null,
+    latestCandlePattern:R.latest?{name:R.latest.n,direction:R.latest.d}:null,
+    recentPatterns:R.pats.slice(-6).map(p=>({name:p.n,direction:p.d,candlesAgo:R.n-1-p.i})),
+    demandZone:R.dz?{low:Math.min(R.dz.top,R.dz.bot),high:Math.max(R.dz.top,R.dz.bot),tested:R.dz.touch}:null,
+    supplyZone:R.sz?{low:Math.min(R.sz.top,R.sz.bot),high:Math.max(R.sz.top,R.sz.bot),tested:R.sz.touch}:null,
+    recentClosedCandles:D.slice(-12).map(c=>({open:c.o,high:c.h,low:c.l,close:c.c,volume:c.v}))
+  };
+  try{
+    const response=await fetch('/api/alpha-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({context})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'OpenAI service unavailable');
+    box.textContent='OPENAI ANALYSIS · '+data.answer;
+    if(AI.vo&&data.answer)aiSay(data.answer,1);
+  }catch(error){
+    box.textContent='OpenAI AI अभी उपलब्ध नहीं है: '+(error.message||'Request failed');
+  }
+}
 // ---- wake word "Hey Alpha" (speech recognition) ----
 const AIRE=/अल्फ|आल्फ|एल्फ|अलफ|alpha|alfa|elfa|alpa/,AIOFF=/बंद|बन्द|band|stop|close|चुप/;
 function aiWakeStop(save){AIW.on=0;try{AIW.r&&AIW.r.abort()}catch(_){}AIW.r=null;$('#aimic')&&$('#aimic').classList.remove('on');if(save!==0)try{localStorage.setItem('ai_wake','0')}catch(_){}}
@@ -464,16 +492,16 @@ const top=$('#top'),mic=document.createElement('button');mic.id='aimic';mic.titl
 const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market Structure';bt.innerHTML='<img alt="AI" src="'+AILOGO+'">';top.appendChild(bt);
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
 const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><b>Alpha AI</b><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div>';$('#cv').appendChild(p);
-aiOff=()=>{AI.on=0;AI.busy=0;p.style.display='none';p.classList.remove('sp');bt.classList.remove('on');if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;req()};
+aiOff=()=>{AI.on=0;AI.busy=0;p.style.display='none';p.classList.remove('sp');bt.classList.remove('on');aiStopVoice();AIW.mute=0;req()};
 aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
 AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
 aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
 sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';
-setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}},1200)};
+setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech());aiOpenAIExplain()}},1200)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
 $('#aix').onclick=()=>aiOff();
-$('#aivo').onclick=e=>{AI.vo=AI.vo?0:1;e.target.textContent=AI.vo?'🔊':'🔇';try{localStorage.setItem('ai_vo',AI.vo)}catch(_){}if(!AI.vo&&window.speechSynthesis)speechSynthesis.cancel()};
+$('#aivo').onclick=e=>{AI.vo=AI.vo?0:1;e.target.textContent=AI.vo?'🔊':'🔇';try{localStorage.setItem('ai_vo',AI.vo)}catch(_){}if(!AI.vo)aiStopVoice()};
 $('#ai1').onchange=e=>{AI.st=e.target.checked?1:0;req()};$('#ai2').onchange=e=>{AI.bs=e.target.checked?1:0;req()};$('#ai3').onchange=e=>{AI.pt=e.target.checked?1:0;req()};
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 try{if(localStorage.getItem('ai_wake')==='1')setTimeout(()=>aiWakeStart(0),900)}catch(_){}
