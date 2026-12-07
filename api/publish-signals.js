@@ -13,11 +13,12 @@ module.exports = async function publishAlphaSignals(req, res) {
     return json(res, 503, { ok: false, error: "Supabase configuration missing" });
   }
 
+  const replayPersonal = req.body?.replay_personal === true;
   const candidates = Array.isArray(req.body?.signals) ? req.body.signals : [];
-  if (!candidates.length) return json(res, 200, { ok: true, posted: 0, duplicates: 0, invalid: 0 });
-  if (candidates.length > 30) return json(res, 400, { ok: false, error: "Too many candidate signals" });
+  if (!replayPersonal && !candidates.length) return json(res, 200, { ok: true, posted: 0, duplicates: 0, invalid: 0 });
+  if (!replayPersonal && candidates.length > 30) return json(res, 400, { ok: false, error: "Too many candidate signals" });
 
-  const verifiedCandidates = candidates.map(item => ({
+  const verifiedCandidates = replayPersonal ? [] : candidates.map(item => ({
     symbol: String(item?.symbol || "").toUpperCase(),
     status: String(item?.status || "").toUpperCase(),
     entryTF: String(item?.entryTF || "").toUpperCase(),
@@ -28,7 +29,7 @@ module.exports = async function publishAlphaSignals(req, res) {
     ["5M", "15M"].includes(item.entryTF) &&
     Number.isFinite(item.signalTime)
   );
-  if (!verifiedCandidates.length) {
+  if (!replayPersonal && !verifiedCandidates.length) {
     return json(res, 200, { ok: true, posted: 0, duplicates: 0, invalid: candidates.length });
   }
 
@@ -56,7 +57,7 @@ module.exports = async function publishAlphaSignals(req, res) {
         "Content-Type": "application/json",
         "x-scan-key": scanKey
       },
-      body: JSON.stringify({ trigger: "website", candidates: verifiedCandidates })
+      body: JSON.stringify(replayPersonal ? { trigger: "website", replay_personal: true } : { trigger: "website", candidates: verifiedCandidates })
     });
     const result = await scanResponse.json().catch(() => ({}));
     if (!scanResponse.ok || !result.ok) {
@@ -77,6 +78,7 @@ module.exports = async function publishAlphaSignals(req, res) {
       posted: Number(result.posted || 0),
       duplicates: Number(result.duplicates || 0),
       skipped: Number(result.skipped || 0),
+      replayed: Number(result.replayed || 0),
       invalid: Number(result.failed || 0) + Number(result.errors || 0)
     });
   } catch (error) {
