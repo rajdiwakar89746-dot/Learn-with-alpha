@@ -6,7 +6,7 @@ module.exports = async function publishAlphaSignals(req, res) {
     return json(res, 405, { ok: false, error: "POST required" });
   }
 
-  const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
   const anonKey = process.env.SUPABASE_ANON_KEY || "";
   if (!base || !serviceKey || !anonKey) {
@@ -31,7 +31,6 @@ module.exports = async function publishAlphaSignals(req, res) {
   };
 
   try {
-    // Retrieve the private scanner key through a service-role-only RPC.
     const keyResponse = await fetch(base + "/rest/v1/rpc/alpha_get_scan_key", {
       method: "POST",
       headers: serviceHeaders,
@@ -41,7 +40,6 @@ module.exports = async function publishAlphaSignals(req, res) {
     const scanKey = String(await keyResponse.json() || "");
     if (!scanKey) throw new Error("Alpha scanner key is not configured");
 
-    // The Edge Function rechecks fresh completed Binance candles with the canonical Alpha Strategy.
     const scanResponse = await fetch(base + "/functions/v1/alpha-auto-scanner", {
       method: "POST",
       headers: {
