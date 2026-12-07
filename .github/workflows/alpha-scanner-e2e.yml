@@ -40,7 +40,7 @@ jobs:
             MARKET="$market" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync("response.json","utf8")); const m=Array.isArray(d.markets)?d.markets.find(x=>x.market===process.env.MARKET.toUpperCase()):null; if(!d.ok || !m || m.available!==10 || m.scanned!==10 || m.errors!==0) { console.error("Coverage validation failed",m); process.exit(1); } console.log("Verified",m.market,"available",m.available,"scanned",m.scanned,"setups",m.setups,"skipped",m.skipped,"errors",m.errors);'
           done
 
-      - name: Verify global TP SL monitor in isolated project
+      - name: Verify global TP SL monitor in isolated project after monitor schema migration
         env:
           SCAN_KEY: ${{ secrets.ALPHA_SCANNER_TEST_KEY }}
           ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4aWV2YnhvdWpxeGVkdWJpYmV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2Mzk3NjYsImV4cCI6MjExMjIxNTc2Nn0.-mevQkcOEB7B2fYM0U0NHSXMnkIjm3tAn3gxwucDTeU"
