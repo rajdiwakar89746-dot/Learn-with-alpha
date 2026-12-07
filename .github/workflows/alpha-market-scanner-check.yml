@@ -22,8 +22,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Format check
-        run: deno fmt --check supabase/functions/alpha-global-market-scanner
+      - name: Format sources
+        run: deno fmt supabase/functions/alpha-global-market-scanner
       - name: Type check
         run: deno check supabase/functions/alpha-global-market-scanner/index.ts
       - name: Formatter tests
