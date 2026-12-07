@@ -141,13 +141,13 @@ function evaluate(m,w,d,h1,m15,m5){
  const cl=m15.slice(-200).map(c=>c.c);let ema=0;cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
  if(cl.length<200)blockers.push("Not enough completed 15M candles for EMA 200");
  if((side==="LONG"&&m15[m15.length-1].c<ema)||(side==="SHORT"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
- const prev=m15.slice(-25,-1),bos=side==="LONG"?m15[m15.length-1].c>Math.max(...prev.map(c=>c.h)):side==="SHORT"?m15[m15.length-1].c<Math.min(...prev.map(c=>c.l)):false;
- if(!bos)blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
+ const structure=structureSignal(m15);
+ if(structure.side!==side)blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
  if(blockers.length)return null;
  const stop=side==="LONG"?Math.min(zone.price,...lo.slice(-2).map(x=>x.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(x=>x.price))+line*.001,risk=Math.abs(last.c-stop);
  if(!risk||(side==="LONG"&&stop>=last.c)||(side==="SHORT"&&stop<=last.c))return null;
  const sign=side==="LONG"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="LONG"?hi.filter(x=>x.price>last.c).map(x=>x.price):lo.filter(x=>x.price<last.c).map(x=>x.price),next=side==="LONG"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- return {status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,dd,h1d,hd,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",rayChain:"Fresh automatic BRS swing-point Ray chain M1-M2 → W1-W2 → D1-D2",monthlyTrendline:mt,weeklyTrendline:wt,dailyTrendline:dt,trendlineConfirmations:rayCount,rayPoints:chain.points};
+ return {status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,dd,h1d,hd,ema200:ema,structure:"15M "+structure.label+" + liquidity retest",rayChain:"Fresh automatic BRS swing-point Ray chain M1-M2 → W1-W2 → D1-D2",monthlyTrendline:mt,weeklyTrendline:wt,dailyTrendline:dt,trendlineConfirmations:rayCount,rayPoints:chain.points};
 }
 module.exports = async function publishAlphaSignals(req,res){
   if(req.method!=='POST'){res.setHeader('Allow','POST');return json(res,405,{ok:false});}
