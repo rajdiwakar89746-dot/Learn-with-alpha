@@ -1,0 +1,20 @@
+name: BiQuote OHLC shape diagnostics
+on:
+  push:
+    branches:
+      - feature/top50-crypto-forex-scanner
+    paths:
+      - ".github/workflows/biquote-ohlc-diagnostic.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect Forex OHLC payload
+        run: |
+          set -euo pipefail
+          for symbol in EURUSD USDJPY GBPUSD; do
+            echo "=== $symbol ==="
+            curl --silent --show-error --max-time 20 "https://biquote.io/api/$symbol/ohlc?interval=15m&limit=220" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);console.log("root keys",Object.keys(d));const a=d.bars||d.data||d.candles||[];console.log("rows",Array.isArray(a)?a.length:"not array");console.log("sample",JSON.stringify(a.slice?.(0,2)??d).slice(0,2500));});'
+          done
