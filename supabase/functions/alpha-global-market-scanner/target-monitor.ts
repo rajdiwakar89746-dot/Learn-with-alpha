@@ -16,13 +16,12 @@ async function candles(row:any,start:number):Promise<Array<{t:number,closeTime:n
 }
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({ok:false,error:"POST required"},405);
- const url=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,""),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",bot=Deno.env.get("BOT_TOKEN")||"",channel=Deno.env.get("PRIVATE_CHANNEL_ID")||"",secret=req.headers.get("x-monitor-key")||"";
- if(!url||!service||!bot||!channel||!secret)return json({ok:false,error:"Required configuration missing"},503);
+ const url=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,""),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",bot=Deno.env.get("BOT_TOKEN")||"",channel=Deno.env.get("PRIVATE_CHANNEL_ID")||"",secret=req.headers.get("x-monitor-key")||"",testKey=Deno.env.get("ALPHA_SCANNER_TEST_KEY")||"";
+ if(!url||!service||!secret)return json({ok:false,error:"Required configuration missing"},503);
  const h={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
- const auth=await fetch(url+"/rest/v1/rpc/alpha_monitor_secret_matches",{method:"POST",headers:h,body:JSON.stringify({candidate:secret}),signal:AbortSignal.timeout(10000)});
- if(!auth.ok||await auth.json()!==true)return json({ok:false,error:"Unauthorized"},401);
- const chatRes=await fetch(url+"/rest/v1/rpc/alpha_get_report_chat_id",{method:"POST",headers:h,body:"{}",signal:AbortSignal.timeout(10000)});
- const personal=chatRes.ok?String(await chatRes.json()||""):"";
+ if(testKey){if(secret.length!==testKey.length||![...secret].every((c,i)=>c===testKey[i]))return json({ok:false,error:"Unauthorized"},401);}
+ else{if(!bot||!channel)return json({ok:false,error:"Telegram configuration missing"},503);const auth=await fetch(url+"/rest/v1/rpc/alpha_monitor_secret_matches",{method:"POST",headers:h,body:JSON.stringify({candidate:secret}),signal:AbortSignal.timeout(10000)});if(!auth.ok||await auth.json()!==true)return json({ok:false,error:"Unauthorized"},401);}
+ let personal="";if(bot&&channel){const chatRes=await fetch(url+"/rest/v1/rpc/alpha_get_report_chat_id",{method:"POST",headers:h,body:"{}",signal:AbortSignal.timeout(10000)});personal=chatRes.ok?String(await chatRes.json()||""):"";}
  const loaded=await fetch(url+"/rest/v1/alpha_market_scan_candidates?select=id,market,symbol,direction,entry_timeframe,signal_time,entry,stop_loss,target_1,target_2,status,target_1_hit_at,last_checked_at&status=in.(posted,target_1_hit)&order=id.asc",{headers:h,signal:AbortSignal.timeout(15000)});
  if(!loaded.ok)throw new Error("Candidate query failed HTTP "+loaded.status);
  const rows=await loaded.json();let checked=0,updates=0,errors=0;const samples:string[]=[];
