@@ -43,7 +43,7 @@ async function telegramPhoto(token,chat,caption,chart){
  const chartResponse=await fetch('https://quickchart.io/chart',{
   method:'POST',
   headers:{'Content-Type':'application/json',Accept:'image/png'},
-  body:JSON.stringify({chart,width:1200,height:700,format:'png',backgroundColor:'#0b1020'})
+  body:JSON.stringify({chart,width:1200,height:700,format:'png',version:'4',backgroundColor:'#0b1020'})
  });
  if(!chartResponse.ok)throw new Error('QuickChart HTTP '+chartResponse.status);
  const imageType=chartResponse.headers.get('content-type')||'';
