@@ -20,7 +20,7 @@ const fmt=value=>Number(value).toLocaleString('en-US',{maximumFractionDigits:8})
 function rayChainKeyFromPoints(symbol,points){
  if(!points||!points.monthly||!points.weekly||!points.daily)return "";
  const part=p=>[p[0].t,p[1].t,Number(p[0].price).toPrecision(12),Number(p[1].price).toPrecision(12)].join(":");
- return [String(symbol||"").toUpperCase(),part(points.monthly),part(points.weekly),part(points.daily)].join("|");
+ return [String(symbol||"").toUpperCase().replace(/USDT$/,''),part(points.monthly),part(points.weekly),part(points.daily)].join("|");
 }
 async function telegramMessage(token,chat,text){
  const r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',disable_web_page_preview:true})});
@@ -164,7 +164,7 @@ module.exports = async function publishAlphaSignals(req,res){
   if(!candidates.length)return json(res,200,{ok:true,posted:0,duplicates:0,invalid:0});
   if(candidates.length>30)return json(res,400,{ok:false,error:'Too many signals in one request'});
   const dbHeaders={apikey:secret,...(secret.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+secret}),'Content-Type':'application/json'};
-  let posted=0,duplicates=0,invalid=0,failed=0;
+  let posted=0,duplicates=0,invalid=0,failed=0,raySyncFailed=0;
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
@@ -214,7 +214,7 @@ module.exports = async function publishAlphaSignals(req,res){
           method:'POST',headers:{...dbHeaders,Prefer:'resolution=merge-duplicates,return=minimal'},
           body:JSON.stringify({ray_chain_key:rayKey,symbol:symbol.replace(/USDT$/,''),direction:expected,signal_time:new Date(signalTime).toISOString()})
         });
-        if(!raySaved.ok)throw new Error('Could not persist consumed Ray chain: HTTP '+raySaved.status);
+        if(!raySaved.ok){raySyncFailed++;console.error('Telegram signal posted but shared Ray state sync failed: HTTP '+raySaved.status);}
         posted++;
       }catch(sendError){
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
@@ -222,5 +222,5 @@ module.exports = async function publishAlphaSignals(req,res){
       }
     }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);failed++;}
   }
-  return json(res,200,{ok:failed===0,posted,duplicates,invalid,failed});
+  return json(res,200,{ok:failed===0,posted,duplicates,invalid,failed,raySyncFailed});
 };
