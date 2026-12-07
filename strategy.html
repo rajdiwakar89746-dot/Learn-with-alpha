@@ -494,7 +494,7 @@ body.alpha-member-pending{overflow:hidden!important}body.alpha-member-pending>.t
     <button class="btn primary" id="startAnalyzing" type="button">Start Analyzing</button>
     <div id="alphaCreditNotice" hidden style="margin:14px 0;padding:15px;border:1px solid #b6ff3b66;border-radius:12px;background:#b6ff3b0d;color:inherit">
       <p id="alphaCreditText" style="margin:0 0 10px;font-weight:600">Checking your free analysis balance…</p>
-      <button type="button" class="btn primary" data-alpha-full-analysis-buy hidden>Get Full Analysis · ₹999 ↗</button>
+      <button type="button" class="btn primary" data-alpha-full-analysis-buy hidden>Get Full Analysis · ₹299 ↗</button>
     </div>
     <div class="position-tool" id="positionTool" hidden>
       <div class="position-tool-head">
@@ -1001,7 +1001,7 @@ async function loadBinanceSpotUniverse(){
 async function runAlphaAnalysis(automatic=false){
   if(alphaScanBusy) return;
   let access;
-  try{ access=await window.alphaConsumeAnalysis(); }
+  try{ access=await window.alphaConsumeAnalysis(!automatic); }
   catch(error){ $("#alphaReason").textContent="Access check failed: "+error.message; return; }
   if(!access.allowed){
     if(alphaAutoScanTimer)clearInterval(alphaAutoScanTimer);
@@ -1963,10 +1963,10 @@ setInterval(() => { loadTickers(); }, 30000);
     const {data:{session},error}=await client.auth.getSession();
     if(error)throw error;
     if(!session){show('पहले Learn With Alpha पर Login या Sign up करें। लॉगिन के बाद आप इसी Strategy page पर वापस आ जाएंगे।');return;}
-    window.alphaConsumeAnalysis=async function(){
+    window.alphaConsumeAnalysis=async function(consume=true){
       const {data:{session:current}}=await client.auth.getSession();
       if(!current?.access_token)throw new Error('आपका login expire हो गया है। दोबारा login करें।');
-      const response=await fetch('/api/consume-alpha-analysis',{method:'POST',headers:{'Authorization':'Bearer '+current.access_token}});
+      const response=await fetch('/api/consume-alpha-analysis',{method:consume?'POST':'GET',headers:{'Authorization':'Bearer '+current.access_token}});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Free analysis balance check नहीं हो पाया।');
       setCreditState(result);
