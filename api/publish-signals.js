@@ -36,13 +36,15 @@ function emaValue(a,period=200){
 function structureSignal(a){
  const highs=pivots(a,"high"),lows=pivots(a,"low");
  if(!highs.length||!lows.length)return {side:null,label:"No BOS/CHoCH"};
- const sh=highs[highs.length-1],sl=lows[lows.length-1],start=Math.max(1,a.length-24);
- let events=[];
- for(let i=Math.max(start,sh.i+1);i<a.length;i++)if(a[i-1].c<=sh.price&&a[i].c>sh.price){
-  const prior=direction(a.slice(0,i));events.push({side:"LONG",label:prior==="down"?"Bullish CHoCH":"Bullish BOS",index:i});
- }
- for(let i=Math.max(start,sl.i+1);i<a.length;i++)if(a[i-1].c>=sl.price&&a[i].c<sl.price){
-  const prior=direction(a.slice(0,i));events.push({side:"SHORT",label:prior==="up"?"Bearish CHoCH":"Bearish BOS",index:i});
+ const start=Math.max(1,a.length-24),events=[];
+ for(let i=start;i<a.length;i++){
+  const ph=highs.filter(p=>p.i<i).slice(-1)[0],pl=lows.filter(p=>p.i<i).slice(-1)[0];
+  if(ph&&a[i-1].c<=ph.price&&a[i].c>ph.price){
+   const prior=direction(a.slice(0,i));events.push({side:"LONG",label:prior==="down"?"Bullish CHoCH":"Bullish BOS",index:i});
+  }
+  if(pl&&a[i-1].c>=pl.price&&a[i].c<pl.price){
+   const prior=direction(a.slice(0,i));events.push({side:"SHORT",label:prior==="up"?"Bearish CHoCH":"Bearish BOS",index:i});
+  }
  }
  events.sort((x,y)=>y.index-x.index);
  return events[0]||{side:null,label:"No recent BOS/CHoCH"};
