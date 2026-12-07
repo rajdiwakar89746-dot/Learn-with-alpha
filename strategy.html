@@ -917,7 +917,7 @@ function makeRay(arr,side){
  return dt>0?{t1:a.t,t2:b.t,p1:p[0].price,p2:p[1].price,dt}:null;
 }
 function rayAt(r,t){return r&&r.dt?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;}
-function rayRetest(arr,r,side,count){return !!(r&&arr.slice(-count).some(c=>{const p=rayAt(r,c.t);return side==="long"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;}));}
+function rayRetest(arr,r,side,count){return !!(r&&arr.slice(-count).some(c=>{if(c.t<=r.t2)return false;const p=rayAt(r,c.t);return side==="long"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;}));}
 function autoRayChain(m,w,d,side){
  const kind=side==="long"?"low":"high",valid=(a,b)=>side==="long"?b.price>a.price:b.price<a.price;
  const mp=pivots(m,kind);if(mp.length<2)return null;
