@@ -386,14 +386,43 @@ R.sw.forEach(s=>{if(s.i<a||s.i>b)return;const up=s.t=='H',col=(s.lb=='HH'||s.lb=
 if(AI.pt)R.pats.forEach(p=>{if(p.i<R.n-25||p.i<a||p.i>b)return;const k2=D[p.i],col=aiCol(p.d),x=X(p.i),below=p.d>0,y=below?Y(k2.l)+(AI.st?24:12):Y(k2.h)-(AI.st?24:12),w=g.measureText(p.n).width+8;
 g.fillStyle=col+'dd';g.beginPath();g.roundRect(x-w/2,y-7,w,14,4);g.fill();g.fillStyle='#fff';g.fillText(p.n,x,y+.5)});
 g.restore()}
-// ---- AI voice (ElevenLabs Adam, Hindi + English; browser fallback) ----
-let aiAudio=null,aiAudioUrl=null,aiVoiceSeq=0;
-function aiStopVoice(){aiVoiceSeq++;if(aiAudio){aiAudio.pause();aiAudio.src='';aiAudio=null}if(aiAudioUrl){URL.revokeObjectURL(aiAudioUrl);aiAudioUrl=null}if(window.speechSynthesis)speechSynthesis.cancel();AIW.mute=0;const pn=$('#aip');pn&&pn.classList.remove('sp')}
-function aiVoiceUnavailable(message){AIW.mute=0;const pn=$('#aip');pn&&pn.classList.remove('sp');toast(message||'Adam voice unavailable. Check ElevenLabs API settings.')}
-
-async function aiSay(t,flush){if(!AI.vo)return;const text=String(t||'').trim();if(!text)return;if(flush)aiStopVoice();const seq=++aiVoiceSeq;AIW.mute=1;const pn=$('#aip');pn&&pn.classList.add('sp');
-try{const response=await fetch('/api/alpha-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'ElevenLabs voice unavailable')}const blob=await response.blob();if(seq!==aiVoiceSeq||!AI.vo)return;aiAudioUrl=URL.createObjectURL(blob);aiAudio=new Audio(aiAudioUrl);aiAudio.onended=()=>{if(seq===aiVoiceSeq){aiStopVoice()}};aiAudio.onerror=()=>{if(seq===aiVoiceSeq)aiVoiceUnavailable('Adam voice playback failed. Check ElevenLabs settings.');};await aiAudio.play()}catch(_){if(seq===aiVoiceSeq)aiVoiceUnavailable('Adam voice unavailable. Check ElevenLabs API key and quota.')}}
-
+// ---- AI voice (use the device/browser default voice; no external API) ----
+let aiVoiceSeq=0;
+function aiStopVoice(){
+  aiVoiceSeq++;
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  AIW.mute=0;
+  const pn=$('#aip'); pn&&pn.classList.remove('sp');
+}
+function aiVoiceUnavailable(){
+  AIW.mute=0;
+  const pn=$('#aip'); pn&&pn.classList.remove('sp');
+}
+function aiSay(t,flush){
+  if(!AI.vo) return;
+  const text=String(t||'').trim();
+  if(!text||!window.speechSynthesis||!window.SpeechSynthesisUtterance) return;
+  if(flush) aiStopVoice();
+  const seq=++aiVoiceSeq;
+  AIW.mute=1;
+  const pn=$('#aip'); pn&&pn.classList.add('sp');
+  const utterance=new SpeechSynthesisUtterance(text);
+  // Leave voice selection to the browser/device default.
+  utterance.lang=/[\\u0900-\\u097F]/.test(text)?'hi-IN':'en-US';
+  utterance.rate=1;
+  utterance.pitch=1;
+  utterance.volume=1;
+  const finish=()=>{
+    if(seq!==aiVoiceSeq) return;
+    AIW.mute=0;
+    const panel=$('#aip'); panel&&panel.classList.remove('sp');
+  };
+  utterance.onend=finish;
+  utterance.onerror=finish;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+}
+ 
 function aiSpeech(){
 const R=AI.res;if(!R)return'अभी विश्लेषण के लिए पर्याप्त कैंडल नहीं हैं।';
 const sym=sy.replace('USDT',''),tt=AITF[tf]||tf,t0=R.trend;let s=(live?'':'ध्यान दें, यह सैंपल डेटा है, बाइनेंस से कनेक्ट नहीं हो पाया। ')+`${AISY[sym]||sym}, ${tt} चार्ट पर मार्केट स्ट्रक्चर ${t0>0?'बुलिश है। हायर हाई और हायर लो बन रहे हैं':t0<0?'बेयरिश है। लोअर हाई और लोअर लो बन रहे हैं':'साइडवेज़ है। प्राइस एक रेंज के अंदर चल रहा है'}।`;
