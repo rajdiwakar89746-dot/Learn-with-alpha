@@ -493,9 +493,9 @@ const bt=document.createElement('button');bt.id='aib';bt.title='AI Alpha: Market
 const sc=document.createElement('div');sc.id='aisc';$('#cv').appendChild(sc);
 const p=document.createElement('div');p.id='aip';p.innerHTML='<div class="aih"><span class="aiav"><img alt="" src="'+AILOGO+'"></span><b>Alpha AI</b><span class="aiwv"><i></i><i></i><i></i><i></i></span><span id="aivo" title="Voice on/off">'+(AI.vo?'🔊':'🔇')+'</span><span id="aix">✕</span></div><div class="aic"><label><input type="checkbox" id="ai1" checked>Structure</label><label><input type="checkbox" id="ai2" checked>Base zones</label><label><input type="checkbox" id="ai3" checked>Candle patterns</label></div><div id="aib2"></div>';$('#cv').appendChild(p);
 aiOff=()=>{AI.on=0;AI.busy=0;p.style.display='none';p.classList.remove('sp');bt.classList.remove('on');aiStopVoice();AIW.mute=0;req()};
-aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
-AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
-aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
+aiOpen=()=>{if(AI.on){aiSay('नमस्ते! मैं Alpha AI हूँ। आपका स्वागत है। मैं आपके चार्ट को स्कैन करके आसान हिंदी और English में समझाऊँगा।',1);return}
+AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div style="padding:12px 10px;margin-bottom:10px;border:1px solid rgba(0,210,170,.28);border-radius:10px;background:rgba(0,210,170,.07);line-height:1.65"><b style="display:block;color:var(--tx);font-size:14px;margin-bottom:4px">नमस्ते! Welcome to Alpha AI 👋</b><span style="color:var(--mu)">मैं आपका AI chart assistant हूँ। मैं आपके chart का structure, candle patterns और key levels आसान हिंदी और English में समझाऊँगा।</span></div><div class="aiscn">आपका चार्ट स्कैन कर रहा हूँ<span>.</span><span>.</span><span>.</span></div>';
+aiSay('नमस्ते! मैं Alpha AI हूँ। आपका स्वागत है। मैं आपके चार्ट को स्कैन करके आसान हिंदी और English में समझाऊँगा।',1);
 sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';
 setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech());aiOpenAIExplain()}},1200)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
