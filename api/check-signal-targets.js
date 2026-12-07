@@ -77,7 +77,7 @@ module.exports=async function monitorTargets(req,res){
           const chartResponse=await fetch("https://quickchart.io/chart",{
             method:"POST",
             headers:{"Content-Type":"application/json",Accept:"image/png"},
-            body:JSON.stringify({chart,width:1000,height:650,format:"png",backgroundColor:"#201b27"})
+            body:JSON.stringify({chart,width:1000,height:650,format:"png",version:"4",backgroundColor:"#201b27"})
           });
           if(!chartResponse.ok)throw new Error("QuickChart HTTP "+chartResponse.status);
           const imageType=chartResponse.headers.get("content-type")||"";
