@@ -117,28 +117,31 @@ function rayRetest(arr,r,side,count){
  });
 }
 function evaluateAlpha(m,w,d,h1,m15,m5){
- const h1d=direction(h1),last=m5[m5.length-1],hi=pivots(m5,"high"),lo=pivots(m5,"low"),side=h1d==="up"?"LONG":h1d==="down"?"SHORT":null,blockers=[];
- const chain=side?autoRayChain(m,w,d,side):null,rays=chain||{monthly:null,weekly:null,daily:null};
- if(!side||!chain)return null;
+ const reject=reason=>({signal:null,reason});
+ const h1d=direction(h1),last=m5[m5.length-1],hi=pivots(m5,"high"),lo=pivots(m5,"low"),side=h1d==="up"?"LONG":h1d==="down"?"SHORT":null;
+ if(!side)return reject("1H trend neutral / unclear");
+ const chain=autoRayChain(m,w,d,side);
+ if(!chain)return reject("Monthly-Weekly-Daily Ray chain unavailable");
+ const rays=chain;
  const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6);
- if(!dt||(!mt&&!wt))return null;
+ if(!dt||(!mt&&!wt))return reject("Ray retest condition not met");
  const line=rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt,gap=Math.abs(last.c-line);
- if(!Number.isFinite(line)||gap>500)return null;
+ if(!Number.isFinite(line)||gap>500)return reject("Price too far from Daily Ray (>500 points)");
  const zone=wickZone(m15,side==="LONG"?"low":"high",line);
- if(!zone||zone.count<2||Math.abs(zone.price-line)/Math.max(line,1)>.012)return null;
- const q=m15.slice(-3),confirm=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o;
- if(!confirm)return null;
+ if(!zone||zone.count<2||Math.abs(zone.price-line)/Math.max(line,1)>.012)return reject("15M liquidity wick cluster missing / too far");
+ const q=m15.slice(-3),confirm=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c< c.o).length>=2&&q[2].c<q[0].o;
+ if(!confirm)return reject("15M candle confirmation missing");
  const entryTrigger=side==="LONG"?last.c>last.o:last.c<last.o;
- if(!entryTrigger)return null;
- const cl=m15.slice(-200).map(c=>c.c);if(cl.length<200)return null;
+ if(!entryTrigger)return reject("5M entry candle direction not confirmed");
+ const cl=m15.slice(-200).map(c=>c.c);if(cl.length<200)return reject("Insufficient 15M candles for EMA200");
  let ema=0;cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
- if((side==="LONG"&&m15[m15.length-1].c<ema)||(side==="SHORT"&&m15[m15.length-1].c>ema))return null;
+ if((side==="LONG"&&m15[m15.length-1].c<ema)||(side==="SHORT"&&m15[m15.length-1].c>ema))return reject("15M EMA200 direction filter failed");
  const structure=structureSignal(m15);
- if(structure.side!==side)return null;
+ if(structure.side!==side)return reject("BOS/CHoCH missing or opposite direction");
  const stop=side==="LONG"?Math.min(zone.price,...lo.slice(-2).map(x=>x.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(x=>x.price))+line*.001,risk=Math.abs(last.c-stop);
- if(!risk||(side==="LONG"&&stop>=last.c)||(side==="SHORT"&&stop<=last.c))return null;
+ if(!risk||(side==="LONG"&&stop>=last.c)||(side==="SHORT"&&stop<=last.c))return reject("Invalid stop-loss structure");
  const sign=side==="LONG"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="LONG"?hi.filter(x=>x.price>last.c).map(x=>x.price):lo.filter(x=>x.price<last.c).map(x=>x.price),next=side==="LONG"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- return {status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t};
+ return {reason:"CONFIRMED",signal:{status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t}};
 }
 async function getCandles(symbol,interval,limit){
   let lastError;
@@ -165,7 +168,8 @@ async function main(){
     .slice(0,MAX_PAIRS);
   console.log(`Scanning ${coins.length} highest-volume Binance USDT Spot pairs (minimum 24h quote volume ${MIN_QUOTE_VOLUME_USDT.toLocaleString()} USDT; top ${MAX_PAIRS})`);
   let cursor=0,done=0,errors=0,skipped=0;
-  const found=[];
+  const found=[],diagnostics={};
+  const countReason=reason=>{diagnostics[reason]=(diagnostics[reason]||0)+1;};
   async function worker(){
     while(cursor<coins.length){
       const item=coins[cursor++];
@@ -178,9 +182,12 @@ async function main(){
           getCandles(item.symbol,"15m",300),
           getCandles(item.symbol,"5m",300)
         ]);
-        const r=evaluateAlpha(m,w,d,h1,m15,m5);
-        if(r)found.push({symbol:item.symbol,status:r.status,entryTF:"5M",signalTime:r.signalTime});
-      }catch(e){if(String(e.message).includes("Insufficient completed candles")){skipped++;}else{errors++;console.warn(item.symbol,e.message);}}
+        const result=evaluateAlpha(m,w,d,h1,m15,m5);
+        if(result.signal){
+          found.push({symbol:item.symbol,status:result.signal.status,entryTF:"5M",signalTime:result.signal.signalTime});
+          countReason("CONFIRMED");
+        }else countReason(result.reason);
+      }catch(e){if(String(e.message).includes("Insufficient completed candles")){skipped++;countReason("Insufficient completed candle history");}else{errors++;countReason("API / data error");console.warn(item.symbol,e.message);}}
       done++;
       if(done%10===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; skipped ${skipped}; API errors ${errors}`);
       await sleep(1500);
@@ -194,6 +201,7 @@ async function main(){
   }
   const signals=[...unique.values()];
   console.log(`Scan complete: ${done} popular pairs, ${signals.length} confirmed setups, ${skipped} skipped for insufficient candle history, ${errors} API errors`);
+  console.log("ALPHA_DIAGNOSTICS "+JSON.stringify(diagnostics));
   let posted=0,duplicates=0,invalid=0;
   for(let i=0;i<signals.length;i+=30){
     const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:signals.slice(i,i+30)})});
@@ -201,7 +209,7 @@ async function main(){
     if(!response.ok||!result.ok)throw new Error("Signal publisher failed: "+(result.error||JSON.stringify(result)||response.status));
     posted+=result.posted||0;duplicates+=result.duplicates||0;invalid+=result.invalid||0;
   }
-  console.log(JSON.stringify({pairs:done,confirmed:signals.length,posted,duplicates,invalid,skipped,scanErrors:errors}));
+  console.log(JSON.stringify({pairs:done,confirmed:signals.length,posted,duplicates,invalid,skipped,scanErrors:errors,diagnostics}));
   if(errors>Math.max(3,coins.length*.2))throw new Error("Too many Binance API errors; check Binance availability");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
