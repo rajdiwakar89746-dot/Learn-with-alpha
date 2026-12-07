@@ -440,11 +440,10 @@ body.alpha-member-pending{overflow:hidden!important}body.alpha-member-pending>.t
 <div id="alphaMemberGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#08090d;color:#fff;font-family:Arial,sans-serif">
   <div style="width:min(100%,460px);padding:30px;border:1px solid #34383f;border-radius:20px;background:#11141a;text-align:center;box-shadow:0 20px 70px #0009">
     <div style="color:#b6ff3b;font-size:12px;letter-spacing:2px;font-weight:700">LEARN WITH ALPHA</div>
-    <h1 style="font-size:27px;margin:14px 0 8px">Alpha Strategy Member Access</h1>
-    <p id="alphaMemberMessage" style="color:#c4c9d1;line-height:1.6;margin-bottom:22px">Strategy tools इस्तेमाल करने के लिए अपने Learn With Alpha अकाउंट से लॉगिन करें।</p>
+    <h1 style="font-size:27px;margin:14px 0 8px">Alpha Strategy Login</h1>
+    <p id="alphaMemberMessage" style="color:#c4c9d1;line-height:1.6;margin-bottom:22px">Strategy के free analysis इस्तेमाल करने के लिए Learn With Alpha में Login या Sign up करें।</p>
     <a id="alphaMemberLogin" href="/?auth=login&amp;next=%2Fstrategy.html" style="display:block;padding:13px;border-radius:10px;background:#b6ff3b;color:#111;font-weight:700;text-decoration:none;margin-bottom:10px">Log in / Sign up</a>
-    <button type="button" data-alpha-strategy-buy style="width:100%;padding:13px;border:1px solid #b6ff3b;border-radius:10px;background:transparent;color:#b6ff3b;font-weight:700;cursor:pointer">Get Alpha Strategy Membership · ₹299</button>
-    <p style="font-size:11px;color:#8f98a5;margin-top:14px">केवल active Alpha Strategy members को access मिलेगा।</p>
+    <p style="font-size:11px;color:#8f98a5;margin-top:14px">Login के बाद आप इसी Strategy page पर वापस आएंगे।</p>
   </div>
 </div>
 <div class="topbar">Market analysis and trade ideas. Trading is risky and results are never guaranteed.</div>
@@ -493,6 +492,10 @@ body.alpha-member-pending{overflow:hidden!important}body.alpha-member-pending>.t
       <div><small>T2</small><b id="vT2">–</b></div>
     </div>
     <button class="btn primary" id="startAnalyzing" type="button">Start Analyzing</button>
+    <div id="alphaCreditNotice" hidden style="margin:14px 0;padding:15px;border:1px solid #b6ff3b66;border-radius:12px;background:#b6ff3b0d;color:inherit">
+      <p id="alphaCreditText" style="margin:0 0 10px;font-weight:600">Checking your free analysis balance…</p>
+      <button type="button" class="btn primary" data-alpha-full-analysis-buy hidden>Get Full Analysis · ₹999 ↗</button>
+    </div>
     <div class="position-tool" id="positionTool" hidden>
       <div class="position-tool-head">
         <div><h3>Long / Short Position</h3><p id="positionStatus">Waiting for Alpha Strategy analysis</p></div>
@@ -997,6 +1000,16 @@ async function loadBinanceSpotUniverse(){
 }
 async function runAlphaAnalysis(automatic=false){
   if(alphaScanBusy) return;
+  let access;
+  try{ access=await window.alphaConsumeAnalysis(); }
+  catch(error){ $("#alphaReason").textContent="Access check failed: "+error.message; return; }
+  if(!access.allowed){
+    if(alphaAutoScanTimer)clearInterval(alphaAutoScanTimer);
+    alphaAutoScanTimer=null;
+    $("#startAnalyzing").disabled=true;
+    $("#alphaReason").textContent="आपके free analysis खत्म हो गए हैं। Full Analysis खरीदकर unlimited access खोलें।";
+    return;
+  }
   alphaScanBusy=true;
   const b=$("#startAnalyzing");
   if(!automatic){b.disabled=true;b.textContent="SCANNING…";b.setAttribute("aria-busy","true");}
@@ -1882,7 +1895,9 @@ setInterval(() => { loadTickers(); }, 30000);
   });
   let busy=false;
   document.addEventListener('click',async e=>{
-    const btn=e.target.closest('[data-alpha-strategy-buy]'); if(!btn||busy)return;
+    const btn=e.target.closest('[data-alpha-strategy-buy], [data-alpha-full-analysis-buy]'); if(!btn||busy)return;
+    const isFullAnalysis=btn.hasAttribute('data-alpha-full-analysis-buy');
+    const courseName=isFullAnalysis?'Alpha Strategy Full Analysis':'Alpha Strategy';
     busy=true;const label=btn.textContent;btn.disabled=true;btn.textContent='Connecting securely…';
     const reset=()=>{busy=false;btn.disabled=false;btn.textContent=label;};
     try{
@@ -1891,13 +1906,13 @@ setInterval(() => { loadTickers(); }, 30000);
       const {data:{session}}=await client.auth.getSession();
       if(!session?.access_token) throw new Error('पहले Learn With Alpha में login करें, फिर Alpha Strategy खरीदें।');
       await loadScript('https://checkout.razorpay.com/v1/checkout.js');
-      const orderRes=await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({course:'Alpha Strategy'})});
+      const orderRes=await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({course:courseName})});
       const order=await orderRes.json();if(!orderRes.ok)throw new Error(order.error||'Payment order नहीं बन पाया।');
-      const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Learn With Alpha',description:'Alpha Strategy · 1 month Telegram access',order_id:order.orderId,theme:{color:'#b6ff3b'},handler:async response=>{
+      const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Learn With Alpha',description:isFullAnalysis?'Alpha Strategy Full Analysis · Unlimited access':'Alpha Strategy · 1 month Telegram access',order_id:order.orderId,theme:{color:'#b6ff3b'},handler:async response=>{
         try{
-          const vr=await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({...response,course:'Alpha Strategy'})});
+          const vr=await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({...response,course:courseName})});
           const result=await vr.json();if(!vr.ok||!result.verified)throw new Error(result.error||'Payment verification pending.');
-          alert('Payment successful! Alpha Strategy access activated.');window.location.href='/strategy.html';
+          alert(isFullAnalysis?'Payment successful! Unlimited Alpha Strategy Analysis activated.':'Payment successful! Alpha Strategy Telegram membership activated.');window.location.href='/strategy.html';
         }catch(err){alert(err.message||'Payment verification pending. Please contact support.');}finally{reset();}
       },modal:{ondismiss:reset}});
       checkout.on('payment.failed',r=>{alert(r.error?.description||'Payment was not completed.');reset();});checkout.open();
@@ -1913,27 +1928,59 @@ setInterval(() => { loadTickers(); }, 30000);
 (async function(){
   const gate=document.getElementById('alphaMemberGate');
   const msg=document.getElementById('alphaMemberMessage');
+  const panel=document.getElementById('alphaCreditNotice');
+  const creditText=document.getElementById('alphaCreditText');
+  const buyButton=panel?.querySelector('[data-alpha-full-analysis-buy]');
   const show=(text)=>{msg.textContent=text;gate.hidden=false;document.body.classList.add('alpha-member-pending');};
+  const setCreditState=(data)=>{
+    if(!panel||!creditText)return;
+    panel.hidden=false;
+    const start=document.getElementById('startAnalyzing');
+    const exhausted=!data.unlimited&&Number(data.balance||0)<10;
+    if(data.unlimited){
+      creditText.textContent='Full Analysis active · Unlimited analysis access';
+      if(buyButton)buyButton.hidden=true;
+      if(start)start.disabled=false;
+      document.querySelectorAll('[data-analyze]').forEach(b=>b.disabled=false);
+    }else if(exhausted){
+      creditText.textContent='आपके 5 free analysis इस्तेमाल हो चुके हैं। Full Analysis लेने पर unlimited access मिलेगा।';
+      if(buyButton)buyButton.hidden=false;
+      if(start)start.disabled=true;
+      document.querySelectorAll('[data-analyze]').forEach(b=>b.disabled=true);
+    }else{
+      const remaining=Math.floor(Number(data.balance||0)/10);
+      creditText.textContent='Free analysis balance: '+remaining+' of 5 analyses left ('+Number(data.balance||0)+'/50 credits). हर analysis पर 10 credits कटेंगे।';
+      if(buyButton)buyButton.hidden=true;
+      if(start)start.disabled=false;
+      document.querySelectorAll('[data-analyze]').forEach(b=>b.disabled=false);
+    }
+  };
   try{
     const load=()=>new Promise((resolve,reject)=>{if(window.supabase)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=resolve;s.onerror=()=>reject(new Error('Login service load नहीं हुई।'));document.head.appendChild(s);});
     await load();
     const client=window.alphaSupabaseClient||window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL');
+    window.alphaSupabaseClient=client;
     const {data:{session},error}=await client.auth.getSession();
     if(error)throw error;
     if(!session){show('पहले Learn With Alpha पर Login या Sign up करें। लॉगिन के बाद आप इसी Strategy page पर वापस आ जाएंगे।');return;}
-    const {data:course,error:courseError}=await client.from('courses').select('id').eq('slug','alpha-strategy').eq('is_published',true).maybeSingle();
-    if(courseError)throw courseError;
-    if(!course){show('Alpha Strategy membership अभी उपलब्ध नहीं है। कृपया बाद में दोबारा कोशिश करें।');return;}
-    const {data:entitlements,error:entitlementError}=await client.from('course_entitlements').select('id,expires_at').eq('user_id',session.user.id).eq('course_id',course.id).eq('status','active');
-    if(entitlementError)throw entitlementError;
-    const now=Date.now();
-    const active=(entitlements||[]).some(item=>!item.expires_at||Date.parse(item.expires_at)>now);
-    if(!active){show('आप लॉगिन हैं, लेकिन इस अकाउंट पर Active Alpha Strategy membership नहीं मिली। Membership लेकर इसी पेज पर वापस आएं।');return;}
+    window.alphaConsumeAnalysis=async function(){
+      const {data:{session:current}}=await client.auth.getSession();
+      if(!current?.access_token)throw new Error('आपका login expire हो गया है। दोबारा login करें।');
+      const response=await fetch('/api/consume-alpha-analysis',{method:'POST',headers:{'Authorization':'Bearer '+current.access_token}});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'Free analysis balance check नहीं हो पाया।');
+      setCreditState(result);
+      return result;
+    };
+    const statusResponse=await fetch('/api/consume-alpha-analysis',{headers:{'Authorization':'Bearer '+session.access_token}});
+    const status=await statusResponse.json();
+    if(!statusResponse.ok)throw new Error(status.error||'Free analysis balance check नहीं हो पाया।');
+    setCreditState(status);
     gate.remove();
     document.body.classList.remove('alpha-member-pending');
   }catch(error){
-    console.error('Alpha Strategy membership check failed:',error);
-    show('Membership verify नहीं हो पाई। Internet connection check करके page refresh करें।');
+    console.error('Alpha Strategy login/credit check failed:',error);
+    show('Login या free analysis balance verify नहीं हो पाया। Internet check करके page refresh करें।');
   }
 })();
 </script>
