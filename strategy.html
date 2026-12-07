@@ -127,9 +127,10 @@ header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:
 .seg button{font-family:var(--body);font-weight:600;font-size:14px;padding:7px 13px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .chartbox{position:relative;height:560px}
-.tradingview-mount,.tradingview-widget-container{width:100%;height:100%;min-height:520px}
-.tradingview-widget-container__widget{height:calc(100% - 32px);width:100%}
-.tv-loading{height:100%;min-height:520px;display:grid;place-items:center;color:var(--muted);background:var(--soft);border-radius:12px}
+.tradingview-mount,.alpha-chart-wrap{width:100%;height:100%;min-height:300px;position:relative;background:#090B12;border-radius:12px;overflow:hidden}
+#alphaChart{width:100%;height:100%;display:block}
+.ray-legend{position:absolute;left:12px;top:10px;display:flex;gap:10px;flex-wrap:wrap;padding:6px 9px;background:rgba(8,12,22,.82);border-radius:8px;font:700 10px sans-serif}
+.ray-legend .m{color:#F6C453}.ray-legend .w{color:#58B8FF}.ray-legend .d{color:#C28BFF}
 .position-tool[hidden]{display:none!important}.position-tool{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
 .position-tool-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .position-tool h3{margin:0;font-size:19px}
@@ -526,9 +527,7 @@ table{min-width:640px}
       <div class="seg" id="tfSeg" role="group" aria-label="Timeframe"></div>
     </div>
     <div class="chartbox tv-chart-frame">
-      <div id="tradingViewChart" class="tradingview-mount" aria-label="TradingView live chart">
-        <div class="tv-loading">Loading TradingView chart…</div>
-      </div>
+      <div id="tradingViewChart" class="tradingview-mount alpha-chart-wrap" aria-label="Binance 4H chart with strategy Rays"><canvas id="alphaChart" aria-label="4H candlesticks and Monthly Weekly Daily Rays"></canvas><div class="ray-legend"><span class="m">MONTHLY RAY</span><span class="w">WEEKLY RAY</span><span class="d">DAILY RAY</span></div></div>
     </div>
     <div class="stats">
       <div class="stat"><small>Price</small><b id="sPrice">–</b></div>
@@ -1141,7 +1140,23 @@ function renderDevices(){
 }
 /* ---------- Alpha Strategy result state ---------- */
 let A = null;
-function draw(){ /* The embedded TradingView widget renders the chart. */ }
+function draw(){
+ const cv=$("#alphaChart");if(!cv)return;const box=cv.getBoundingClientRect();if(!box.width||!box.height)return;
+ const dpr=Math.min(devicePixelRatio||1,2),W=box.width,H=box.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#090B12";ctx.fillRect(0,0,W,H);
+ const arr=candles.slice(-100),L=12,R=72,T=34,B=22,pw=W-L-R,ph=H-T-B;
+ if(arr.length<3){ctx.fillStyle="#AAB4CC";ctx.font="13px sans-serif";ctx.fillText("Loading Binance 4H candles…",18,60);return;}
+ let mn=Math.min(...arr.map(c=>c.l)),mx=Math.max(...arr.map(c=>c.h)),pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;
+ const x=i=>L+(i+.5)*pw/arr.length,y=p=>T+(mx-p)/(mx-mn)*ph;
+ ctx.strokeStyle="rgba(170,185,215,.13)";ctx.fillStyle="#AAB4CC";ctx.font="10px sans-serif";
+ for(let i=0;i<=5;i++){const yy=T+i*ph/5;ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(W-R,yy);ctx.stroke();ctx.fillText(px(mx-i*(mx-mn)/5),W-R+6,yy+3);}
+ const cw=Math.max(2,Math.min(9,pw/arr.length*.62));
+ arr.forEach((c,i)=>{const xx=x(i),col=c.c>=c.o?"#35D58A":"#FF6674";ctx.strokeStyle=ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(xx,y(c.h));ctx.lineTo(xx,y(c.l));ctx.stroke();ctx.fillRect(xx-cw/2,y(Math.max(c.o,c.c)),cw,Math.max(1,Math.abs(y(c.o)-y(c.c))));});
+ const rays=A&&A.rays;
+ if(rays){const drawRay=(r,color,label,dash)=>{if(!r)return;const p0=rayAt(r,arr[0].t),p1=rayAt(r,arr[arr.length-1].t+(arr[1].t-arr[0].t)*5);if(!Number.isFinite(p0)||!Number.isFinite(p1))return;ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x(0),y(p0));ctx.lineTo(W-R,y(p1));ctx.stroke();ctx.setLineDash([]);ctx.font="bold 10px sans-serif";ctx.fillText(label,L+5,Math.max(T+12,Math.min(H-12,y(p0)-6)));ctx.restore();};
+ drawRay(rays.monthly,"#F6C453","MONTHLY RAY",[7,4]);drawRay(rays.weekly,"#58B8FF","WEEKLY RAY",[5,3]);drawRay(rays.daily,"#C28BFF","DAILY RAY",[]);
+ }
+}
 
 /* ---------- live news on a real world map ---------- */
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
