@@ -129,7 +129,7 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,reason:blockers,pattern:pattern.label};
   const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map((p:any)=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map((p:any)=>p.price))+line*.001;
   const entry=entryCandle.c,risk=Math.abs(entry-stop);
-  if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["Invalid stop-loss calculation"],pattern:pattern.label};
+  if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,reason:["Invalid stop-loss calculation"],pattern:pattern.label};
   const sign=side==="long"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
   const opposing=side==="long"?hi.filter((p:any)=>p.price>entry).map((p:any)=>p.price):lo.filter((p:any)=>p.price<entry).map((p:any)=>p.price);
   const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
