@@ -76,6 +76,7 @@ module.exports = async function publishAlphaSignals(req, res) {
       setups: Number(result.setups || 0),
       posted: Number(result.posted || 0),
       duplicates: Number(result.duplicates || 0),
+      skipped: Number(result.skipped || 0),
       invalid: Number(result.failed || 0) + Number(result.errors || 0)
     });
   } catch (error) {
