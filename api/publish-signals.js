@@ -81,96 +81,35 @@ function timeframeTrendlineRetest(a,side){
  return {valid:true,touch,line};
 }
 
-function evaluate(m,w,d,h1,h){
- const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
- const ema200=emaValue(h,200),structure=structureSignal(h);
- const monthlyTrendlineLong=timeframeTrendlineRetest(m,"LONG"),weeklyTrendlineLong=timeframeTrendlineRetest(w,"LONG"),dailyTrendlineLong=timeframeTrendlineRetest(d,"LONG");
- const monthlyTrendlineShort=timeframeTrendlineRetest(m,"SHORT"),weeklyTrendlineShort=timeframeTrendlineRetest(w,"SHORT"),dailyTrendlineShort=timeframeTrendlineRetest(d,"SHORT");
- if(ema200===null||!structure.side)return null;
- const aboveEma=last.c>ema200,belowEma=last.c<ema200;
- const longSide=structure.side==="LONG"&&h1d==="up"&&aboveEma&&(wd==="up"||wd==="neutral")&&md!=="down"&&(dd==="up"||dd==="neutral")&&(hd==="up"||structure.label==="Bullish CHoCH");
- const shortSide=structure.side==="SHORT"&&h1d==="down"&&belowEma&&(wd==="down"||wd==="neutral")&&md!=="up"&&(dd==="down"||dd==="neutral")&&(hd==="down"||structure.label==="Bearish CHoCH");
- let side=null,stop=null,gapPoints=null;
- if(longSide){
-  const p=pivots(d,"low").slice(-2),dailyRecent=d.slice(-6);
-  if(p.length===2&&p[1].price>p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(d.length-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(d,"low",line);gapPoints=Math.abs(last.c-line);
-   const touch=dailyRecent.some(c=>c.l<=line*1.01&&c.c>=line);
-   const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
-  }
- }else if(shortSide){
-  const p=pivots(d,"high").slice(-2),dailyRecent=d.slice(-6);
-  if(p.length===2&&p[1].price<p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(d.length-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(d,"high",line);gapPoints=Math.abs(last.c-line);
-   const touch=dailyRecent.some(c=>c.h>=line*.99&&c.c<=line);
-   const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
-  }
- }
- if(!side||!stop||!Number.isFinite(stop))return null;
- const entry=last.c,risk=Math.abs(entry-stop);
- if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
+function evaluate(m,w,d,h1,m15,m5,config){
+ const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),side=h1d==="up"?"LONG":h1d==="down"?"SHORT":null,block=[];
+ const ray=pts=>{if(!Array.isArray(pts)||pts.length!==2)return null;const t1=Number(pts[0].time)*1000,t2=Number(pts[1].time)*1000,p1=Number(pts[0].price),p2=Number(pts[1].price);return t2>t1&&p1>0&&p2>0?{t1,t2,p1,p2,dt:t2-t1}:null};
+ const rays={monthly:ray(config?.monthly),weekly:ray(config?.weekly),daily:ray(config?.daily)};
+ const at=(r,t)=>r?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;
+ const touch=(arr,r)=>!!r&&arr.slice(-6).some(c=>{const p=at(r,c.t);return side==="LONG"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;});
+ if(!config||!config.active||!side||!rays.monthly||!rays.weekly||!rays.daily)return null;
+ if(!touch(m,rays.monthly)||!touch(w,rays.weekly)||!touch(d,rays.daily))return null;
+ const last=m5[m5.length-1],line=at(rays.daily,m15[m15.length-1].t);
+ if(!Number.isFinite(line)||Math.abs(m15[m15.length-1].c-line)>500)return null;
+ const zoneSide=side==="LONG"?"low":"high",tail=m15.slice(-36),tol=line*.003;
+ const vals=tail.map((c)=>side==="LONG"?c.l:c.h);let cluster=null;
+ for(const v of vals){const group=vals.filter(x=>Math.abs(x-v)<=tol);if(group.length>=2&&(!cluster||group.length>cluster.length))cluster=group;}
+ if(!cluster)return null;const zone=cluster.reduce((x,y)=>x+y,0)/cluster.length;
+ if(Math.abs(zone-line)/line>.012)return null;
+ const q=m15.slice(-3),confirmed=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o;
+ if(!confirmed)return null;
+ const closes=m15.slice(-200).map(c=>c.c);if(closes.length<200)return null;
+ const k=2/201;let ema=closes.slice(0,200).reduce((x,y)=>x+y,0)/200;for(let i=200;i<closes.length;i++)ema=closes[i]*k+ema*(1-k);
+ if(side==="LONG"?m15.at(-1).c<ema:m15.at(-1).c>ema)return null;
+ const prev=m15.slice(-25,-1),bos=side==="LONG"?m15.at(-1).c>Math.max(...prev.map(c=>c.h)):m15.at(-1).c<Math.min(...prev.map(c=>c.l));if(!bos)return null;
+ if(side==="LONG"?last.c<=last.o:last.c>=last.o)return null;
+ const piv=pivots(m5,side==="LONG"?"low":"high").slice(-2),pivot=piv.length?piv[piv.length-1].price:zone;
+ const stop=side==="LONG"?Math.min(zone,pivot)-line*.001:Math.max(zone,pivot)+line*.001,entry=last.c,risk=Math.abs(entry-stop);
+ if(!risk||side==="LONG"&&stop>=entry||side==="SHORT"&&stop<=entry)return null;
  const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
- const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
- const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
- const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- const monthlyTrendline=side==="LONG"?monthlyTrendlineLong:monthlyTrendlineShort;
- const weeklyTrendline=side==="LONG"?weeklyTrendlineLong:weeklyTrendlineShort;
- const dailyTrendline=side==="LONG"?dailyTrendlineLong:dailyTrendlineShort;
- const trendlineConfirmations=Number(monthlyTrendline.touch)+Number(weeklyTrendline.touch)+Number(dailyTrendline.touch);
- return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,dd,h1d,hd,gapPoints,pattern:pattern.label,ema200,structure:structure.label,monthlyTrendline:monthlyTrendline.touch,weeklyTrendline:weeklyTrendline.touch,dailyTrendline:dailyTrendline.touch,trendlineConfirmations};
-}
-async function getCandles(symbol,interval,limit){
-  const rows=await binanceJson('/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+interval+'&limit='+limit);
-  return rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4]),v:Number(x[5])}))
-    .filter(x=>x.t&&x.closeTime<Date.now()).map(({closeTime,...x})=>x);
-}
-const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function telegramMessage(token,chat,caption){
-  for(let attempt=0;attempt<4;attempt++){
-    const response=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({chat_id:chat,text:caption,parse_mode:'HTML',disable_web_page_preview:true})
-    });
-    const result=await response.json();
-    if(response.ok&&result.ok)return result.result;
-    const retryAfter=Number(result.parameters?.retry_after||0);
-    if(response.status===429&&retryAfter>0&&attempt<3){await sleep((retryAfter+1)*1000);continue;}
-    throw new Error(result.description||'Telegram sendMessage failed: HTTP '+response.status);
-  }
-  throw new Error('Telegram sendMessage retry limit reached');
-}
-async function telegramPhoto(token,chat,caption,chart){
-  const chartResponse=await fetch('https://quickchart.io/chart',{
-    method:'POST',
-    headers:{'Content-Type':'application/json',Accept:'image/png'},
-    body:JSON.stringify({chart,width:1000,height:650,format:'png',backgroundColor:'#201b27'})
-  });
-  if(!chartResponse.ok)throw new Error('QuickChart image request failed: HTTP '+chartResponse.status);
-  const imageType=chartResponse.headers.get('content-type')||'';
-  if(!imageType.includes('image/'))throw new Error('QuickChart returned non-image content: '+imageType);
-  const imageBytes=await chartResponse.arrayBuffer();
-  for(let attempt=0;attempt<4;attempt++){
-    const form=new FormData();
-    form.append('chat_id',chat);
-    form.append('caption',caption);
-    form.append('parse_mode','HTML');
-    form.append('photo',new Blob([imageBytes],{type:'image/png'}),'alpha-signal.png');
-    const response=await fetch('https://api.telegram.org/bot'+token+'/sendPhoto',{method:'POST',body:form});
-    const result=await response.json();
-    if(response.ok&&result.ok)return result.result;
-    const retryAfter=Number(result.parameters?.retry_after||0);
-    if(response.status===429&&retryAfter>0&&attempt<3){
-      await sleep((retryAfter+1)*1000);
-      continue;
-    }
-    throw new Error(result.description||'Telegram sendPhoto failed: HTTP '+response.status);
-  }
-  throw new Error('Telegram sendPhoto retry limit reached');
+ const opp=side==="LONG"?pivots(m5,"high").filter(x=>x.price>entry).map(x=>x.price):pivots(m5,"low").filter(x=>x.price<entry).map(x=>x.price);
+ const next=side==="LONG"?Math.min(...opp,Infinity):Math.max(...opp,-Infinity),t2=side==="LONG"?next>=t2raw? t2raw:null:next<=t2raw?t2raw:null;
+ return {status:side,side,entry,stop,t1,t2,signalTime:last.t,md,wd,dd,h1d,hd,pattern:candleContext(m15).label,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",monthlyTrendline:true,weeklyTrendline:true,dailyTrendline:true,trendlineConfirmations:3,rayChain:"Manual M1-M2 → W1-W2 → D1-D2"};
 }
 module.exports = async function publishAlphaSignals(req,res){
   if(req.method!=='POST'){res.setHeader('Allow','POST');return json(res,405,{ok:false});}
@@ -186,11 +125,14 @@ module.exports = async function publishAlphaSignals(req,res){
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
-      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!['4H','1H'].includes(tf)||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
-      const interval=tf==='1H'?'1h':'4h';
-      const [m,w,d,h1,h]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,'1d',300),getCandles(symbol,'1h',300),getCandles(symbol,interval,300)]);
-      const baseVerified=evaluate(m,w,d,h1,h);
-      const verified=baseVerified?{...baseVerified,chartData:h.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
+      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||tf!=='5M'||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
+      const rayResp=await fetch(base+'/rest/v1/site_settings?setting_key=eq.alpha_ray_config&select=setting_value',{headers:dbHeaders});
+      if(!rayResp.ok)throw new Error('Could not load shared manual Ray configuration');
+      const rayRows=await rayResp.json(),rayConfig=rayRows?.[0]?.setting_value;
+      if(!rayConfig||rayConfig.symbol!==symbol||!rayConfig.active){invalid++;continue;}
+      const [m,w,d,h1,m15,m5]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,'1d',300),getCandles(symbol,'1h',300),getCandles(symbol,'15m',300),getCandles(symbol,'5m',300)]);
+      const baseVerified=evaluate(m,w,d,h1,m15,m5,rayConfig);
+      const verified=baseVerified?{...baseVerified,chartData:m5.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
       if(!verified||verified.side!==expected||verified.signalTime!==signalTime){invalid++;continue;}
       const key=[symbol,tf,expected,signalTime].join('|');
       const ins=await fetch(base+'/rest/v1/alpha_telegram_signals?on_conflict=signal_key',{
