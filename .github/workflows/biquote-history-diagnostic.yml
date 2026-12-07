@@ -1,0 +1,20 @@
+name: BiQuote history-depth diagnostics
+on:
+  push:
+    branches:
+      - feature/top50-crypto-forex-scanner
+    paths:
+      - ".github/workflows/biquote-history-diagnostic.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect history limits by interval
+        run: |
+          set -euo pipefail
+          for interval in 5m 15m 1h 4h 1d; do
+            echo "=== EURUSD $interval limit 1000 ==="
+            curl --silent --show-error --max-time 25 "https://biquote.io/api/EURUSD/ohlc?interval=$interval&limit=1000" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);const a=d.bars||[];const closed=a.filter(x=>x.isOpen!==true);console.log("bars",a.length,"closed",closed.length,"oldest",closed.at(-1)?.openTime,"newest",closed[0]?.openTime);});'
+          done
