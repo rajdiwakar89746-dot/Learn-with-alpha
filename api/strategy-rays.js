@@ -31,8 +31,12 @@ module.exports=async function handler(req,res){
   const same=(a,b)=>Number(a.time)===Number(b.time)&&Math.abs(Number(a.price)-Number(b.price))<1e-8;
   if(!same(c.monthly[1],c.weekly[0])||!same(c.weekly[1],c.daily[0]))return send(res,400,{ok:false,error:"Ray chain mismatch: W1 must equal M2 and D1 must equal W2"});
   if(Number(c.monthly[1].time)<=Number(c.monthly[0].time)||Number(c.weekly[1].time)<=Number(c.weekly[0].time)||Number(c.daily[1].time)<=Number(c.daily[0].time))return send(res,400,{ok:false,error:"Ray endpoints must be later than their start points"});
+  const rows=await db("site_settings?setting_key=eq.alpha_ray_config&select=setting_value");
+  const previous=rows?.[0]?.setting_value||{},symbols={...(previous.symbols||{})};
   const config={...c,symbol:c.symbol.toUpperCase(),updatedAt:new Date().toISOString(),active:true};
-  await db("site_settings?on_conflict=setting_key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({setting_key:"alpha_ray_config",setting_value:config})});
+  symbols[config.symbol]=config;
+  const stored={symbols,updatedAt:new Date().toISOString()};
+  await db("site_settings?on_conflict=setting_key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({setting_key:"alpha_ray_config",setting_value:stored})});
   return send(res,200,{ok:true,config});
  }catch(e){return send(res,500,{ok:false,error:e.message});}
 };
