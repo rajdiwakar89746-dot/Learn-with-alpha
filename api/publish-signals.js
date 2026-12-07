@@ -128,8 +128,8 @@ module.exports = async function publishAlphaSignals(req,res){
       if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||tf!=='5M'||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
       const rayResp=await fetch(base+'/rest/v1/site_settings?setting_key=eq.alpha_ray_config&select=setting_value',{headers:dbHeaders});
       if(!rayResp.ok)throw new Error('Could not load shared manual Ray configuration');
-      const rayRows=await rayResp.json(),rayConfig=rayRows?.[0]?.setting_value;
-      if(!rayConfig||rayConfig.symbol!==symbol||!rayConfig.active){invalid++;continue;}
+      const rayRows=await rayResp.json(),rayStore=rayRows?.[0]?.setting_value,rayConfig=rayStore?.symbols?.[symbol];
+      if(!rayConfig||!rayConfig.active){invalid++;continue;}
       const [m,w,d,h1,m15,m5]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,'1d',300),getCandles(symbol,'1h',300),getCandles(symbol,'15m',300),getCandles(symbol,'5m',300)]);
       const baseVerified=evaluate(m,w,d,h1,m15,m5,rayConfig);
       const verified=baseVerified?{...baseVerified,chartData:m5.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
