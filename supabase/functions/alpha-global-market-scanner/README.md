@@ -11,8 +11,8 @@ Setup after review:
 1. Apply migration supabase/migrations/202612070001_alpha_market_scanner.sql.
 2. Deploy as a NEW function named alpha-global-market-scanner.
 3. Use existing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and alpha_monitor_secret_matches RPC.
-4. POST body: {"market":"crypto"}, {"market":"forex"} or {"market":"all"}, with x-scan-key header set to existing scanner secret.
-5. Run one manual test per market before creating any cron schedule.
+4. Invoke with a valid Supabase JWT in Authorization: Bearer ... plus x-scan-key set to the existing scanner secret. POST body: {"market":"crypto"}, {"market":"forex"} or {"market":"all"}. Never put the service-role key in browser code.
+5. Run one manual test per market before creating any cron schedule. Do not schedule it every 5 minutes until runtime, Yahoo freshness, provider limits and execution duration have been checked.
 
 Caveats:
 - BiQuote exposes only its own provider universe; it is not every global broker's Forex catalogue.
