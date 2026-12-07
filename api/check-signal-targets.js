@@ -21,7 +21,7 @@ module.exports=async function monitorTargets(req,res){
   const token=process.env.BOT_TOKEN||"",chat=process.env.PRIVATE_CHANNEL_ID||"",base=(process.env.SUPABASE_URL||"").replace(/\/$/,""),dbSecret=process.env.SUPABASE_SECRET_KEY||"";
   if(!token||!chat||!base||!dbSecret)return json(res,503,{ok:false,error:"Configuration missing"});
   const headers={apikey:dbSecret,...(dbSecret.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+dbSecret}),"Content-Type":"application/json"};
-  const q=await fetch(base+"/rest/v1/alpha_telegram_signals?status=in.(posted,target_1_hit)&telegram_message_id=not.is.null&select=id,symbol,direction,timeframe,signal_time,entry,stop_loss,target_1,target_2,telegram_message_id,telegram_message_type,status,target_1_hit_at,last_checked_at",{headers});
+  const q=await fetch(base+"/rest/v1/alpha_telegram_signals?status=in.(posted,target_1_hit)&strategy_version=eq.alpha_ray_v2&telegram_message_id=not.is.null&select=id,symbol,direction,timeframe,signal_time,entry,stop_loss,target_1,target_2,telegram_message_id,telegram_message_type,status,target_1_hit_at,last_checked_at",{headers});
   if(!q.ok)throw new Error("Could not load active signals");
   const rows=await q.json();let checked=0,updated=0,errors=0;
   for(const row of rows){
