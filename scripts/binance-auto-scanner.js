@@ -123,14 +123,13 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const chain=autoRayChain(m,w,d,side);
  if(!chain)return reject("Monthly-Weekly-Daily Ray chain unavailable");
  const rays=chain;
- // The user's rule requires a retest on EACH linked timeframe:
- // Monthly M1->M2, Weekly M2->W2, then Daily W2->D2.
+ // Any ONE timeframe retest can confirm; assign the user's confidence weight.
+ // If more than one retests, use the highest level: Monthly 100 > Weekly 80 > Daily 50.
  const mt=rayRetest(m,rays.monthly,side,3);
- if(!mt)return reject("Monthly Ray retest missing");
  const wt=rayRetest(w,rays.weekly,side,4);
- if(!wt)return reject("Weekly Ray retest missing");
  const dt=rayRetest(d,rays.daily,side,6);
- if(!dt)return reject("Daily Ray retest missing");
+ const rayConfirmation=mt?{percent:100,timeframe:"Monthly"}:wt?{percent:80,timeframe:"Weekly"}:dt?{percent:50,timeframe:"Daily"}:null;
+ if(!rayConfirmation)return reject("No Monthly, Weekly or Daily Ray retest");
  const line=rays.daily.p1+(rays.daily.p2-rays.daily.p1)*(last.t-rays.daily.t1)/rays.daily.dt,gap=Math.abs(last.c-line);
  if(!Number.isFinite(line)||gap>500)return reject("Price too far from Daily Ray (>500 points)");
  const zone=wickZone(m15,side==="LONG"?"low":"high",line);
@@ -147,7 +146,7 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const stop=side==="LONG"?Math.min(zone.price,...lo.slice(-2).map(x=>x.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(x=>x.price))+line*.001,risk=Math.abs(last.c-stop);
  if(!risk||(side==="LONG"&&stop>=last.c)||(side==="SHORT"&&stop<=last.c))return reject("Invalid stop-loss structure");
  const sign=side==="LONG"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="LONG"?hi.filter(x=>x.price>last.c).map(x=>x.price):lo.filter(x=>x.price<last.c).map(x=>x.price),next=side==="LONG"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- return {reason:"CONFIRMED",signal:{status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t}};
+ return {reason:"CONFIRMED",signal:{status:side,side,entry:last.c,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,rayConfirmation}};
 }
 async function getCandles(symbol,interval,limit){
   let lastError;
