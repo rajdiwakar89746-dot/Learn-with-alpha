@@ -710,9 +710,9 @@ const STRATEGY = {
     "Use 15M to validate the setup and 5M for the final entry trigger. Daily Ray retest is mandatory; Monthly and Weekly retests add confluence.",
     "Mark the BRS resistance and BLS support trendlines. Use the trendline structure to understand where price is reacting; do not enter just because price touches a line.",
     "Identify liquidity zones where 2–3 candles show matching or similar wicks. Treat these areas as zones to watch, not automatic entry signals.",
-    "Check the gap around the setup: 200–300 points is the preferred workable distance in the stated method; around 500 points is a large gap, so avoid forcing the setup.",
+    "Keep the original distance rule: 200–300 points is workable; around 500 points is a large gap and should be avoided. The existing 500-point hard cap and 1.2% liquidity-to-Daily-Ray limit remain in force.",
     "Wait for a candle to close around the trendline and show rejection or a clear break. Look for candle context such as Doji, Hammer, Hanging Man or Three Soldiers; no single pattern is enough by itself.",
-    "Require 2 of the last 3 completed 15M candles to confirm the setup, then 2 of the last 3 completed 5M candles for the final entry. If either is unclear, WAIT.",
+    "Require 2 of the last 3 completed 15M candles to confirm the setup. Then use the latest completed 5M candle as the entry trigger: it must close in the 1H direction. If not, WAIT.",
     "Place the stop-loss beyond the relevant trendline so the setup is invalidated before the stop is reached. Do not widen the stop after entry.",
     "Plan targets with a minimum 1:2 risk-to-reward. The framework also tracks a second target around 1:5 when the chart structure allows it."
   ],
@@ -927,8 +927,10 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  if(!zone||zone.count<2)blockers.push("At least two similar 15M liquidity wicks are required");
  if(zone&&Math.abs(zone.price-line)/Math.max(line,1)>.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
  const confirm=arr=>{const q=arr.slice(-3),z=q[q.length-1];return side==="long"?q.filter(c=>c.c>c.o).length>=2&&z.c>q[0].o:side==="short"?q.filter(c=>c.c< c.o).length>=2&&z.c<q[0].o:false;};
- if(!confirm(m15))blockers.push("15M needs 2 of last 3 candles to confirm the setup");
- if(!confirm(m5))blockers.push("5M needs 2 of last 3 candles for final entry");
+ if(!confirm(m15))blockers.push("15M needs 2 of last 3 completed candles to confirm the setup");
+ const entryCandle=m5[m5.length-1];
+ const entryTrigger=!!entryCandle&&(side==="long"?entryCandle.c>entryCandle.o:side==="short"?entryCandle.c<entryCandle.o:false);
+ if(!entryTrigger)blockers.push("5M entry candle has not closed in the 1H direction; wait for the 5M close");
  let ema=0,cl=m15.slice(-200).map(c=>c.c);cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
  if((side==="long"&&m15[m15.length-1].c<ema)||(side==="short"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
  const prev=m15.slice(-25,-1),bos=side==="long"?m15[m15.length-1].c>Math.max(...prev.map(c=>c.h)):side==="short"?m15[m15.length-1].c<Math.min(...prev.map(c=>c.l)):false;
@@ -938,7 +940,7 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const risk=Math.abs(last.c-stop);
  if(!risk||(side==="long"&&stop>=last.c)||(side==="short"&&stop<=last.c))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["WAIT — invalid stop-loss calculation."]};
  const sign=side==="long"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="long"?hi.filter(p=>p.price>last.c).map(p=>p.price):lo.filter(p=>p.price<last.c).map(p=>p.price),next=side==="long"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="long"?next>=t2raw:next<=t2raw;
- return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:last.c,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:last.t,entryTF:"5M",setupTF:"15M",reason:["1H direction: "+h1d+".","Monthly, Weekly and Daily Rays use independent swing points.","Ray retests: "+rayCount+"/3; Daily mandatory, Monthly/Weekly confluence.","15M setup and 5M entry confirmation, liquidity, EMA 200 and BOS/CHoCH passed.","Stop beyond liquidity/pivot; TP1 1:2; TP2 1:5 only if structure permits."]};
+ return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:last.c,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:last.t,entryTF:"5M",setupTF:"15M",reason:["1H direction: "+h1d+".","Monthly, Weekly and Daily Rays use independent swing points.","Ray retests: "+rayCount+"/3; Daily mandatory, Monthly/Weekly confluence.","15M setup confirmed by 2 of last 3 candles; 5M entry candle closed in the 1H direction. Liquidity, EMA 200 and BOS/CHoCH passed.","Stop beyond liquidity/pivot; TP1 1:2; TP2 1:5 only if structure permits."]};
 }
 async function loadBinanceSpotUniverse(){
   if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
