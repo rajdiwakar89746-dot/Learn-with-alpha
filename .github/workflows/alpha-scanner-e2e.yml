@@ -1,5 +1,5 @@
 name: Alpha scanner test E2E
-# Re-run against scanner V4: Forex now uses BiQuote OHLC and provider-ranked Top 50.
+# Re-run against scanner V7: use provider-supported history depths and EMA200 on 5M entry data.
 on:
   push:
     branches:
