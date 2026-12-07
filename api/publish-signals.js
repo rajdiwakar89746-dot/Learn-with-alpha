@@ -17,6 +17,11 @@ async function getCandles(symbol,interval,limit){
   .filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.o)&&Number.isFinite(x.h)&&Number.isFinite(x.l)&&Number.isFinite(x.c)&&x.closeTime<Date.now());
 }
 const fmt=value=>Number(value).toLocaleString('en-US',{maximumFractionDigits:8});
+function rayChainKeyFromPoints(symbol,points){
+ if(!points||!points.monthly||!points.weekly||!points.daily)return "";
+ const part=p=>[p[0].t,p[1].t,Number(p[0].price).toPrecision(12),Number(p[1].price).toPrecision(12)].join(":");
+ return [String(symbol||"").toUpperCase(),part(points.monthly),part(points.weekly),part(points.daily)].join("|");
+}
 async function telegramMessage(token,chat,text){
  const r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',disable_web_page_preview:true})});
  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.description||'Telegram sendMessage failed');return j.result;
@@ -203,6 +208,13 @@ module.exports = async function publishAlphaSignals(req,res){
           messageType='text';
         }
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'PATCH',headers:{...dbHeaders,Prefer:'return=minimal'},body:JSON.stringify({telegram_message_id:sent.message_id,telegram_message_type:messageType})});
+        const rayKey=rayChainKeyFromPoints(symbol,verified.rayPoints);
+        if(!rayKey)throw new Error('Confirmed signal is missing its Ray chain fingerprint');
+        const raySaved=await fetch(base+'/rest/v1/alpha_consumed_ray_chains?on_conflict=ray_chain_key',{
+          method:'POST',headers:{...dbHeaders,Prefer:'resolution=merge-duplicates,return=minimal'},
+          body:JSON.stringify({ray_chain_key:rayKey,symbol:symbol.replace(/USDT$/,''),direction:expected,signal_time:new Date(signalTime).toISOString()})
+        });
+        if(!raySaved.ok)throw new Error('Could not persist consumed Ray chain: HTTP '+raySaved.status);
         posted++;
       }catch(sendError){
         await fetch(base+'/rest/v1/alpha_telegram_signals?signal_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:dbHeaders});
