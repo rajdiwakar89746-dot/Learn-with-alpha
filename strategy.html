@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <title>Learn with Alpha | Market analysis with clear long and short levels</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly and 4H analysis, BRS/BLS trendlines, liquidity zones and candle confirmation.">
+<meta name="description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly, Daily, 1H direction, 15M setup and 5M entry, BRS/BLS trendlines, liquidity zones and candle confirmation.">
 <meta name="theme-color" content="#14183A">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3'%3E%3Cstop offset='0' stop-color='%23FFEDAA'/%3E%3Cstop offset='.6' stop-color='%23FFB020'/%3E%3Cstop offset='1' stop-color='%23D98200'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='38' font-weight='800' text-anchor='middle' fill='%2314183A' font-family='Arial'%3E%CE%B1%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Learn with Alpha | Market analysis with clear long and short levels">
-<meta property="og:description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly and 4H analysis, BRS/BLS trendlines, liquidity zones and candle confirmation.">
+<meta property="og:description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly, Daily, 1H direction, 15M setup and 5M entry, BRS/BLS trendlines, liquidity zones and candle confirmation.">
 <meta property="og:image" content="https://yourdomain.com/share-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script>(function(){var t=null;try{t=localStorage.getItem("lwa-theme")}catch(e){}if(!t){t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t);document.documentElement.classList.add("js")})();</script>
@@ -471,9 +471,9 @@ table{min-width:640px}
   <p class="hint hint-top">Drag the coin to spin it 360°</p>
   <div class="coin-stage"><div class="coin3d xxl" data-coin3d data-drag></div></div>
   <div class="verdict" aria-label="Example verdict on live price">
-    <div class="v-top"><span id="vPair">BTC/USDT · Monthly → Weekly → 4H</span><span>Alpha Strategy</span></div>
+    <div class="v-top"><span id="vPair">BTC/USDT · Monthly → Weekly → Daily → 1H → 15M → 5M</span><span>Alpha Strategy</span></div>
     <div class="v-call" id="vCall">WAIT</div>
-    <div class="v-sub" id="vSub">Start analysis to check your Monthly, Weekly and 4H rules.</div>
+    <div class="v-sub" id="vSub">Start analysis to check your Monthly/Weekly/Daily Rays, 1H direction, 15M setup and 5M entry.</div>
     <div class="v-levels">
       <div><small>Coin</small><b id="vCoin">–</b></div>
       <div><small>Entry</small><b id="vEntry">–</b></div>
@@ -520,14 +520,14 @@ table{min-width:640px}
 <!-- LIVE CHART -->
 <section id="live" style="padding-top:20px"><div class="wrap">
   <h2>Charts, levels and reasons, together.</h2>
-  <p class="lead">Analysis follows your study: Monthly → Weekly → 4H, BRS/BLS trendline, liquidity wicks and 2–3 candle confirmation.</p>
+  <p class="lead">Analysis follows your study: Monthly → Weekly → Daily → 1H BRS/BLS direction → 15M setup → 5M entry,, liquidity wicks and 2–3 candle confirmation.</p>
   <div class="panel">
     <div class="controls">
       <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
       <div class="seg" id="tfSeg" role="group" aria-label="Timeframe"></div>
     </div>
     <div class="chartbox tv-chart-frame">
-      <div id="tradingViewChart" class="tradingview-mount alpha-chart-wrap" aria-label="Binance 4H chart with strategy Rays"><canvas id="alphaChart" aria-label="4H candlesticks and Monthly Weekly Daily Rays"></canvas><div class="ray-legend"><span class="m">MONTHLY RAY</span><span class="w">WEEKLY RAY</span><span class="d">DAILY RAY</span></div></div>
+      <div id="tradingViewChart" class="tradingview-mount alpha-chart-wrap" aria-label="Binance 5M chart with strategy Rays"><canvas id="alphaChart" aria-label="5M candlesticks and Monthly Weekly Daily Rays"></canvas><div class="ray-legend"><span class="m">MONTHLY RAY</span><span class="w">WEEKLY RAY</span><span class="d">DAILY RAY</span></div></div>
     </div>
     <div class="stats">
       <div class="stat"><small>Price</small><b id="sPrice">–</b></div>
@@ -535,7 +535,7 @@ table{min-width:640px}
       <div class="stat"><small>Volatility (ATR 14)</small><b id="sAtr">–</b></div>
       <div class="stat"><small>Range in view</small><b id="sRange">–</b></div>
     </div>
-    <p class="note" id="alphaReason">Press Start Analyzing. If the full strategy conditions are not confirmed, the result stays WAIT. Chart levels are calculated from live 4H candles, not sample prices.</p>
+    <p class="note" id="alphaReason">Press Start Analyzing. If the full strategy conditions are not confirmed, the result stays WAIT. Chart levels are calculated from live 5M candles, not sample prices.</p>
   </div>
 </div></section>
 
@@ -738,7 +738,7 @@ const PROOF = [
 ];
 
 const PLANS = [
-  { name: "Alpha Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly and 4H market structure", "Entry, stop-loss and target planning tools", "₹299 · 1 month of private Telegram signal access"], cta: "Get Full Access · ₹299" }
+  { name: "Alpha Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly, Daily, 1H direction, 15M setup and 5M entry", "Entry, stop-loss and target planning tools", "₹299 · 1 month of private Telegram signal access"], cta: "Get Full Access · ₹299" }
 ];
 
 const ABOUT = {
@@ -810,7 +810,7 @@ document.addEventListener("click", e => {
   const c = e.target.closest("[data-coin]"), t = e.target.closest("[data-tf]"), a = e.target.closest("[data-analyze]");
   if (c) { coin = c.dataset.coin; buildSegs(); load(); mountTradingView(); }
   if (t) { tf = t.dataset.tf; buildSegs(); load(); mountTradingView(); }
-  if (a) { coin = a.dataset.analyze; tf="4h"; buildSegs(); runAlphaAnalysis(); }
+  if (a) { coin = a.dataset.analyze; tf="5m"; buildSegs(); runAlphaAnalysis(); }
 });
 let alphaAutoScanTimer=null;
 let alphaScanBusy=false;
@@ -989,7 +989,7 @@ async function runAlphaAnalysis(automatic=false){
       const key=x.symbol+"|"+x.status+"|"+Math.round(x.e*100)/100,prev=unique.get(key);
       if(!prev||x.entryTF==="5M")unique.set(key,x);
     });
-    const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="4H"?-1:1));
+    const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="5M"?-1:1));
     // Website results render immediately; the exact same confirmed list is sent to Telegram in the background.
     // The server independently rechecks fresh completed Binance candles before publishing.
     if(confirmed.length){
@@ -1092,7 +1092,7 @@ function updateStrategyDashboard(result){
   const row=$("#dashRows");
   if(!result||result.status==="WAIT"){row.innerHTML='<div class="dash-row" style="display:block">WAIT · No confirmed Alpha Strategy setup</div>'; $("#dashNote").textContent="Alpha Strategy · "+coin; return;}
   row.innerHTML='<div class="dash-row"><b>'+coin+'</b><span>Monthly / Weekly aligned</span><span class="pill-v '+(result.long?"long":"short")+'">'+result.status+'</span><span>'+px(result.e)+'</span><span class="hm">'+px(result.stop)+'</span><span class="hm">'+px(result.t1)+' / '+(result.t2?px(result.t2):"—")+'</span></div>';
-  $("#dashNote").textContent="Alpha Strategy · "+coin+" · "+(result.entryTF||"4H");
+  $("#dashNote").textContent="Alpha Strategy · "+coin+" · "+(result.entryTF||"5M");
 }
 $("#longPosition").addEventListener("click",()=>setPositionSide("LONG"));
 $("#shortPosition").addEventListener("click",()=>setPositionSide("SHORT"));
@@ -1146,7 +1146,7 @@ function draw(){
  const dpr=Math.min(devicePixelRatio||1,2),W=box.width,H=box.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#090B12";ctx.fillRect(0,0,W,H);
  const arr=candles.slice(-100),L=12,R=72,T=34,B=22,pw=W-L-R,ph=H-T-B;
- if(arr.length<3){ctx.fillStyle="#AAB4CC";ctx.font="13px sans-serif";ctx.fillText("Loading Binance 4H candles…",18,60);return;}
+ if(arr.length<3){ctx.fillStyle="#AAB4CC";ctx.font="13px sans-serif";ctx.fillText("Loading Binance 5M candles…",18,60);return;}
  let mn=Math.min(...arr.map(c=>c.l)),mx=Math.max(...arr.map(c=>c.h)),pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;
  const x=i=>L+(i+.5)*pw/arr.length,y=p=>T+(mx-p)/(mx-mn)*ph;
  ctx.strokeStyle="rgba(170,185,215,.13)";ctx.fillStyle="#AAB4CC";ctx.font="10px sans-serif";
@@ -1751,7 +1751,7 @@ function storyUpdate(i){
   document.querySelectorAll(".step").forEach(el => el.classList.toggle("on", +el.dataset.i === i));
   const c1 = $("#svC1"), c2 = $("#svC2"), c3 = $("#svC3"), c4 = $("#svC4"); c4.textContent = "";
   if (i < 4){ c1.textContent = STORY[i][1]; c1.style.fontSize = "19px"; c1.style.fill = "#fff"; c2.textContent = "View " + (i+1) + " of 4"; c3.textContent = ""; }
-  else if (A && A.status!=="WAIT"){ c1.textContent=A.status;c1.style.fontSize="30px";c1.style.fill=A.long?"#4ADE80":"#FF7A80";c2.textContent=coin+"/USDT · 4H";c3.textContent="Stop "+px(A.stop);c4.textContent="T1 "+px(A.t1)+(A.t2?" · T2 "+px(A.t2):"");c3.style.fontSize=c4.style.fontSize="10px"; }
+  else if (A && A.status!=="WAIT"){ c1.textContent=A.status;c1.style.fontSize="30px";c1.style.fill=A.long?"#4ADE80":"#FF7A80";c2.textContent=coin+"/USDT · 5M";c3.textContent="Stop "+px(A.stop);c4.textContent="T1 "+px(A.t1)+(A.t2?" · T2 "+px(A.t2):"");c3.style.fontSize=c4.style.fontSize="10px"; }
   else { c1.textContent="WAIT";c1.style.fontSize="30px";c1.style.fill="#fff";c2.textContent="No confirmed setup";c3.textContent=""; }
 }
 function storyRefresh(){ storyUpdate(storyI); }
