@@ -1,5 +1,5 @@
 name: Alpha scanner test E2E
-# Re-run against scanner V7: use provider-supported history depths and EMA200 on 5M entry data.
+# Verify Crypto and Forex scan coverage and zero provider errors.
 on:
   push:
     branches:
@@ -37,5 +37,5 @@ jobs:
             cat response.json
             echo
             test "$code" = "200"
-            MARKET="$market" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync("response.json","utf8")); if(!d.ok || !Array.isArray(d.markets) || !d.markets.some(x=>x.market===process.env.MARKET.toUpperCase())) process.exit(1);'
+            MARKET="$market" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync("response.json","utf8")); const m=Array.isArray(d.markets)?d.markets.find(x=>x.market===process.env.MARKET.toUpperCase()):null; if(!d.ok || !m || m.available!==50 || m.scanned!==50 || m.errors!==0) { console.error("Coverage validation failed",m); process.exit(1); } console.log("Verified",m.market,"available",m.available,"scanned",m.scanned,"setups",m.setups,"skipped",m.skipped,"errors",m.errors);'
           done
