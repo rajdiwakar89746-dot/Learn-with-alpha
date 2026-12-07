@@ -23,7 +23,7 @@ module.exports=async function dailyTradeReport(req,res){
     const user=await identity.json();
     if(String(user.email||"").toLowerCase()!==OWNER_EMAIL)return json(res,403,{ok:false,error:"Owner access only"});
     const headers={apikey:secret,...(secret.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+secret})};
-    const response=await fetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&order=signal_time.desc&limit=2000",{headers});
+    const response=await fetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&strategy_version=eq.alpha_ray_v2&order=signal_time.desc&limit=2000",{headers});
     if(!response.ok)throw new Error("Could not read signal history");
     const rows=await response.json();
     const now=Date.now(),{start,end}=latestClosedSession(now);
