@@ -19,5 +19,6 @@ jobs:
         run: |
           node --check scripts/binance-auto-scanner.js
           node --check api/publish-signals.js
+          node --check api/check-signal-targets.js
       - name: Run Binance Alpha Strategy scanner
         run: node scripts/binance-auto-scanner.js
