@@ -1,0 +1,22 @@
+# Top 50 Crypto + Forex scanner (prepared only)
+
+- Crypto: Binance Spot USDT pairs ranked by 24-hour quoteVolume; top 50.
+- Forex: BiQuote active six-letter FX pairs ranked by the sum of tickVolume across 96 completed 15-minute candles; top 50. This is an activity/liquidity proxy, not centralized FX traded volume.
+- Forex candles: Yahoo Finance public chart feed, using 1mo, 1wk, 1d, 1h, 4h, 15m and 5m intervals.
+- The Alpha Strategy is applied; Forex point size is 0.00001 (JPY pairs 0.001); Crypto point size is Binance tickSize.
+- Setups are saved only to alpha_market_scan_candidates with status awaiting_message_format. No Telegram message is sent.
+- Existing alpha-auto-scanner and alpha-target-monitor are not changed.
+
+Setup after review:
+1. Apply migration supabase/migrations/202612070001_alpha_market_scanner.sql.
+2. Deploy as a NEW function named alpha-global-market-scanner.
+3. Use existing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and alpha_monitor_secret_matches RPC.
+4. POST body: {"market":"crypto"}, {"market":"forex"} or {"market":"all"}, with x-scan-key header set to existing scanner secret.
+5. Run one manual test per market before creating any cron schedule.
+
+Caveats:
+- BiQuote exposes only its own provider universe; it is not every global broker's Forex catalogue.
+- Forex tickVolume is an activity proxy, not real centralized volume.
+- Yahoo Finance is an unofficial public chart feed, can throttle or change without notice, and is indicative rather than an executable broker feed.
+- The code has not been runtime-tested in this environment. Do not use live trading signals until both market scans are manually tested and data freshness is checked.
+- No production deployment, migration, cron, Telegram message or existing scanner change is performed by this branch.
