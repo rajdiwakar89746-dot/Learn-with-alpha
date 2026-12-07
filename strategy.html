@@ -706,7 +706,9 @@ const STRATEGY = {
   title: "Alpha Strategy Engine",
   summary: "A rule-based chart-reading method built around higher-timeframe direction, BRS/BLS trendlines, liquidity zones and candle-close confirmation. The full learning framework is free for everyone.",
   rules: [
-    "Start with the bigger picture: read the Monthly and Weekly charts first, then move to the 4H chart to study the setup.",
+    "Draw independent Ray trendlines from confirmed swing points on Monthly, Weekly and Daily charts.",
+    "Use 1H only for direction: rising structure allows LONG, falling structure allows SHORT; neutral means WAIT.",
+    "Use 4H for entry confirmation. Daily Ray retest is mandatory; Monthly and Weekly retests add confluence.",
     "Mark the BRS resistance and BLS support trendlines. Use the trendline structure to understand where price is reacting; do not enter just because price touches a line.",
     "Identify liquidity zones where 2–3 candles show matching or similar wicks. Treat these areas as zones to watch, not automatic entry signals.",
     "Check the gap around the setup: 200–300 points is the preferred workable distance in the stated method; around 500 points is a large gap, so avoid forcing the setup.",
@@ -718,7 +720,7 @@ const STRATEGY = {
   numbers: [
     ["Brand", "Learn with Alpha"],
     ["Strategy", "Alpha Strategy Engine"],
-    ["Timeframe flow", "Monthly → Weekly → 4H"],
+    ["Timeframe flow", "Monthly → Weekly → Daily → 1H bias → 4H entry"],
     ["Key structure", "BRS resistance / BLS support"],
     ["Liquidity", "2–3 similar candle wicks"],
     ["Gap reference", "200–300 points workable · 500 large"],
@@ -774,8 +776,8 @@ const px = n => n >= 1000 ? fmt(n,2) : n >= 1 ? fmt(n,3) : fmt(n,5);
 const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["BNB","BNB","B"],["XRP","XRP","X"],["DOGE","Dogecoin","Ð"],["AVAX","Avalanche","A"],["LINK","Chainlink","L"]];
 let SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USD"]);
 let binanceCatalogLoaded=false;
-const TFS = ["15m","1h","4h","1d"];
-let coin = "BTC", tf = "1h", candles = [], tickers = {};
+const TFS = ["4h"];
+let coin = "BTC", tf = "4h", candles = [], tickers = {};
 
 /* ---------- fill brand + static content ---------- */
 document.querySelectorAll("[data-brand=name]").forEach(e => e.textContent = BRAND.name);
@@ -824,13 +826,13 @@ async function load(){
   A=null;
   const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
   $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
-  $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → 4H";
+  $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → Daily → 1H bias → 4H entry";
   $("#vSub").textContent="Press Start Analyzing to check your study rules.";
   ["#vCoin","#vStop","#vEntry","#vT1","#vT2"].forEach(id=>$(id).textContent="–");
   $("#alphaReason").textContent="Loading live market candles. Press Start Analyzing for the complete strategy check.";
   applyAnalysisToPosition(null); updateStrategyDashboard(null);
   try{
-    candles=await fetchCandles(tf,160);
+    candles=await fetchCandles("4h",160);
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
     $("#sTrend").textContent="Run Alpha Strategy"; $("#sAtr").textContent="–";
     $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
@@ -903,72 +905,40 @@ function candleContext(arr){
   const threeSoldiers=prev.length===3&&prev.every((x,i)=>x.c>x.o&&(i===0||x.c>prev[i-1].c));
   return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
 }
-function evaluateAlpha(m,w,h){
-  const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
-  const blockers=[];
-  let side=null,stop=null,why=[],gapPoints=null,line=null,z=null;
-  // Monthly is the context filter, not a hard veto when it is neutral.
-  // Weekly and 4H must agree; an opposite Monthly trend blocks the setup.
-  // More opportunity: 1H/4H entry structure may trigger when Weekly is neutral,
-  // but a clear Weekly trend against the entry still blocks it. Monthly is context only.
-  const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
-  const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
-  const trendAligned=longSide||shortSide;
-  if(!trendAligned){
-    if(wd!=="neutral"&&hd!=="neutral"&&wd!==hd)blockers.push("Entry timeframe conflicts with Weekly trend");
-    if(md!=="neutral"&&((hd==="up"&&md==="down")||(hd==="down"&&md==="up")))blockers.push("Monthly trend strongly opposes the entry");
-    if(hd==="neutral")blockers.push("Entry timeframe structure is not clear");
-  }
-  if(longSide){
-    const p=lo.slice(-2);
-    if(p.length===2&&p[1].price>p[0].price){
-      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      z=wickZone(h,"low",line); gapPoints=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
-      const bullish=recent.slice(-3);
-      const confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-      const gapAllowed=gapPoints<=500;
-      if(!z||z.count<2)blockers.push("Need at least two similar lower wicks near BLS");
-      if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Lower-wick liquidity zone is too far from BLS");
-      if(!touch)blockers.push("Price has not retested and closed above BLS");
-      if(!confirm)blockers.push("Need 2–3 candle bullish follow-through");
-      if(!gapAllowed)blockers.push("Price is more than 500 points from BLS");
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapAllowed){
-        side="long";stop=Math.min(p[1].price,z.price)-line*.001;
-        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bullish.","Rising BLS support is identified from confirmed swing lows.","Similar lower wicks form a liquidity zone ("+z.count+" wicks).","Price retested BLS and bullish candle follow-through is confirmed.","Distance from BLS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
-      }
-    }else blockers.push("Two rising swing lows on the selected entry timeframe are not confirmed");
-  }else if(shortSide){
-    const p=hi.slice(-2);
-    if(p.length===2&&p[1].price<p[0].price){
-      line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-      z=wickZone(h,"high",line); gapPoints=Math.abs(last.c-line);
-      const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
-      const bearish=recent.slice(-3);
-      const confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-      const gapAllowed=gapPoints<=500;
-      if(!z||z.count<2)blockers.push("Need at least two similar upper wicks near BRS");
-      if(z&&Math.abs(z.price-line)/line>.012)blockers.push("Upper-wick liquidity zone is too far from BRS");
-      if(!touch)blockers.push("Price has not retested and closed below BRS");
-      if(!confirm)blockers.push("Need 2–3 candle bearish follow-through");
-      if(!gapAllowed)blockers.push("Price is more than 500 points from BRS");
-      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapAllowed){
-        side="short";stop=Math.max(p[1].price,z.price)+line*.001;
-        why=["Monthly is "+md+", Weekly is "+wd+", and the selected entry timeframe structure is bearish.","Falling BRS resistance is identified from confirmed swing highs.","Similar upper wicks form a liquidity zone ("+z.count+" wicks).","Price retested BRS and bearish candle follow-through is confirmed.","Distance from BRS: "+px(gapPoints)+" points"+(gapPoints>=200&&gapPoints<=300?" (preferred 200–300 range).":" (within the 500-point maximum)."),"Candle context: "+pattern.label+"; supporting context, not a standalone trigger."];
-      }
-    }else blockers.push("Two falling swing highs on the selected entry timeframe are not confirmed");
-  }
-  if(!side){
-    const details=blockers.length?blockers.join("; "):"No valid trendline retest and confirmation yet";
-    return {status:"WAIT",md,wd,hd,reason:["WAIT — "+details+". Candle pattern ("+pattern.label+") alone cannot create a trade."]};
-  }
-  const entry=last.c,risk=Math.abs(entry-stop);
-  if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,hd,reason:["WAIT — calculated trendline Stop Loss is invalid; waiting for a clearer setup."]};
-  const sign=side==="long"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
-  const opposing=side==="long"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
-  const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
-  const t2ok=side==="long"?next>=t2raw:next<=t2raw;
-  return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop,t1,t2:t2ok?t2raw:null,md,wd,hd,gapPoints,pattern:pattern.label,signalTime:last.t,reason:why.concat(["Stop Loss is beyond the relevant trendline/liquidity zone.","T1 is 1:2; T2 is 1:5 only when market structure allows it."])};
+function makeRay(arr,side){
+ const p=pivots(arr,side==="long"?"low":"high").slice(-2);
+ if(p.length!==2)return null;
+ if((side==="long"&&p[1].price<=p[0].price)||(side==="short"&&p[1].price>=p[0].price))return null;
+ const a=arr[p[0].i],b=arr[p[1].i],dt=b.t-a.t;
+ return dt>0?{t1:a.t,t2:b.t,p1:p[0].price,p2:p[1].price,dt}:null;
+}
+function rayAt(r,t){return r&&r.dt?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;}
+function rayRetest(arr,r,side,count){return !!(r&&arr.slice(-count).some(c=>{const p=rayAt(r,c.t);return side==="long"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;}));}
+function evaluateAlpha(m,w,d,h1,h4){
+ const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(h4),last=h4[h4.length-1],hi=pivots(h4,"high"),lo=pivots(h4,"low"),pattern=candleContext(h4),side=h1d==="up"?"long":h1d==="down"?"short":null,blockers=[];
+ const rays={monthly:side?makeRay(m,side):null,weekly:side?makeRay(w,side):null,daily:side?makeRay(d,side):null};
+ if(!side)blockers.push("1H direction neutral; no trade");
+ if(!rays.monthly||!rays.weekly||!rays.daily)blockers.push("Monthly, Weekly and Daily Rays need confirmed swing points");
+ const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6),rayCount=[mt,wt,dt].filter(Boolean).length;
+ if(!dt)blockers.push("Daily Ray retest not confirmed");
+ if(!mt&&!wt)blockers.push("Monthly or Weekly Ray retest confluence missing");
+ const line=rayAt(rays.daily,last.t),gap=Math.abs(last.c-line);
+ if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
+ const zone=side?wickZone(h4,side==="long"?"low":"high",line):null;
+ if(!zone||zone.count<2)blockers.push("At least two similar 4H liquidity wicks are required");
+ if(zone&&Math.abs(zone.price-line)/Math.max(line,1)>.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
+ const last3=h4.slice(-3),follow=side==="long"?last3.filter(c=>c.c>c.o).length>=2&&last.c>last3[0].o:side==="short"?last3.filter(c=>c.c<c.o).length>=2&&last.c<last3[0].o:false;
+ if(!follow)blockers.push("4H needs 2 of last 3 candles to confirm");
+ let ema=0,cl=h4.slice(-200).map(c=>c.c);cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
+ if((side==="long"&&last.c<ema)||(side==="short"&&last.c>ema))blockers.push("4H EMA 200 filter failed");
+ const prev=h4.slice(-25,-1),bos=side==="long"?last.c>Math.max(...prev.map(c=>c.h)):side==="short"?last.c<Math.min(...prev.map(c=>c.l)):false;
+ if(!bos)blockers.push("Recent 24-candle BOS/CHoCH confirmation missing");
+ if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["WAIT — "+blockers.join("; ")+". Candle pattern "+pattern.label+" is context only."]};
+ const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map(p=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(p=>p.price))+line*.001;
+ const risk=Math.abs(last.c-stop);
+ if(!risk||(side==="long"&&stop>=last.c)||(side==="short"&&stop<=last.c))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["WAIT — invalid stop-loss calculation."]};
+ const sign=side==="long"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="long"?hi.filter(p=>p.price>last.c).map(p=>p.price):lo.filter(p=>p.price<last.c).map(p=>p.price),next=side==="long"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="long"?next>=t2raw:next<=t2raw;
+ return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:last.c,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:last.t,entryTF:"4H",reason:["1H direction: "+h1d+".","Monthly, Weekly and Daily Rays use independent swing points.","Ray retests: "+rayCount+"/3; Daily mandatory, Monthly/Weekly confluence.","4H candle confirmation, liquidity, EMA 200 and BOS/CHoCH passed.","Stop beyond liquidity/pivot; TP1 1:2; TP2 1:5 only if structure permits."]};
 }
 async function loadBinanceSpotUniverse(){
   if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
@@ -1004,11 +974,8 @@ async function runAlphaAnalysis(automatic=false){
       while(cursor<total){
         const idx=cursor++,item=SCAN_COINS[idx],symbol=item[0],binanceSymbol=item[3];
         try{
-          const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["4h",180],["1h",180]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
-          const candidates=[
-            {tf:"4H",data:d[2],result:evaluateAlpha(d[0],d[1],d[2])},
-            {tf:"1H",data:d[3],result:evaluateAlpha(d[0],d[1],d[3])}
-          ];
+          const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["1d",180],["1h",180],["4h",180]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
+          const candidates=[{tf:"4H",data:d[4],result:evaluateAlpha(d[0],d[1],d[2],d[3],d[4])}];
           scan[idx]={symbol,binanceSymbol,data:d,candidates,error:null};
         }catch(error){scan[idx]={symbol,binanceSymbol,data:null,candidates:[],error:error.message};}
         finally{completed++;const statusEl=$("#scanCount");if(statusEl)statusEl.textContent="Scanning Binance Spot pairs · "+completed+"/"+total+" checked";}
@@ -1052,7 +1019,7 @@ async function runAlphaAnalysis(automatic=false){
       if(!current){
         throw new Error(errors[0]?.error||"Market data is unavailable for all live Binance USDT Spot coins.");
       }
-      coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),hd:direction(current.data[2]),reason:["No confirmed setup found."]};candles=current.data[2];
+      coin=current.symbol;tf="4h";A={status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),dd:direction(current.data[2]),h1d:direction(current.data[3]),hd:direction(current.data[4]),reason:["No confirmed setup found."]};candles=current.data[4];
       buildSegs();mountTradingView();
       $("#vCall").textContent="NO SETUP FOUND";$("#vCall").className="v-call";
       $("#vPair").textContent="Binance · All live USDT Spot pairs";
@@ -1065,8 +1032,8 @@ async function runAlphaAnalysis(automatic=false){
     $("#vT1").textContent=A.t1?px(A.t1):"–";
     $("#vT2").textContent=A.t2?px(A.t2):"Not confirmed";
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
-    $("#sTrend").textContent="Monthly "+A.md+" / Weekly "+A.wd;
-    $("#sAtr").textContent=(A.entryTF||"4H")+" structure "+(A.hd||"");
+    $("#sTrend").textContent="M "+A.md+" / W "+A.wd+" / D "+(A.dd||"–");
+    $("#sAtr").textContent="1H "+(A.h1d||"–")+" → 4H entry";
     $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
     applyAnalysisToPosition(A);updateStrategyDashboard(A);
     if(positionTool)positionTool.hidden=!(A.status==="LONG"||A.status==="SHORT");
@@ -1086,21 +1053,7 @@ async function runAlphaAnalysis(automatic=false){
     if(!automatic){b.disabled=false;b.removeAttribute("aria-busy");b.textContent="Start Analyzing";}
   }
 }
-function tradingViewInterval(){
-  return {"15m":"15","1h":"60","4h":"240","1d":"D"}[tf]||"240";
-}
-function mountTradingView(){
-  const mount=$("#tradingViewChart"); if(!mount) return;
-  mount.replaceChildren();
-  const outer=document.createElement("div"); outer.className="tradingview-widget-container"; outer.style.width="100%"; outer.style.height="100%";
-  const widget=document.createElement("div"); widget.className="tradingview-widget-container__widget"; widget.style.width="100%"; widget.style.height="calc(100% - 32px)"; outer.appendChild(widget);
-  const script=document.createElement("script"); script.type="text/javascript"; script.async=true;
-  script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-  const theme=document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
-  script.textContent=JSON.stringify({autosize:true,symbol:"BINANCE:"+coin+"USDT",interval:tradingViewInterval(),timezone:"Asia/Kolkata",theme:theme,style:"1",locale:"en",allow_symbol_change:true,hide_side_toolbar:false,hide_top_toolbar:false,hide_legend:false,hide_volume:false,withdateranges:true,save_image:true,calendar:false,details:false,hotlist:false,support_host:"https://www.tradingview.com"});
-  script.onerror=()=>{mount.innerHTML="<div class=\"tv-loading\">TradingView chart could not load. Check your internet connection and refresh.</div>";};
-  outer.appendChild(script); mount.appendChild(outer);
-}
+function mountTradingView(){draw();}
 let positionSide="LONG";
 function setPositionSide(side){
   positionSide=side;
@@ -1184,7 +1137,7 @@ async function loadSpark(){
 }
 function renderDevices(){
   updateStrategyDashboard(A);
-  $("#chatMsgs").innerHTML = '<div>Alpha Strategy checks Monthly → Weekly → 4H, BRS/BLS, liquidity wicks and candle confirmation. No confirmed setup = WAIT.</div>';
+  $("#chatMsgs").innerHTML = '<div>Alpha Strategy checks Monthly, Weekly and Daily Rays; 1H sets direction; 4H confirms entry with liquidity, EMA 200 and BOS/CHoCH. No confirmed setup = WAIT.</div>';
 }
 /* ---------- Alpha Strategy result state ---------- */
 let A = null;
