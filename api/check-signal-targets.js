@@ -62,10 +62,17 @@ module.exports=async function monitorTargets(req,res){
           target1Line:{type:"line",yMin:t1,yMax:t1,borderColor:"#22c55e",borderWidth:2,borderDash:[5,3],label:{display:true,content:"TARGET 1 "+fmt(t1),color:"#ffffff",backgroundColor:"#15803d",position:"end"}},
           ...(t2==null?[]:[{target2Line:{type:"line",yMin:t2,yMax:t2,borderColor:"#10b981",borderWidth:2,borderDash:[5,3],label:{display:true,content:"TARGET 2 "+fmt(t2),color:"#ffffff",backgroundColor:"#047857",position:"end"}}}].reduce((acc,x)=>Object.assign(acc,x),{}))
         };
-        const chart={type:"candlestick",data:{datasets:[
-          {label:row.symbol,data:ohlc,color:{up:"#26a69a",down:"#ef5350",unchanged:"#9ca3af"},borderColor:{up:"#26a69a",down:"#ef5350",unchanged:"#9ca3af"}},
-          {type:"bar",label:"Volume",data:volumes,backgroundColor:chartCandles.map(c=>Number(c[4])>=Number(c[1])?"rgba(38,166,154,0.45)":"rgba(239,83,80,0.45)"),yAxisID:"volume",barPercentage:.85}
-        ]},options:{plugins:{legend:{display:false},title:{display:true,text:row.symbol+"  ·  "+row.direction+" POSITION  ·  "+row.timeframe+"  ·  "+label,color:"#f3f4f6",font:{size:20,weight:"bold"}},annotation:{annotations:positionAnnotations}},scales:{x:{type:"category",ticks:{color:"#9ca3af",maxTicksLimit:8},grid:{color:"rgba(148,163,184,0.12)"}},y:{position:"right",ticks:{color:"#d1d5db"},grid:{color:"rgba(148,163,184,0.15)"}},volume:{position:"left",display:false,beginAtZero:true,grid:{display:false}}}}};
+        const closeLine=chartCandles.map(c=>Number(c[4]));
+        const flat=v=>labels.map(()=>v);
+        // Use a QuickChart-compatible line chart; avoid the financial/annotation plugins
+        // that previously caused HTTP 400 responses on target updates.
+        const chart={type:"line",data:{labels,datasets:[
+          {label:row.symbol+" close",data:closeLine,borderColor:"#60a5fa",backgroundColor:"rgba(96,165,250,0.12)",borderWidth:2,pointRadius:0,tension:0.15},
+          {label:"Entry",data:flat(Number(row.entry)),borderColor:"#facc15",borderDash:[6,4],borderWidth:2,pointRadius:0},
+          {label:"Stop Loss",data:flat(sl),borderColor:"#ef4444",borderWidth:2,pointRadius:0},
+          {label:"Target 1",data:flat(t1),borderColor:"#22c55e",borderDash:[5,3],borderWidth:2,pointRadius:0},
+          ...(t2==null?[]:[{label:"Target 2",data:flat(t2),borderColor:"#10b981",borderDash:[5,3],borderWidth:2,pointRadius:0}])
+        ]},options:{plugins:{legend:{display:true,labels:{color:"#e5e7eb"}},title:{display:true,text:row.symbol+" · "+row.direction+" · "+row.timeframe+" · "+label,color:"#f3f4f6",font:{size:18,weight:"bold"}}},scales:{x:{ticks:{color:"#9ca3af",maxTicksLimit:8},grid:{color:"rgba(148,163,184,0.12)"}},y:{position:"right",ticks:{color:"#d1d5db"},grid:{color:"rgba(148,163,184,0.15)"}}}}};
         try {
           const chartResponse=await fetch("https://quickchart.io/chart",{
             method:"POST",
