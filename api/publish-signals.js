@@ -81,35 +81,42 @@ function timeframeTrendlineRetest(a,side){
  return {valid:true,touch,line};
 }
 
-function evaluate(m,w,d,h1,m15,m5,config){
+function autoRayChain(m,w,d,side){
+ const kind=side==="LONG"?"low":"high",valid=(a,b)=>side==="LONG"?b.price>a.price:b.price<a.price;
+ const mp=pivots(m,kind);if(mp.length<2)return null;
+ let pair=null;for(let i=mp.length-1;i>0;i--){if(valid(mp[i-1],mp[i])){pair=[mp[i-1],mp[i]];break;}}
+ if(!pair)return null;
+ const point=(arr,p)=>({t:arr[p.i].t,price:p.price}),m1=point(m,pair[0]),m2=point(m,pair[1]);
+ const wp=pivots(w,kind).filter(p=>w[p.i].t>m2.t&&valid({price:m2.price},p));if(!wp.length)return null;
+ const w2=point(w,wp[wp.length-1]),w1={t:m2.t,price:m2.price};
+ const dp=pivots(d,kind).filter(p=>d[p.i].t>w2.t&&valid({price:w2.price},p));if(!dp.length)return null;
+ const d2=point(d,dp[dp.length-1]),d1={t:w2.t,price:w2.price};
+ const ray=(a,b)=>b.t>a.t?{t1:a.t,t2:b.t,p1:a.price,p2:b.price,dt:b.t-a.t}:null;
+ const monthly=ray(m1,m2),weekly=ray(w1,w2),daily=ray(d1,d2);
+ return monthly&&weekly&&daily?{monthly,weekly,daily,points:{monthly:[m1,m2],weekly:[w1,w2],daily:[d1,d2]}}:null;
+}
+function evaluate(m,w,d,h1,m15,m5){
  const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),side=h1d==="up"?"LONG":h1d==="down"?"SHORT":null,block=[];
- const ray=pts=>{if(!Array.isArray(pts)||pts.length!==2)return null;const t1=Number(pts[0].time)*1000,t2=Number(pts[1].time)*1000,p1=Number(pts[0].price),p2=Number(pts[1].price);return t2>t1&&p1>0&&p2>0?{t1,t2,p1,p2,dt:t2-t1}:null};
- const rays={monthly:ray(config?.monthly),weekly:ray(config?.weekly),daily:ray(config?.daily)};
+ const chain=side?autoRayChain(m,w,d,side):null;
+ if(!chain||!side)return null;
+ const rays=chain;
  const at=(r,t)=>r?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;
- const touch=(arr,r)=>!!r&&arr.slice(-6).some(c=>{const p=at(r,c.t);return side==="LONG"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;});
- if(!config||!config.active||!side||!rays.monthly||!rays.weekly||!rays.daily)return null;
- if(!touch(m,rays.monthly)||!touch(w,rays.weekly)||!touch(d,rays.daily))return null;
+ const touch=(arr,r,count)=>!!r&&arr.slice(-count).some(c=>{const p=at(r,c.t);return side==="LONG"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;});
+ if(!touch(m,rays.monthly,3)||!touch(w,rays.weekly,4)||!touch(d,rays.daily,6))return null;
  const last=m5[m5.length-1],line=at(rays.daily,m15[m15.length-1].t);
  if(!Number.isFinite(line)||Math.abs(m15[m15.length-1].c-line)>500)return null;
- const zoneSide=side==="LONG"?"low":"high",tail=m15.slice(-36),tol=line*.003;
- const vals=tail.map((c)=>side==="LONG"?c.l:c.h);let cluster=null;
+ const tail=m15.slice(-36),tol=line*.003,vals=tail.map(c=>side==="LONG"?c.l:c.h);let cluster=null;
  for(const v of vals){const group=vals.filter(x=>Math.abs(x-v)<=tol);if(group.length>=2&&(!cluster||group.length>cluster.length))cluster=group;}
- if(!cluster)return null;const zone=cluster.reduce((x,y)=>x+y,0)/cluster.length;
- if(Math.abs(zone-line)/line>.012)return null;
- const q=m15.slice(-3),confirmed=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o;
- if(!confirmed)return null;
- const closes=m15.slice(-200).map(c=>c.c);if(closes.length<200)return null;
- const k=2/201;let ema=closes.slice(0,200).reduce((x,y)=>x+y,0)/200;for(let i=200;i<closes.length;i++)ema=closes[i]*k+ema*(1-k);
+ if(!cluster)return null;const zone=cluster.reduce((x,y)=>x+y,0)/cluster.length;if(Math.abs(zone-line)/line>.012)return null;
+ const q=m15.slice(-3),confirmed=side==="LONG"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o;if(!confirmed)return null;
+ const closes=m15.slice(-200).map(c=>c.c);if(closes.length<200)return null;const k=2/201;let ema=closes.slice(0,200).reduce((x,y)=>x+y,0)/200;for(let i=200;i<closes.length;i++)ema=closes[i]*k+ema*(1-k);
  if(side==="LONG"?m15.at(-1).c<ema:m15.at(-1).c>ema)return null;
  const prev=m15.slice(-25,-1),bos=side==="LONG"?m15.at(-1).c>Math.max(...prev.map(c=>c.h)):m15.at(-1).c<Math.min(...prev.map(c=>c.l));if(!bos)return null;
  if(side==="LONG"?last.c<=last.o:last.c>=last.o)return null;
- const piv=pivots(m5,side==="LONG"?"low":"high").slice(-2),pivot=piv.length?piv[piv.length-1].price:zone;
- const stop=side==="LONG"?Math.min(zone,pivot)-line*.001:Math.max(zone,pivot)+line*.001,entry=last.c,risk=Math.abs(entry-stop);
+ const piv=pivots(m5,side==="LONG"?"low":"high").slice(-2),pivot=piv.length?piv[piv.length-1].price:zone,stop=side==="LONG"?Math.min(zone,pivot)-line*.001:Math.max(zone,pivot)+line*.001,entry=last.c,risk=Math.abs(entry-stop);
  if(!risk||side==="LONG"&&stop>=entry||side==="SHORT"&&stop<=entry)return null;
- const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
- const opp=side==="LONG"?pivots(m5,"high").filter(x=>x.price>entry).map(x=>x.price):pivots(m5,"low").filter(x=>x.price<entry).map(x=>x.price);
- const next=side==="LONG"?Math.min(...opp,Infinity):Math.max(...opp,-Infinity),t2=side==="LONG"?next>=t2raw? t2raw:null:next<=t2raw?t2raw:null;
- return {status:side,side,entry,stop,t1,t2,signalTime:last.t,md,wd,dd,h1d,hd,pattern:candleContext(m15).label,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",monthlyTrendline:true,weeklyTrendline:true,dailyTrendline:true,trendlineConfirmations:3,rayChain:"Manual M1-M2 → W1-W2 → D1-D2"};
+ const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk,opp=side==="LONG"?pivots(m5,"high").filter(x=>x.price>entry).map(x=>x.price):pivots(m5,"low").filter(x=>x.price<entry).map(x=>x.price),next=side==="LONG"?Math.min(...opp,Infinity):Math.max(...opp,-Infinity),t2=side==="LONG"?next>=t2raw?t2raw:null:next<=t2raw?t2raw:null;
+ return {status:side,side,entry,stop,t1,t2,signalTime:last.t,md,wd,dd,h1d,hd,pattern:candleContext(m15).label,ema200:ema,structure:"15M BOS/CHoCH + liquidity retest",monthlyTrendline:true,weeklyTrendline:true,dailyTrendline:true,trendlineConfirmations:3,rayChain:"Auto BRS M1-M2 → W1-W2 → D1-D2",rayPoints:chain.points};
 }
 module.exports = async function publishAlphaSignals(req,res){
   if(req.method!=='POST'){res.setHeader('Allow','POST');return json(res,405,{ok:false});}
@@ -126,12 +133,8 @@ module.exports = async function publishAlphaSignals(req,res){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
       if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||tf!=='5M'||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
-      const rayResp=await fetch(base+'/rest/v1/site_settings?setting_key=eq.alpha_ray_config&select=setting_value',{headers:dbHeaders});
-      if(!rayResp.ok)throw new Error('Could not load shared manual Ray configuration');
-      const rayRows=await rayResp.json(),rayStore=rayRows?.[0]?.setting_value,rayConfig=rayStore?.symbols?.[symbol];
-      if(!rayConfig||!rayConfig.active){invalid++;continue;}
       const [m,w,d,h1,m15,m5]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,'1d',300),getCandles(symbol,'1h',300),getCandles(symbol,'15m',300),getCandles(symbol,'5m',300)]);
-      const baseVerified=evaluate(m,w,d,h1,m15,m5,rayConfig);
+      const baseVerified=evaluate(m,w,d,h1,m15,m5);
       const verified=baseVerified?{...baseVerified,chartData:m5.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
       if(!verified||verified.side!==expected||verified.signalTime!==signalTime){invalid++;continue;}
       const key=[symbol,tf,expected,signalTime].join('|');
