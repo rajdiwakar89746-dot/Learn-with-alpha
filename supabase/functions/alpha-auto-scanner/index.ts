@@ -137,6 +137,10 @@ Deno.serve(async(req:Request)=>{
   const started=Date.now(),supabaseUrl=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,""),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",bot=Deno.env.get("BOT_TOKEN")||"",chat=Deno.env.get("PRIVATE_CHANNEL_ID")||"";
   if(!supabaseUrl||!serviceKey||!bot||!chat)return json({ok:false,error:"Configuration missing"},503);
   const headers={apikey:serviceKey,Authorization:"Bearer "+serviceKey,"Content-Type":"application/json"};
+  const scanKey=req.headers.get("x-scan-key")||"";
+  if(!scanKey)return json({ok:false,error:"Unauthorized"},401);
+  const auth=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_monitor_secret_matches",{method:"POST",headers,body:JSON.stringify({candidate:scanKey}),signal:AbortSignal.timeout(10000)});
+  if(!auth.ok||await auth.json()!==true)return json({ok:false,error:"Unauthorized"},401);
   try{
     const payload:any=await req.json().catch(()=>({})),shards=Math.max(1,Math.min(4,Number(payload.shards)||4)),shard=Math.max(0,Math.min(shards-1,Number(payload.shard)||0)),dryRun=payload.dry_run===true;
     const info:any=await binance("/api/v3/exchangeInfo");
