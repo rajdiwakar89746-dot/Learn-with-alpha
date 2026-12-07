@@ -92,15 +92,15 @@ function timeframeTrendlineRetest(a,side){
  return {valid:true,touch,line};
 }
 
-function evaluateAlpha(m,w,h){
- const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
+function evaluateAlpha(m,w,d,h1,h){
+ const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
  const ema200=emaValue(h,200),structure=structureSignal(h);
- const monthlyTrendlineLong=timeframeTrendlineRetest(m,"LONG"),weeklyTrendlineLong=timeframeTrendlineRetest(w,"LONG");
- const monthlyTrendlineShort=timeframeTrendlineRetest(m,"SHORT"),weeklyTrendlineShort=timeframeTrendlineRetest(w,"SHORT");
+ const monthlyTrendlineLong=timeframeTrendlineRetest(m,"LONG"),weeklyTrendlineLong=timeframeTrendlineRetest(w,"LONG"),dailyTrendlineLong=timeframeTrendlineRetest(d,"LONG");
+ const monthlyTrendlineShort=timeframeTrendlineRetest(m,"SHORT"),weeklyTrendlineShort=timeframeTrendlineRetest(w,"SHORT"),dailyTrendlineShort=timeframeTrendlineRetest(d,"SHORT");
  if(ema200===null||!structure.side)return null;
  const aboveEma=last.c>ema200,belowEma=last.c<ema200;
- const longSide=structure.side==="LONG"&&aboveEma&&(wd==="up"||wd==="neutral")&&md!=="down"&&(hd==="up"||structure.label==="Bullish CHoCH");
- const shortSide=structure.side==="SHORT"&&belowEma&&(wd==="down"||wd==="neutral")&&md!=="up"&&(hd==="down"||structure.label==="Bearish CHoCH");
+ const longSide=structure.side==="LONG"&&h1d==="up"&&aboveEma&&(wd==="up"||wd==="neutral")&&md!=="down"&&(dd==="up"||dd==="neutral")&&(hd==="up"||structure.label==="Bullish CHoCH");
+ const shortSide=structure.side==="SHORT"&&h1d==="down"&&belowEma&&(wd==="down"||wd==="neutral")&&md!=="up"&&(dd==="down"||dd==="neutral")&&(hd==="down"||structure.label==="Bearish CHoCH");
  let side=null,stop=null,gapPoints=null;
  if(longSide){
   const p=lo.slice(-2);
@@ -130,8 +130,9 @@ function evaluateAlpha(m,w,h){
  const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
  const monthlyTrendline=side==="LONG"?monthlyTrendlineLong:monthlyTrendlineShort;
  const weeklyTrendline=side==="LONG"?weeklyTrendlineLong:weeklyTrendlineShort;
- const trendlineConfirmations=Number(monthlyTrendline.touch)+Number(weeklyTrendline.touch)+1;
- return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gapPoints,pattern:pattern.label,ema200,structure:structure.label,monthlyTrendline:monthlyTrendline.touch,weeklyTrendline:weeklyTrendline.touch,fourHourTrendline:true,trendlineConfirmations};
+ const dailyTrendline=side==="LONG"?dailyTrendlineLong:dailyTrendlineShort;
+ const trendlineConfirmations=Number(monthlyTrendline.touch)+Number(weeklyTrendline.touch)+Number(dailyTrendline.touch);
+ return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,dd,h1d,hd,gapPoints,pattern:pattern.label,ema200,structure:structure.label,monthlyTrendline:monthlyTrendline.touch,weeklyTrendline:weeklyTrendline.touch,dailyTrendline:dailyTrendline.touch,trendlineConfirmations};
 }
 async function getCandles(symbol,interval,limit){
   let lastError;
@@ -157,13 +158,15 @@ async function main(){
     while(cursor<coins.length){
       const item=coins[cursor++];
       try{
-        const [m,w,h4]=await Promise.all([
+        const [m,w,d,h1,h4]=await Promise.all([
           getCandles(item.symbol,"1M",120),
           getCandles(item.symbol,"1w",160),
+          getCandles(item.symbol,"1d",300),
+          getCandles(item.symbol,"1h",300),
           getCandles(item.symbol,"4h",300)
         ]);
         for(const [tf,h] of [["4H",h4]]){
-          const r=evaluateAlpha(m,w,h);
+          const r=evaluateAlpha(m,w,d,h1,h);
           if(r)found.push({symbol:item.symbol,status:r.status,entryTF:tf,signalTime:r.signalTime});
         }
       }catch(e){if(String(e.message).includes("Insufficient completed candles")){skipped++;}else{errors++;console.warn(item.symbol,e.message);}}
