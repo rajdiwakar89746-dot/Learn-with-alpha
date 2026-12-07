@@ -94,7 +94,7 @@ function structureSignal(a:any[]){
 }
 function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1];
-  const hi=pivots(m5,"high"),lo=pivots(m5,"low"),pattern=candleContext(m15);
+  const pattern=candleContext(m15);
   const side=h1d==="up"?"long":h1d==="down"?"short":null,blockers:string[]=[];
   const chain=side?autoRayChain(m,w,d,side):null,rays=chain||{monthly:null,weekly:null,daily:null};
   if(!side)blockers.push("1H direction neutral; no trade");
@@ -111,8 +111,13 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   if(zone&&line>0&&Math.abs(zone.price-line)/line>0.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
   const q=m15.slice(-3),confirm=side==="long"?q.filter((c:any)=>c.c>c.o).length>=2&&q[2].c>q[0].o:side==="short"?q.filter((c:any)=>c.c<c.o).length>=2&&q[2].c<q[0].o:false;
   if(!confirm)blockers.push("15M needs 2 of last 3 completed candles to confirm");
-  const entryCandle=last,entryTrigger=!!entryCandle&&(side==="long"?entryCandle.c>entryCandle.o:side==="short"?entryCandle.c<entryCandle.o:false);
-  if(!entryTrigger)blockers.push("5M entry candle has not closed in the 1H direction");
+  const candle15=m15[m15.length-1],candle5=m5[m5.length-1];
+  const confirms=(c:any)=>!!c&&(side==="long"?c.c>c.o:side==="short"?c.c<c.o:false);
+  // Prefer the faster 5M trigger; if it is not confirmed, allow a confirmed 15M close.
+  const entryTF=confirms(candle5)?"5M":confirms(candle15)?"15M":null;
+  const entryCandle=entryTF==="5M"?candle5:entryTF==="15M"?candle15:null;
+  if(!entryCandle)blockers.push("Neither 15M nor 5M entry candle has closed in the 1H direction");
+  const entryBars=entryTF==="5M"?m5:m15,hi=pivots(entryBars,"high"),lo=pivots(entryBars,"low");
   const cl=m15.slice(-200).map((c:any)=>c.c);let ema=0;cl.forEach((v:number,i:number)=>ema=i===0?v:ema+(2/201)*(v-ema));
   if(cl.length<200)blockers.push("Not enough completed 15M candles for EMA 200");
   if((side==="long"&&m15[m15.length-1].c<ema)||(side==="short"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
@@ -120,13 +125,13 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],m15:any[],m5:any[]){
   if(structure.side!==String(side||"").toUpperCase())blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
   if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:blockers,pattern:pattern.label};
   const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map((p:any)=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map((p:any)=>p.price))+line*.001;
-  const risk=Math.abs(last.c-stop);
-  if(!risk||(side==="long"&&stop>=last.c)||(side==="short"&&stop<=last.c))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["Invalid stop-loss calculation"],pattern:pattern.label};
-  const sign=side==="long"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk;
-  const opposing=side==="long"?hi.filter((p:any)=>p.price>last.c).map((p:any)=>p.price):lo.filter((p:any)=>p.price<last.c).map((p:any)=>p.price);
+  const entry=entryCandle.c,risk=Math.abs(entry-stop);
+  if(!risk||(side==="long"&&stop>=entry)||(side==="short"&&stop<=entry))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["Invalid stop-loss calculation"],pattern:pattern.label};
+  const sign=side==="long"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
+  const opposing=side==="long"?hi.filter((p:any)=>p.price>entry).map((p:any)=>p.price):lo.filter((p:any)=>p.price<entry).map((p:any)=>p.price);
   const next=side==="long"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
-  return {status:side==="long"?"LONG":"SHORT",entry:last.c,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:last.t,entryTF:"5M",setupTF:"15M",structure:structure.label};
+  return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t,entryTF,setupTF:"15M",structure:structure.label};
 }
 async function telegram(token:string,payload:Record<string,unknown>){
   const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
@@ -169,17 +174,17 @@ Deno.serve(async(req:Request)=>{
     found.sort((a,b)=>a.signalTime-b.signalTime);
     if(!dryRun){
       for(const signal of found){
-        const key=[signal.symbol,"5M",signal.status,signal.signalTime].join("|");
+        const key=[signal.symbol,signal.entryTF,signal.status,signal.signalTime].join("|");
         try{
           const inserted=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?on_conflict=signal_key",{method:"POST",headers:{...headers,Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({
-            signal_key:key,symbol:signal.symbol.replace(/USDT$/,"")+"/USDT",direction:signal.status,timeframe:"5M",signal_time:signal.signalTime,
+            signal_key:key,symbol:signal.symbol.replace(/USDT$/,"")+"/USDT",direction:signal.status,timeframe:signal.entryTF,signal_time:signal.signalTime,
             entry:signal.entry,stop_loss:signal.stop,target_1:signal.t1,target_2:signal.t2,status:"pending",strategy_version:VERSION,last_checked_at:new Date(signal.signalTime).toISOString()
           })});
           if(!inserted.ok)throw new Error("Signal insert HTTP "+inserted.status);
           const rows=await inserted.json();if(!rows.length){duplicates++;continue;}
           const label=signal.status==="LONG"?"🟢 LONG / BUY":"🔴 SHORT / SELL";
           const caption="⚡ <b>LEARN WITH ALPHA · ALPHA STRATEGY</b>\n\n<b>"+signal.symbol.replace(/USDT$/,"")+"/USDT</b> · "+label+
-            "\n<b>Entry timeframe:</b> 5M\n<b>Setup timeframe:</b> 15M\n<b>Direction timeframe:</b> 1H ("+signal.h1d+")"+
+            "\n<b>Entry timeframe:</b> "+signal.entryTF+"\n<b>Setup timeframe:</b> 15M\n<b>Direction timeframe:</b> 1H ("+signal.h1d+")"+
             "\n<b>Entry:</b> "+signal.entry+"\n<b>Stop Loss:</b> "+signal.stop+"\n<b>TP1 (1:2):</b> "+signal.t1+
             "\n<b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
             "\n\n<b>Ray retests:</b> Daily + "+(signal.rayCount>=2?"Monthly/Weekly confluence":"higher-timeframe confluence")+
