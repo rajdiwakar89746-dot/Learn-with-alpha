@@ -419,6 +419,32 @@ s+=R.latest?` आख़िरी बंद कैंडल पर ${AIPH[R.lates
 if(R.dz)s+=` नज़दीकी डिमांड बेस ${aiS(Math.min(R.dz.top,R.dz.bot))} से ${aiS(Math.max(R.dz.top,R.dz.bot))} के बीच है।`;
 if(R.sz)s+=` नज़दीकी सप्लाई बेस ${aiS(Math.min(R.sz.top,R.sz.bot))} से ${aiS(Math.max(R.sz.top,R.sz.bot))} के बीच है।`;
 return s+' यह सिर्फ़ स्ट्रक्चर का विवरण है। यह ऊपर या नीचे जाने की भविष्यवाणी या ख़रीद बिक्री की सलाह नहीं है।'}
+async function aiOpenAIExplain(){
+  const el=$('#aib2');if(!el||!AI.res)return;
+  let box=$('#ai-openai');
+  if(!box){box=document.createElement('div');box.id='ai-openai';box.style.cssText='margin-top:10px;padding:9px;border:1px solid rgba(255,23,68,.28);border-radius:9px;background:rgba(255,23,68,.06);line-height:1.6';el.appendChild(box)}
+  box.textContent='OpenAI Alpha AI chart ko detail mein samajh raha hai…';
+  const R=AI.res;
+  const context={
+    symbol:sy,timeframe:tf,liveBinanceData:!!live,lastPrice:R.c,
+    marketStructure:R.trend>0?'bullish HH-HL':R.trend<0?'bearish LH-LL':'sideways',
+    latestStructureEvent:R.last?{type:R.last.n,direction:R.last.d,level:R.last.p,candlesAgo:R.n-1-R.last.i1}:null,
+    latestCandlePattern:R.latest?{name:R.latest.n,direction:R.latest.d}:null,
+    recentPatterns:R.pats.slice(-6).map(p=>({name:p.n,direction:p.d,candlesAgo:R.n-1-p.i})),
+    demandZone:R.dz?{low:Math.min(R.dz.top,R.dz.bot),high:Math.max(R.dz.top,R.dz.bot),tested:R.dz.touch}:null,
+    supplyZone:R.sz?{low:Math.min(R.sz.top,R.sz.bot),high:Math.max(R.sz.top,R.sz.bot),tested:R.sz.touch}:null,
+    recentClosedCandles:D.slice(-12).map(c=>({open:c.o,high:c.h,low:c.l,close:c.c,volume:c.v}))
+  };
+  try{
+    const response=await fetch('/api/alpha-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({context})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'OpenAI service unavailable');
+    box.textContent='OPENAI ANALYSIS · '+data.answer;
+    if(AI.vo&&data.answer)aiSay(data.answer,1);
+  }catch(error){
+    box.textContent='OpenAI AI अभी उपलब्ध नहीं है: '+(error.message||'Request failed');
+  }
+}
 // ---- wake word "Hey Alpha" (speech recognition) ----
 const AIRE=/अल्फ|आल्फ|एल्फ|अलफ|alpha|alfa|elfa|alpa/,AIOFF=/बंद|बन्द|band|stop|close|चुप/;
 function aiWakeStop(save){AIW.on=0;try{AIW.r&&AIW.r.abort()}catch(_){}AIW.r=null;$('#aimic')&&$('#aimic').classList.remove('on');if(save!==0)try{localStorage.setItem('ai_wake','0')}catch(_){}}
@@ -469,7 +495,7 @@ aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
 AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
 aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
 sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';
-setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}},1200)};
+setTimeout(()=>{sc.style.display='none';AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech());aiOpenAIExplain()}},1200)};
 bt.onclick=()=>{AI.on?aiOff():aiOpen()};
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
 $('#aix').onclick=()=>aiOff();
