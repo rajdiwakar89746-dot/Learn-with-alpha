@@ -918,9 +918,10 @@ function makeRay(arr,side){
 }
 function rayAt(r,t){return r&&r.dt?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;}
 function rayRetest(arr,r,side,count){return !!(r&&arr.slice(-count).some(c=>{const p=rayAt(r,c.t);return side==="long"?c.l<=p*1.01&&c.c>=p:c.h>=p*.99&&c.c<=p;}));}
-function evaluateAlpha(m,w,d,h1,m15,m5){
+function evaluateAlpha(m,w,d,h1,m15,m5,manualConfig){
  const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1],hi=pivots(m5,"high"),lo=pivots(m5,"low"),pattern=candleContext(m15),side=h1d==="up"?"long":h1d==="down"?"short":null,blockers=[];
- const rays={monthly:side?makeRay(m,side):null,weekly:side?makeRay(w,side):null,daily:side?makeRay(d,side):null};
+ const toRay=(points)=>{if(!Array.isArray(points)||points.length!==2)return null;const t1=Number(points[0].time)*1000,t2=Number(points[1].time)*1000,p1=Number(points[0].price),p2=Number(points[1].price),dt=t2-t1;return dt>0&&p1>0&&p2>0?{t1,t2,p1,p2,dt}:null;};
+ const rays=manualConfig&&manualConfig.active&&manualConfig.symbol===window.alphaCurrentScanSymbol?{monthly:toRay(manualConfig.monthly),weekly:toRay(manualConfig.weekly),daily:toRay(manualConfig.daily)}:{monthly:null,weekly:null,daily:null};
  if(!side)blockers.push("1H direction neutral; no trade");
  if(!rays.monthly||!rays.weekly||!rays.daily)blockers.push("Monthly, Weekly and Daily Rays need confirmed swing points");
  const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6),rayCount=[mt,wt,dt].filter(Boolean).length;
@@ -961,6 +962,9 @@ async function loadBinanceSpotUniverse(){
   return SCAN_COINS;
 }
 async function runAlphaAnalysis(automatic=false){
+  let sharedRayConfig=null;
+  try{const rayRes=await fetch("/api/strategy-rays",{cache:"no-store"});const rayJson=await rayRes.json();if(rayRes.ok&&rayJson.ok)sharedRayConfig=rayJson.config;}catch(e){console.warn("Shared Ray config unavailable",e.message);}
+
   if(alphaScanBusy) return;
   alphaScanBusy=true;
   const b=$("#startAnalyzing");
@@ -981,8 +985,10 @@ async function runAlphaAnalysis(automatic=false){
       while(cursor<total){
         const idx=cursor++,item=SCAN_COINS[idx],symbol=item[0],binanceSymbol=item[3];
         try{
-          const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["1d",180],["1h",180],["15m",200],["5m",200]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
-          const candidates=[{tf:"5M",data:d[5],result:evaluateAlpha(d[0],d[1],d[2],d[3],d[4],d[5])}];
+          const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["1d",180],["1h",220],["15m",220],["5m",220]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
+          window.alphaCurrentScanSymbol=binanceSymbol;
+          const rayConfig=sharedRayConfig&&sharedRayConfig.symbol===binanceSymbol?sharedRayConfig:null;
+          const candidates=[{tf:"5M",data:d[5],result:evaluateAlpha(d[0],d[1],d[2],d[3],d[4],d[5],rayConfig)}];
           scan[idx]={symbol,binanceSymbol,data:d,candidates,error:null};
         }catch(error){scan[idx]={symbol,binanceSymbol,data:null,candidates:[],error:error.message};}
         finally{completed++;const statusEl=$("#scanCount");if(statusEl)statusEl.textContent="Scanning Binance Spot pairs · "+completed+"/"+total+" checked";}
