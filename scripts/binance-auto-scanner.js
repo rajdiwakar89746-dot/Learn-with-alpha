@@ -1,18 +1,5 @@
 const API = "https://learn-with-alpha.vercel.app/api/publish-signals";
-// Focus on widely traded, established crypto assets; exchangeInfo still confirms live USDT Spot availability.
-const POPULAR_BASES = new Set("BTC ETH BNB XRP SOL ADA DOGE TRX TON LINK AVAX DOT LTC BCH UNI NEAR APT SUI ARB OP FIL ICP ETC XLM HBAR VET INJ ATOM RENDER FET TAO AAVE MKR CRV GRT ALGO SEI TIA PEPE SHIB WIF BONK FLOKI PAXG EGLD KAS MNT JUP".split(" "));
-const BASES = ["https://data-api.binance.vision","https://api-gcp.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com","https://api4.binance.com"];
-async function binanceJson(path){
-  let last;
-  for(const base of BASES){
-    try{
-      const r=await fetch(base+path,{headers:{Accept:"application/json"}});
-      if(!r.ok)throw new Error("HTTP "+r.status+" from "+base);
-      return await r.json();
-    }catch(e){last=e;console.warn("Binance endpoint fallback:",e.message);}
-  }
-  throw new Error("All Binance public endpoints failed: "+(last?.message||"unknown error"));
-}
+const BASE = "https://api.binance.com";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function pivots(a,type){
@@ -41,58 +28,45 @@ function wickZone(a,side,near){
   vals.forEach(v=>{const g=vals.filter(x=>Math.abs(x.p-v.p)<=tol);if(g.length>=2&&(!best||g.length>best.length))best=g;});
   return best?{price:best.reduce((s,x)=>s+x.p,0)/best.length,count:best.length}:null;
 }
-
-function candleContext(arr){
- const c=arr[arr.length-1],prev=arr.slice(-3),range=Math.max(c.h-c.l,1e-9),body=Math.abs(c.c-c.o);
- const upper=c.h-Math.max(c.o,c.c),lower=Math.min(c.o,c.c)-c.l;
- const doji=body/range<=.10;
- const hammer=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c>=c.o;
- const hangingMan=lower>=Math.max(body*2,range*.35)&&upper<=Math.max(body*.8,range*.12)&&c.c<c.o;
- const threeSoldiers=prev.length===3&&prev.every((x,i)=>x.c>x.o&&(i===0||x.c>prev[i-1].c));
- return {doji,hammer,hangingMan,threeSoldiers,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
-}
 function evaluateAlpha(m,w,h){
- const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low"),pattern=candleContext(h);
- const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
- const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
- let side=null,stop=null,gapPoints=null;
- if(longSide){
-  const p=lo.slice(-2);
-  if(p.length===2&&p[1].price>p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"low",line);gapPoints=Math.abs(last.c-line);
-   const touch=recent.some(c=>c.l<=line*1.01&&c.c>=line);
-   const bullish=recent.slice(-3),confirm=bullish.filter(c=>c.c>c.o).length>=2&&last.c>bullish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gapPoints<=500){
-    side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;
-   }
+  const md=direction(m),wd=direction(w),hd=direction(h),n=h.length,last=h[n-1],recent=h.slice(-6),hi=pivots(h,"high"),lo=pivots(h,"low");
+  const longSide=hd==="up"&&(wd==="up"||wd==="neutral")&&(md!=="down");
+  const shortSide=hd==="down"&&(wd==="down"||wd==="neutral")&&(md!=="up");
+  let side=null,stop=null;
+  if(longSide){
+    const p=lo.slice(-2);
+    if(p.length===2&&p[1].price>p[0].price){
+      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+      const z=wickZone(h,"low",line),gap=Math.abs(last.c-line),touch=recent.some(c=>c.l<=line*1.01&&c.c>=line),bull=recent.slice(-3);
+      const confirm=bull.filter(c=>c.c>c.o).length>=2&&last.c>bull[0].o;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c>line&&gap<=500){side="LONG";stop=Math.min(p[1].price,z.price)-line*.001;}
+    }
+  }else if(shortSide){
+    const p=hi.slice(-2);
+    if(p.length===2&&p[1].price<p[0].price){
+      const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
+      const z=wickZone(h,"high",line),gap=Math.abs(last.c-line),touch=recent.some(c=>c.h>=line*.99&&c.c<=line),bear=recent.slice(-3);
+      const confirm=bear.filter(c=>c.c<c.o).length>=2&&last.c<bear[0].o;
+      if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gap<=500){side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;}
+    }
   }
- }else if(shortSide){
-  const p=hi.slice(-2);
-  if(p.length===2&&p[1].price<p[0].price){
-   const line=p[0].price+(p[1].price-p[0].price)*(n-1-p[0].i)/(p[1].i-p[0].i);
-   const z=wickZone(h,"high",line);gapPoints=Math.abs(last.c-line);
-   const touch=recent.some(c=>c.h>=line*.99&&c.c<=line);
-   const bearish=recent.slice(-3),confirm=bearish.filter(c=>c.c<c.o).length>=2&&last.c<bearish[0].o;
-   if(z&&z.count>=2&&Math.abs(z.price-line)/line<=.012&&touch&&confirm&&last.c<line&&gapPoints<=500){
-    side="SHORT";stop=Math.max(p[1].price,z.price)+line*.001;
-   }
-  }
- }
- if(!side||!stop||!Number.isFinite(stop))return null;
- const entry=last.c,risk=Math.abs(entry-stop);
- if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
- const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
- const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
- const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
- const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
- return {status:side,side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd,gapPoints,pattern:pattern.label};
+  if(!side||!stop||!Number.isFinite(stop))return null;
+  const entry=last.c,risk=Math.abs(entry-stop);
+  if(!risk||(side==="LONG"&&stop>=entry)||(side==="SHORT"&&stop<=entry))return null;
+  const sign=side==="LONG"?1:-1,t1=entry+sign*2*risk,t2raw=entry+sign*5*risk;
+  const opposing=side==="LONG"?hi.filter(p=>p.price>entry).map(p=>p.price):lo.filter(p=>p.price<entry).map(p=>p.price);
+  const next=side==="LONG"?(opposing.length?Math.min(...opposing):Infinity):(opposing.length?Math.max(...opposing):-Infinity);
+  const t2ok=side==="LONG"?next>=t2raw:next<=t2raw;
+  return {status:side,entry,stop,t1,t2:t2ok?t2raw:null,signalTime:last.t,md,wd,hd};
 }
 async function getCandles(symbol,interval,limit){
   let lastError;
   for(let attempt=0;attempt<4;attempt++){
     try{
-      const rows=await binanceJson(`/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`);
+      const r=await fetch(`${BASE}/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`,{headers:{Accept:"application/json"}});
+      if(!r.ok)throw new Error(`Binance HTTP ${r.status}`);
+      const rows=await r.json();
+      if(!Array.isArray(rows))throw new Error("Invalid Binance candle response");
       const out=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])}))
         .filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...x})=>x);
       const minimum=interval==="1M"?12:interval==="1w"?30:50;
@@ -103,46 +77,44 @@ async function getCandles(symbol,interval,limit){
   throw lastError;
 }
 async function main(){
-  const info=await binanceJson("/api/v3/exchangeInfo");
-  const coins=info.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&POPULAR_BASES.has(p.baseAsset)&&p.symbol===p.baseAsset+"USDT");
+  const infoRes=await fetch(BASE+"/api/v3/exchangeInfo");
+  if(!infoRes.ok)throw new Error("Binance exchangeInfo unavailable: "+infoRes.status);
+  const info=await infoRes.json();
+  const coins=info.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
   console.log(`Scanning ${coins.length} Binance USDT Spot pairs`);
-  let cursor=0,done=0,errors=0,skipped=0;
+  let cursor=0,done=0,errors=0;
   const found=[];
   async function worker(){
     while(cursor<coins.length){
       const item=coins[cursor++];
       try{
-        const [m,w,h4]=await Promise.all([
-          getCandles(item.symbol,"1M",120),
-          getCandles(item.symbol,"1w",160),
-          getCandles(item.symbol,"4h",180)
-        ]);
-        for(const [tf,h] of [["4H",h4]]){
-          const r=evaluateAlpha(m,w,h);
-          if(r)found.push({symbol:item.symbol,status:r.status,entryTF:tf,signalTime:r.signalTime});
-        }
-      }catch(e){if(String(e.message).includes("Insufficient completed candles")){skipped++;}else{errors++;console.warn(item.symbol,e.message);}}
+        const m=await getCandles(item.symbol,"1M",120);
+        const w=await getCandles(item.symbol,"1w",160);
+        const h4=await getCandles(item.symbol,"4h",180);
+        const r=evaluateAlpha(m,w,h4);
+        if(r)found.push({symbol:item.symbol,status:r.status,entryTF:"4H",signalTime:r.signalTime});
+      }catch(e){errors++;console.warn(item.symbol,e.message);}
       done++;
-      if(done%10===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; skipped ${skipped}; API errors ${errors}`);
-      await sleep(1500);
+      if(done%25===0)console.log(`Progress ${done}/${coins.length}; confirmed ${found.length}; errors ${errors}`);
+      await sleep(80);
     }
   }
   await Promise.all(Array.from({length:3},worker));
   const unique=new Map();
   for(const s of found){
-    const key=[s.symbol,s.status,s.entryTF,s.signalTime].join("|");
-    if(!unique.has(key))unique.set(key,s);
+    const key=[s.symbol,s.status,s.signalTime].join("|"),prev=unique.get(key);
+    if(!prev||s.entryTF==="4H")unique.set(key,s);
   }
   const signals=[...unique.values()];
-  console.log(`Scan complete: ${done} popular pairs, ${signals.length} confirmed setups, ${skipped} skipped for insufficient candle history, ${errors} API errors`);
+  console.log(`Scan complete: ${done} pairs, ${signals.length} confirmed setups, ${errors} pair errors`);
   let posted=0,duplicates=0,invalid=0;
   for(let i=0;i<signals.length;i+=30){
     const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:signals.slice(i,i+30)})});
     const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.ok)throw new Error("Signal publisher failed: "+(result.error||JSON.stringify(result)||response.status));
+    if(!response.ok||!result.ok)throw new Error("Signal publisher failed: "+(result.error||response.status));
     posted+=result.posted||0;duplicates+=result.duplicates||0;invalid+=result.invalid||0;
   }
-  console.log(JSON.stringify({pairs:done,confirmed:signals.length,posted,duplicates,invalid,skipped,scanErrors:errors}));
-  if(errors>Math.max(3,coins.length*.2))throw new Error("Too many Binance API errors; check Binance availability");
+  console.log(JSON.stringify({pairs:done,confirmed:signals.length,posted,duplicates,invalid,scanErrors:errors}));
+  if(errors>coins.length*.25)throw new Error("Too many Binance pair scan errors; check Binance availability");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
