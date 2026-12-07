@@ -35,21 +35,21 @@ Deno.serve(async(req:Request)=>{
     const prior=currentStatus;const claim=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id+"&status=eq."+prior,{method:"PATCH",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({status:"updating_sl"})});
     if(!claim.ok||!(await claim.json()).length)break;
     const msg="🛑 <b>LEARN WITH ALPHA · STOP LOSS HIT</b>\n\n<b>"+esc(row.symbol)+"</b> · "+(isLong?"🟢 LONG / BUY":"🔴 SHORT / SELL")+"\n<b>Entry:</b> "+fmt(Number(row.entry))+"\n<b>Stop Loss:</b> "+fmt(sl)+"\n<b>TP1:</b> "+fmt(t1)+"\n<b>TP2:</b> "+(t2===null?"Not confirmed":fmt(t2))+"\n\n<b>Status:</b> Stop Loss reached";
-    await send(bot,channel,msg);let pErr:string|null=null;try{if(!personal)throw new Error("Personal chat not configured");await send(bot,personal,msg)}catch(e){pErr=String(e)}
+    try{await send(bot,channel,msg)}catch(e){await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({status:prior})});throw e}let pErr:string|null=null;try{if(!personal)throw new Error("Personal chat not configured");await send(bot,personal,msg)}catch(e){pErr=String(e)}
     const patch=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({status:"stop_loss_hit",stop_loss_hit_at:new Date(bar.closeTime).toISOString(),last_checked_at:new Date(bar.closeTime).toISOString(),personal_telegram_error:pErr})});if(!patch.ok)throw new Error("Stop-loss state save failed");updates++;break;
    }
    if(!t1Hit&&firstHit){
     const claim=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id+"&status=eq.posted",{method:"PATCH",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({status:"updating_t1"})});
     if(!claim.ok||!(await claim.json()).length)break;
     const msg="🎯 <b>LEARN WITH ALPHA · TARGET 1 HIT</b>\n\n<b>"+esc(row.symbol)+"</b> · "+(isLong?"🟢 LONG / BUY":"🔴 SHORT / SELL")+"\n<b>Entry:</b> "+fmt(Number(row.entry))+"\n<b>Target 1:</b> "+fmt(t1)+"\n<b>Stop Loss:</b> "+fmt(sl)+"\n\n<b>Status:</b> Target 1 reached";
-    await send(bot,channel,msg);let pErr:string|null=null;try{if(!personal)throw new Error("Personal chat not configured");await send(bot,personal,msg)}catch(e){pErr=String(e)}
+    try{await send(bot,channel,msg)}catch(e){await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({status:"posted"})});throw e}let pErr:string|null=null;try{if(!personal)throw new Error("Personal chat not configured");await send(bot,personal,msg)}catch(e){pErr=String(e)}
     const patch=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({status:"target_1_hit",target_1_hit_at:new Date(bar.closeTime).toISOString(),last_checked_at:new Date(bar.closeTime).toISOString(),personal_telegram_error:pErr})});if(!patch.ok)throw new Error("Target-1 state save failed");t1Hit=true;currentStatus="target_1_hit";updates++;
    }
    if(t1Hit&&secondHit){
     const prior=currentStatus;const claim=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id+"&status=eq."+prior,{method:"PATCH",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({status:"updating_t2"})});
     if(!claim.ok||!(await claim.json()).length)break;
     const msg="🏆 <b>LEARN WITH ALPHA · TARGET 2 HIT</b>\n\n<b>"+esc(row.symbol)+"</b> · "+(isLong?"🟢 LONG / BUY":"🔴 SHORT / SELL")+"\n<b>Entry:</b> "+fmt(Number(row.entry))+"\n<b>Target 1:</b> "+fmt(t1)+"\n<b>Target 2:</b> "+fmt(t2 as number)+"\n\n<b>Status:</b> Target 2 reached";
-    await send(bot,channel,msg);let pErr:string|null=null;try{if(!personal)throw new Error("Personal chat not configured");await send(bot,personal,msg)}catch(e){pErr=String(e)}
+    try{await send(bot,channel,msg)}catch(e){await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({status:prior})});throw e}let pErr:string|null=null;try{if(!personal)throw new Error("Personal chat not configured");await send(bot,personal,msg)}catch(e){pErr=String(e)}
     const patch=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({status:"target_2_hit",target_2_hit_at:new Date(bar.closeTime).toISOString(),last_checked_at:new Date(bar.closeTime).toISOString(),personal_telegram_error:pErr})});if(!patch.ok)throw new Error("Target-2 state save failed");updates++;break;
    }
    const keep=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({last_checked_at:new Date(bar.closeTime).toISOString()})});if(!keep.ok)throw new Error("Monitor cursor update failed");
