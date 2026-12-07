@@ -851,7 +851,7 @@ async function load(){
   A=null;
   const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
   $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
-  $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → Daily → 1H bias → 4H entry";
+  $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → Daily → 1H bias → 15M setup → 5M/15M entry";
   $("#vSub").textContent="Press Start Analyzing to check your study rules.";
   ["#vCoin","#vStop","#vEntry","#vT1","#vT2"].forEach(id=>$(id).textContent="–");
   $("#alphaReason").textContent="Loading live market candles. Press Start Analyzing for the complete strategy check.";
@@ -1006,7 +1006,7 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const entryTF=confirms(candle5)?"5M":confirms(candle15)?"15M":null;
  const entryCandle=entryTF==="5M"?candle5:entryTF==="15M"?candle15:null;
  const entryBars=entryTF==="5M"?m5:m15,hi=pivots(entryBars,"high"),lo=pivots(entryBars,"low"),last=entryCandle||candle5;
- if(!entryCandle)blockers.push("Neither 15M nor 15M or 5M entry candle has closed in the 1H direction");
+ if(!entryCandle)blockers.push("Neither 5M nor 15M entry candle has closed in the 1H direction");
  const line=rays.daily?rayAt(rays.daily,last.t):NaN,gap=Math.abs(last.c-line);
  if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
  const zone=side?wickZone(m15,side==="long"?"low":"high",line):null;
