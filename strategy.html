@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <title>Learn with Alpha | Market analysis with clear long and short levels</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly, Daily, 1H direction, 15M setup and 5M entry, BRS/BLS trendlines, liquidity zones and candle confirmation.">
+<meta name="description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly, Daily, 1H direction, 15M setup and 15M or 5M entry, BRS/BLS trendlines, liquidity zones and candle confirmation.">
 <meta name="theme-color" content="#14183A">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3'%3E%3Cstop offset='0' stop-color='%23FFEDAA'/%3E%3Cstop offset='.6' stop-color='%23FFB020'/%3E%3Cstop offset='1' stop-color='%23D98200'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='38' font-weight='800' text-anchor='middle' fill='%2314183A' font-family='Arial'%3E%CE%B1%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Learn with Alpha | Market analysis with clear long and short levels">
-<meta property="og:description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly, Daily, 1H direction, 15M setup and 5M entry, BRS/BLS trendlines, liquidity zones and candle confirmation.">
+<meta property="og:description" content="Learn the free Learn with Alpha Strategy Engine: Monthly, Weekly, Daily, 1H direction, 15M setup and 15M or 5M entry, BRS/BLS trendlines, liquidity zones and candle confirmation.">
 <meta property="og:image" content="https://yourdomain.com/share-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script>(function(){var t=null;try{t=localStorage.getItem("lwa-theme")}catch(e){}if(!t){t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t);document.documentElement.classList.add("js")})();</script>
@@ -546,7 +546,7 @@ table{min-width:640px}
 <!-- LIVE CHART -->
 <section id="live" style="padding-top:20px"><div class="wrap">
   <h2>Charts, levels and reasons, together.</h2>
-  <p class="lead">Analysis follows your study: Monthly → Weekly → Daily → 1H BRS/BLS direction → 15M setup → 5M entry,, liquidity wicks and 2–3 candle confirmation.</p>
+  <p class="lead">Analysis follows your study: Monthly → Weekly → Daily → 1H BRS/BLS direction → 15M setup → 15M or 5M entry,, liquidity wicks and 2–3 candle confirmation.</p>
   <div class="panel">
     <div class="controls">
       <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
@@ -738,14 +738,14 @@ const STRATEGY = {
     "Identify liquidity zones where 2–3 candles show matching or similar wicks. Treat these areas as zones to watch, not automatic entry signals.",
     "Keep the original distance rule: 200–300 points is workable; around 500 points is a large gap and should be avoided. Price must stay within the 500-point Daily-Ray hard cap, and the liquidity cluster must be within both 300 points and 1.2% of the Daily Ray.",
     "Wait for a candle to close around the trendline and show rejection or a clear break. Look for candle context such as Doji, Hammer, Hanging Man or Three Soldiers; no single pattern is enough by itself.",
-    "Require 2 of the last 3 completed 15M candles to confirm the setup. Then use the latest completed 5M candle as the entry trigger: it must close in the 1H direction. If not, WAIT.",
+    "Require 2 of the last 3 completed 15M candles to confirm the setup. Use the latest completed 5M candle if it confirms; otherwise allow a completed 15M candle as the entry trigger. It must close in the 1H direction. If neither confirms, WAIT.",
     "Place the stop-loss beyond the relevant trendline so the setup is invalidated before the stop is reached. Do not widen the stop after entry.",
     "Plan targets with a minimum 1:2 risk-to-reward. The framework also tracks a second target around 1:5 when the chart structure allows it."
   ],
   numbers: [
     ["Brand", "Learn with Alpha"],
     ["Strategy", "Alpha Strategy Engine"],
-    ["Timeframe flow", "Monthly → Weekly → Daily → 1H bias → 15M setup → 5M entry"],
+    ["Timeframe flow", "Monthly → Weekly → Daily → 1H bias → 15M setup → 15M or 5M entry"],
     ["Key structure", "BRS resistance / BLS support"],
     ["Liquidity", "2–3 similar candle wicks"],
     ["Gap reference", "200–300 points workable · 500 large"],
@@ -764,7 +764,7 @@ const PROOF = [
 ];
 
 const PLANS = [
-  { name: "Alpha Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly, Daily, 1H direction, 15M setup and 5M entry", "Entry, stop-loss and target planning tools", "₹299 · 1 month of private Telegram signal access"], cta: "Get Full Access · ₹299" }
+  { name: "Alpha Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly, Daily, 1H direction, 15M setup and 15M or 5M entry", "Entry, stop-loss and target planning tools", "₹299 · 1 month of private Telegram signal access"], cta: "Get Full Access · ₹299" }
 ];
 
 const ABOUT = {
@@ -994,13 +994,19 @@ function structureSignal(a){
  events.sort((x,y)=>y.index-x.index);return events[0]||{side:null,label:"No recent BOS/CHoCH"};
 }
 function evaluateAlpha(m,w,d,h1,m15,m5){
- const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1],hi=pivots(m5,"high"),lo=pivots(m5,"low"),pattern=candleContext(m15),side=h1d==="up"?"long":h1d==="down"?"short":null,blockers=[];
+ const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),pattern=candleContext(m15),side=h1d==="up"?"long":h1d==="down"?"short":null,blockers=[];
  const chain=side?autoRayChain(m,w,d,side):null,rays=chain||{monthly:null,weekly:null,daily:null};
  if(!side)blockers.push("1H direction neutral; no trade");
  if(!chain)blockers.push("Fresh automatic BRS swing-point Ray chain is not confirmed");
  const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6),rayCount=[mt,wt,dt].filter(Boolean).length;
  if(!dt)blockers.push("New strategy requires Daily Ray retest");
  if(!mt&&!wt)blockers.push("New strategy requires Monthly or Weekly Ray confluence");
+ const candle15=m15[m15.length-1],candle5=m5[m5.length-1];
+ const confirms=c=>!!c&&(side==="long"?c.c>c.o:side==="short"?c.c< c.o:false);
+ const entryTF=confirms(candle5)?"5M":confirms(candle15)?"15M":null;
+ const entryCandle=entryTF==="5M"?candle5:entryTF==="15M"?candle15:null;
+ const entryBars=entryTF==="5M"?m5:m15,hi=pivots(entryBars,"high"),lo=pivots(entryBars,"low"),last=entryCandle||candle5;
+ if(!entryCandle)blockers.push("Neither 15M nor 15M or 5M entry candle has closed in the 1H direction");
  const line=rays.daily?rayAt(rays.daily,last.t):NaN,gap=Math.abs(last.c-line);
  if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
  const zone=side?wickZone(m15,side==="long"?"low":"high",line):null;
@@ -1009,8 +1015,7 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  if(zone&&line>0&&Math.abs(zone.price-line)/line>.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
  const q=m15.slice(-3),confirm=side==="long"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:side==="short"?q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o:false;
  if(!confirm)blockers.push("15M needs 2 of last 3 completed candles to confirm the setup");
- const entryCandle=last,entryTrigger=!!entryCandle&&(side==="long"?entryCandle.c>entryCandle.o:side==="short"?entryCandle.c<entryCandle.o:false);
- if(!entryTrigger)blockers.push("5M entry candle has not closed in the 1H direction; wait for the 5M close");
+
  const cl=m15.slice(-200).map(c=>c.c);let ema=0;cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
  if(cl.length<200)blockers.push("Not enough completed 15M candles for EMA 200");
  if((side==="long"&&m15[m15.length-1].c<ema)||(side==="short"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
@@ -1020,7 +1025,7 @@ function evaluateAlpha(m,w,d,h1,m15,m5){
  const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map(p=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(p=>p.price))+line*.001,risk=Math.abs(last.c-stop);
  if(!risk||(side==="long"&&stop>=last.c)||(side==="short"&&stop<=last.c))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["WAIT — invalid stop-loss calculation."]};
  const sign=side==="long"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="long"?hi.filter(p=>p.price>last.c).map(p=>p.price):lo.filter(p=>p.price<last.c).map(p=>p.price),next=side==="long"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="long"?next>=t2raw:next<=t2raw;
- return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:last.c,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayPoints:chain.points,gapPoints:gap,pattern:pattern.label,signalTime:last.t,entryTF:"5M",setupTF:"15M",reason:["1H direction: "+h1d+".","Fresh automatic BRS swing chain: M1 → M2 = W1 → W2 = D1 → D2.","Ray retests: "+rayCount+"/3; Daily mandatory, Monthly/Weekly confluence.","15M setup confirmed by 2 of last 3 candles; 5M entry candle closed in the 1H direction. Liquidity, EMA 200 and BOS/CHoCH passed.","Stop beyond liquidity/pivot; TP1 1:2; TP2 1:5 only if structure permits."]};
+ return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:last.c,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayPoints:chain.points,gapPoints:gap,pattern:pattern.label,signalTime:last.t,entryTF,setupTF:"15M",reason:["1H direction: "+h1d+".","Fresh automatic BRS swing chain: M1 → M2 = W1 → W2 = D1 → D2.","Ray retests: "+rayCount+"/3; Daily mandatory, Monthly/Weekly confluence.","15M setup confirmed by 2 of last 3 candles; entry candle closed on "+entryTF+" in the 1H direction. Liquidity, EMA 200 and BOS/CHoCH passed.","Stop beyond liquidity/pivot; TP1 1:2; TP2 1:5 only if structure permits."]};
 }
 async function loadBinanceSpotUniverse(){
   if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
@@ -1058,7 +1063,7 @@ async function runAlphaAnalysis(automatic=false){
         const idx=cursor++,item=SCAN_COINS[idx],symbol=item[0],binanceSymbol=item[3];
         try{
           const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["1d",180],["1h",220],["15m",220],["5m",220]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
-          const candidates=[{tf:"5M",data:d[5],result:evaluateAlpha(d[0],d[1],d[2],d[3],d[4],d[5])}];
+          const evaluated=evaluateAlpha(d[0],d[1],d[2],d[3],d[4],d[5]);const candidates=[{tf:evaluated.entryTF||"5M",data:evaluated.entryTF==="15M"?d[4]:d[5],result:evaluated}];
           scan[idx]={symbol,binanceSymbol,data:d,candidates,error:null};
         }catch(error){scan[idx]={symbol,binanceSymbol,data:null,candidates:[],error:error.message};}
         finally{completed++;const statusEl=$("#scanCount");if(statusEl)statusEl.textContent="Scanning Binance Spot pairs · "+completed+"/"+total+" checked";}
