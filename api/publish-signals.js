@@ -178,15 +178,15 @@ module.exports = async function publishAlphaSignals(req,res){
   if(!candidates.length)return json(res,200,{ok:true,posted:0,duplicates:0,invalid:0});
   if(candidates.length>30)return json(res,400,{ok:false,error:'Too many signals in one request'});
   const dbHeaders={apikey:secret,...(secret.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+secret}),'Content-Type':'application/json'};
-  let posted=0,duplicates=0,invalid=0,failed=0,raySyncFailed=0;
+  let posted=0,duplicates=0,invalid=0,failed=0,raySyncFailed=0;const invalidReasons={};const reject=(reason,symbol,details={})=>{invalid++;invalidReasons[reason]=(invalidReasons[reason]||0)+1;console.warn('ALPHA_PUBLISH_REJECT',JSON.stringify({symbol,reason,...details}));};
   for(const c of candidates){
     try{
       const symbol=String(c.symbol||'').toUpperCase(),tf=String(c.entryTF||'').toUpperCase(),expected=String(c.status||'').toUpperCase(),signalTime=Number(c.signalTime);
-      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||tf!=='5M'||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){invalid++;continue;}
+      if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||tf!=='5M'||!['LONG','SHORT'].includes(expected)||!Number.isFinite(signalTime)){reject('invalid_candidate_fields',symbol,{tf,expected,signalTime});continue;}
       const [m,w,d,h1,m15,m5]=await Promise.all([getCandles(symbol,'1M',120),getCandles(symbol,'1w',160),getCandles(symbol,'1d',300),getCandles(symbol,'1h',300),getCandles(symbol,'15m',300),getCandles(symbol,'5m',300)]);
       const baseVerified=evaluate(m,w,d,h1,m15,m5);
       const verified=baseVerified?{...baseVerified,chartData:m5.slice(-72).map(x=>({...x,time:new Date(x.t).toISOString()}))}:null;
-      if(!verified||verified.side!==expected||verified.signalTime!==signalTime){invalid++;continue;}
+      if(!verified){reject('publisher_strategy_recheck_failed',symbol,{expected,signalTime});continue;}if(verified.side!==expected){reject('direction_mismatch',symbol,{expected,actual:verified.side,signalTime,actualSignalTime:verified.signalTime});continue;}if(verified.signalTime!==signalTime){reject('5m_signal_time_changed',symbol,{expected,signalTime,actualSignalTime:verified.signalTime});continue;}
       const key=[symbol,tf,expected,signalTime].join('|');
       const ins=await fetch(base+'/rest/v1/alpha_telegram_signals?on_conflict=signal_key',{
         method:'POST',headers:{...dbHeaders,Prefer:'resolution=ignore-duplicates,return=representation'},
@@ -231,5 +231,5 @@ module.exports = async function publishAlphaSignals(req,res){
       }
     }catch(e){console.error('Alpha Telegram signal publish failed:',e.message);failed++;}
   }
-  return json(res,200,{ok:failed===0&&raySyncFailed===0,posted,duplicates,invalid,failed,raySyncFailed});
+  console.log('ALPHA_PUBLISH_SUMMARY',JSON.stringify({posted,duplicates,invalid,invalidReasons,failed,raySyncFailed}));return json(res,200,{ok:failed===0&&raySyncFailed===0,posted,duplicates,invalid,invalidReasons,failed,raySyncFailed});
 };
