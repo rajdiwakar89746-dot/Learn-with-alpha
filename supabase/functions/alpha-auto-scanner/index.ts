@@ -199,7 +199,8 @@ Deno.serve(async(req:Request)=>{
             "\n<b>Entry:</b> "+signal.entry+"\n<b>Stop Loss:</b> "+signal.stop+"\n<b>TP1 (1:2):</b> "+signal.t1+
             "\n<b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
             "\n\n<b>Ray retests:</b> Daily + "+(signal.rayCount>=2?"Monthly/Weekly confluence":"higher-timeframe confluence")+
-            "\n<b>EMA 200 positions:</b> "+["5M","15M","1H","4H"].map(tf=>tf+" "+signal.ema[tf].position+" ("+signal.ema[tf].bias+")").join(" · ")+
+            "\n<b>EMA 200 positions:</b> "+["5M","15M","1H","4H"].map(tf=>tf+" "+signal.ema[tf].position+" EMA:"+ (signal.ema[tf].value==null?"N/A":Number(signal.ema[tf].value).toFixed(4))+" Price:"+ (signal.ema[tf].price==null?"N/A":Number(signal.ema[tf].price).toFixed(4))+" ("+signal.ema[tf].bias+")").join(" | ")+
+            "\n<b>Multi-timeframe trend:</b> Monthly "+signal.md+" · Weekly "+signal.wd+" · Daily "+signal.dd+" · 1H "+signal.h1d+
             "\n<b>15M structure:</b> "+signal.structure+" · 15M EMA 200 passed · 2/3 candle confirmation"+
             "\n<b>Liquidity:</b> similar wicks confirmed · Daily Ray gap "+Number(signal.gapPoints).toFixed(2)+" points"+
             "\n<b>Pattern context:</b> "+signal.pattern+
