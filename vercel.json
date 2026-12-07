@@ -5,7 +5,7 @@
       "schedule": "5 0 * * *"
     },
     {
-      "path": "/api/send-daily-trade-report",
+      "path": "/api/daily-trade-report",
       "schedule": "30 13 * * *"
     }
   ]
