@@ -16,7 +16,7 @@ module.exports = async function publishAlphaSignals(req, res) {
         ...(serviceKey.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + serviceKey })
       };
       const fields = "id,market,symbol,direction,entry_timeframe,signal_time,entry,stop_loss,target_1,target_2,status,strategy_version,telegram_sent_at,target_1_hit_at,target_2_hit_at,stop_loss_hit_at,created_at";
-      const response = await fetch(base + "/rest/v1/alpha_market_scan_candidates?select=" + fields + "&order=signal_time.desc&limit=100", { headers });
+      const response = await fetch(base + "/rest/v1/alpha_market_scan_candidates?select=" + fields + "&strategy_version=eq.alpha_current&order=signal_time.desc&limit=100", { headers });
       if (!response.ok) throw new Error("Signal store query failed");
       return json(res, 200, { ok: true, signals: await response.json() });
     } catch (error) {
