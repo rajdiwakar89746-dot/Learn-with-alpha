@@ -82,6 +82,15 @@ function autoRayChain(m:any[],w:any[],d:any[],side:"long"|"short"){
   const monthly=ray(m1,m2),weekly=ray(w1,w2),daily=ray(d1,d2);
   return monthly&&weekly&&daily?{monthly,weekly,daily}:null;
 }
+function chartImageUrl(candles:any[],levels:{label:string;value:number}[],title:string){
+  const rows=candles.slice(-60),labels=rows.map((c:any)=>new Date(c.t).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"}));
+  const close=rows.map((c:any)=>Number(c.c));
+  const palette=["#facc15","#ef4444","#22c55e","#3b82f6"];
+  const datasets:any[]=[{label:"Price",data:close,borderColor:"#38bdf8",borderWidth:2,pointRadius:0,fill:false}];
+  levels.forEach((level:any,i:number)=>datasets.push({label:level.label+" "+Number(level.value).toPrecision(8),data:rows.map(()=>Number(level.value)),borderColor:palette[i%palette.length],borderWidth:1,borderDash:[5,4],pointRadius:0,fill:false}));
+  const config={type:"line",data:{labels,datasets},options:{plugins:{title:{display:true,text:title,color:"#ffffff",font:{size:18}},legend:{labels:{color:"#ffffff",boxWidth:14}}},scales:{x:{ticks:{color:"#cbd5e1",maxTicksLimit:8},grid:{color:"#334155"}},y:{ticks:{color:"#cbd5e1"},grid:{color:"#334155"}}}}};
+  return "https://quickchart.io/chart?width=1000&height=560&backgroundColor=%230b1220&format=png&chart="+encodeURIComponent(JSON.stringify(config));
+}
 function structureSignal(a:any[]){
   const highs=pivots(a,"high"),lows=pivots(a,"low");
   if(!highs.length||!lows.length)return {side:null,label:"No BOS/CHoCH"};
@@ -150,8 +159,8 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:an
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
   return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
 }
-async function telegram(token:string,payload:Record<string,unknown>){
-  const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+async function telegram(token:string,method:string,payload:Record<string,unknown>){
+  const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
   const d:any=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.description||"Telegram sendMessage failed");return d.result;
 }
 Deno.serve(async(req:Request)=>{
@@ -213,11 +222,12 @@ Deno.serve(async(req:Request)=>{
             "\n<b>Liquidity:</b> similar wicks confirmed · Daily Ray gap "+Number(signal.gapPoints).toFixed(2)+" points"+
             "\n<b>Pattern context:</b> "+signal.pattern+
             "\n\n<i>Monthly → Weekly → Daily → 1H → 15M → 5M. Completed candles only. Manage risk.</i>";
-          const sent=await telegram(bot,{chat_id:chat,text:caption,parse_mode:"HTML",disable_web_page_preview:true});
+          const photo=chartImageUrl(m5,[{label:"ENTRY",value:signal.entry},{label:"SL",value:signal.stop},{label:"TP1",value:signal.t1},...(signal.t2==null?[]:[{label:"TP2",value:signal.t2}])],signal.symbol.replace(/USDT$/,"")+"/USDT · ALPHA CURRENT STRATEGY");
+          const sent=await telegram(bot,"sendPhoto",{chat_id:chat,photo,caption,parse_mode:"HTML"});
           let personalSentAt:string|null=null,personalError:string|null=null;
-          if(personalChat){try{await telegram(bot,{chat_id:personalChat,text:caption,parse_mode:"HTML",disable_web_page_preview:true});personalSentAt=new Date().toISOString();}catch(e){personalError=String(e);}}
+          if(personalChat){try{await telegram(bot,"sendPhoto",{chat_id:personalChat,photo,caption,parse_mode:"HTML"});personalSentAt=new Date().toISOString();}catch(e){personalError=String(e);}}
           else{personalError="Personal Telegram chat is not configured";}
-          const patch=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?id=eq."+rows[0].id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({status:"posted",telegram_message_id:sent.message_id,telegram_message_type:"text",personal_telegram_sent_at:personalSentAt,personal_telegram_error:personalError,last_checked_at:new Date().toISOString()})});
+          const patch=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?id=eq."+rows[0].id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({status:"posted",telegram_message_id:sent.message_id,telegram_message_type:"photo",personal_telegram_sent_at:personalSentAt,personal_telegram_error:personalError,last_checked_at:new Date().toISOString()})});
           if(!patch.ok)throw new Error("Signal posted but database confirmation failed");
           posted++;
           await sleep(500);
