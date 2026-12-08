@@ -1,6 +1,29 @@
 const json = (res, status, body) => res.status(status).json(body);
 
 module.exports = async function publishAlphaSignals(req, res) {
+  if (req.method === "GET") {
+    const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+    const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
+    const anonKey = process.env.SUPABASE_ANON_KEY || "";
+    const auth = String(req.headers.authorization || "");
+    if (!base || !serviceKey || !anonKey) return json(res, 503, { ok: false, error: "Service configuration missing" });
+    if (!auth.startsWith("Bearer ")) return json(res, 401, { ok: false, error: "Login required" });
+    try {
+      const verified = await fetch(base + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: auth } });
+      if (!verified.ok) return json(res, 401, { ok: false, error: "Session expired" });
+      const headers = {
+        apikey: serviceKey,
+        ...(serviceKey.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + serviceKey })
+      };
+      const fields = "id,market,symbol,direction,entry_timeframe,signal_time,entry,stop_loss,target_1,target_2,status,strategy_version,telegram_sent_at,target_1_hit_at,target_2_hit_at,stop_loss_hit_at,created_at";
+      const response = await fetch(base + "/rest/v1/alpha_market_scan_candidates?select=" + fields + "&order=signal_time.desc&limit=100", { headers });
+      if (!response.ok) throw new Error("Signal store query failed");
+      return json(res, 200, { ok: true, signals: await response.json() });
+    } catch (error) {
+      console.error("Alpha signals read failed:", error.message);
+      return json(res, 502, { ok: false, error: "Signals are temporarily unavailable" });
+    }
+  }
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return json(res, 405, { ok: false, error: "POST required" });
