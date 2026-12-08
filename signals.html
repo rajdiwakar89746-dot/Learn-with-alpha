@@ -45,7 +45,7 @@ async function load(){
  const {data:{session}}=await db.auth.getSession();
  if(!session){$("signals").innerHTML='<div class="empty">Please log in to view Alpha signals.<br><br><a class="btn primary" href="/#login">Log in</a></div>';return}
  $("logout").hidden=false;
- const r=await fetch("/api/alpha-signals",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
+ const r=await fetch("/api/publish-signals",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
  const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"Unable to load signals");
  all=data.signals||[];render();$("notice").hidden=true;
 }
