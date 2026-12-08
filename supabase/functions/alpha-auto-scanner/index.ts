@@ -212,16 +212,12 @@ Deno.serve(async(req:Request)=>{
           const rows=await inserted.json();if(!rows.length){duplicates++;continue;}
           const label=signal.status==="LONG"?"🟢 LONG / BUY":"🔴 SHORT / SELL";
           const caption="⚡ <b>LEARN WITH ALPHA · ALPHA CURRENT STRATEGY</b>\n\n<b>"+signal.symbol.replace(/USDT$/,"")+"/USDT</b> · "+label+
-            "\n<b>Entry timeframe:</b> "+signal.entryTF+"\n<b>Setup timeframe:</b> 15M\n<b>Direction timeframe:</b> 1H ("+signal.h1d+")"+
-            "\n<b>Entry:</b> "+signal.entry+"\n<b>Stop Loss:</b> "+signal.stop+"\n<b>TP1 (1:2):</b> "+signal.t1+
-            "\n<b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
-            "\n\n<b>Ray retests:</b> Daily + "+(signal.rayCount>=2?"Monthly/Weekly confluence":"higher-timeframe confluence")+
-            "\n<b>EMA 200 positions:</b> "+["5M","15M","1H","4H"].map(tf=>tf+" "+signal.ema[tf].position+" EMA:"+ (signal.ema[tf].value==null?"N/A":Number(signal.ema[tf].value).toFixed(4))+" Price:"+ (signal.ema[tf].price==null?"N/A":Number(signal.ema[tf].price).toFixed(4))+" ("+signal.ema[tf].bias+")").join(" | ")+
-            "\n<b>Multi-timeframe trend:</b> Monthly "+signal.md+" · Weekly "+signal.wd+" · Daily "+signal.dd+" · 1H "+signal.h1d+
-            "\n<b>15M structure:</b> "+signal.structure+" · 15M EMA 200 passed · 2/3 candle confirmation"+
-            "\n<b>Liquidity:</b> similar wicks confirmed · Daily Ray gap "+Number(signal.gapPoints).toFixed(2)+" points"+
-            "\n<b>Pattern context:</b> "+signal.pattern+
-            "\n\n<i>Monthly → Weekly → Daily → 1H → 15M → 5M. Completed candles only. Manage risk.</i>";
+            "\n<b>Entry:</b> "+signal.entry+" · <b>SL:</b> "+signal.stop+
+            "\n<b>TP1 (1:2):</b> "+signal.t1+" · <b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
+            "\n<b>Entry TF:</b> "+signal.entryTF+" · <b>Setup:</b> 15M · <b>Bias:</b> 1H "+signal.h1d+
+            "\n<b>Ray:</b> Monthly → Weekly → Daily · <b>Structure:</b> "+signal.structure+
+            "\n<b>EMA 200:</b> 5M/15M/1H/4H confirmed · <b>Pattern:</b> "+signal.pattern+
+            "\n\n<i>Chart levels are shown in the attached photo. Manage risk responsibly.</i>";
           const photo=chartImageUrl(m5,[{label:"ENTRY",value:signal.entry},{label:"SL",value:signal.stop},{label:"TP1",value:signal.t1},...(signal.t2==null?[]:[{label:"TP2",value:signal.t2}])],signal.symbol.replace(/USDT$/,"")+"/USDT · ALPHA CURRENT STRATEGY");
           const sent=await telegram(bot,"sendPhoto",{chat_id:chat,photo,caption,parse_mode:"HTML"});
           let personalSentAt:string|null=null,personalError:string|null=null;
