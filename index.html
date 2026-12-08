@@ -20,12 +20,35 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
-    "name": "Learn With Alpha by Raj",
-    "alternateName": ["Learn With Alpha", "Chart by Raj"],
-    "founder": {"@type": "Person", "name": "Raj Shrivas"},
-    "url": "https://learn-with-alpha.vercel.app/",
-    "description": "Learn With Alpha by Raj is a Hindi-friendly educational platform founded by Raj Shrivas, focused on cryptocurrency and gold trading, technical analysis, price action, candlestick patterns, chart reading, trading strategies and risk management."
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        "@id": "https://learn-with-alpha.vercel.app/#organization",
+        "name": "Learn With Alpha",
+        "alternateName": ["Learn With Alpha by Raj", "Chart by Raj"],
+        "url": "https://learn-with-alpha.vercel.app/",
+        "founder": {"@id": "https://learn-with-alpha.vercel.app/#raj-shrivas"},
+        "sameAs": [
+          "https://www.instagram.com/raj_alpha_trader/",
+          "https://www.instagram.com/raj_lifestyless/",
+          "https://youtube.com/@learn_with_alpha_trader"
+        ],
+        "description": "Learn With Alpha is a Hindi-friendly educational platform founded by Raj Shrivas, focused on cryptocurrency and gold trading, technical analysis, price action, candlestick patterns, chart reading, trading strategies and risk management."
+      },
+      {
+        "@type": "Person",
+        "@id": "https://learn-with-alpha.vercel.app/#raj-shrivas",
+        "name": "Raj Shrivas",
+        "url": "https://learn-with-alpha.vercel.app/",
+        "jobTitle": "Founder of Learn With Alpha",
+        "worksFor": {"@id": "https://learn-with-alpha.vercel.app/#organization"},
+        "sameAs": [
+          "https://www.instagram.com/raj_alpha_trader/",
+          "https://www.instagram.com/raj_lifestyless/",
+          "https://youtube.com/@learn_with_alpha_trader"
+        ]
+      }
+    ]
   }
   </script>
   <style>
