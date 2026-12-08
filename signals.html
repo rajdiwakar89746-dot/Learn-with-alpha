@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b09"><meta name="robots" content="noindex,nofollow">
+<title>Live Signals | Learn With Alpha</title>
+<style>
+:root{--bg:#070b09;--panel:#0d1511;--green:#b6ff3b;--white:#f4f8f2;--muted:#a2afa5;--line:rgba(182,255,59,.18);--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#8cff2610,transparent 34%),var(--bg);color:var(--white);font:15px Inter,system-ui,Arial,sans-serif}
+a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+header{position:sticky;top:0;background:#070b09ee;border-bottom:1px solid #ffffff12;backdrop-filter:blur(16px);z-index:2}
+nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;letter-spacing:-.04em}.brand em{font-style:normal;color:var(--green)}
+.btn{border:1px solid var(--line);border-radius:999px;background:#101812;color:var(--white);padding:10px 15px;font-weight:800;cursor:pointer}.btn.primary{background:var(--green);color:#081006}
+main{padding:38px 0 70px}.eyebrow{color:var(--green);font-size:11px;font-weight:900;letter-spacing:.18em}.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:22px}.hero h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.06em;margin:8px 0}.muted{color:var(--muted);line-height:1.65}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.filter{border:1px solid #ffffff1c;background:#101812;color:#b7c2b8;border-radius:99px;padding:9px 14px;cursor:pointer;font-weight:800;font-size:12px}.filter.active{border-color:var(--green);color:var(--green);background:#b6ff3b16}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat,.signal{background:linear-gradient(145deg,#111b14,#0b100d);border:1px solid #ffffff16;border-radius:16px;padding:17px}.stat strong{display:block;color:var(--green);font-size:26px}.stat span,.small{color:var(--muted);font-size:12px}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.signal h3{margin:9px 0 5px;font-size:20px}.tag{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:5px 9px;color:var(--green);font-size:10px;font-weight:900;letter-spacing:.08em}.side.long{color:var(--green)}.side.short{color:var(--red)}.prices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.prices div{background:#ffffff08;border-radius:9px;padding:9px}.prices small{display:block;color:var(--muted);font-size:10px}.prices b{font-size:13px;overflow-wrap:anywhere}.empty{padding:34px;text-align:center;border:1px dashed #ffffff2b;border-radius:16px;color:var(--muted);grid-column:1/-1}
+.notice{margin:15px 0;padding:13px 15px;border:1px solid #ffd27a55;border-radius:12px;color:#f2d69a;font-size:12px;line-height:1.6}
+@media(max-width:680px){.hero{display:block}.hero .btn{margin-top:12px}.stats{grid-template-columns:1fr 1fr}.list{grid-template-columns:1fr}.prices{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav><a class="brand" href="/">LEARN WITH <em>ALPHA</em></a><div><a class="btn" href="/strategy.html">Strategy</a> <button class="btn" id="logout" hidden>Log out</button></div></nav></div></header>
+<main class="wrap">
+<section class="hero"><div><div class="eyebrow">ALPHA CURRENT STRATEGY · LIVE FEED</div><h1>Market Signals</h1><div class="muted">Confirmed Crypto, Forex and Gold setups. Signals are shown only after the Alpha strategy confirms them and the Telegram publisher records delivery.</div></div><button class="btn primary" id="refresh">Refresh</button></section>
+<div id="notice" class="notice" hidden></div>
+<div class="stats"><div class="stat"><strong id="total">—</strong><span>Recorded signals</span></div><div class="stat"><strong id="crypto">—</strong><span>Crypto</span></div><div class="stat"><strong id="fxgold">—</strong><span>Forex + Gold</span></div></div>
+<div class="filters"><button class="filter active" data-market="all">All markets</button><button class="filter" data-market="crypto">Crypto</button><button class="filter" data-market="forex">Forex</button><button class="filter" data-market="gold">Gold</button></div>
+<div id="signals" class="list"><div class="empty">Checking your login…</div></div>
+<p class="small" style="margin-top:18px">Auto-refreshes every 60 seconds · Market data can be indicative and may differ from your broker.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co","sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL");
+const $=id=>document.getElementById(id);let all=[],filter="all";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const price=n=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
+function render(){
+ const rows=filter==="all"?all:all.filter(x=>x.market===filter);
+ $("total").textContent=all.length;$("crypto").textContent=all.filter(x=>x.market==="crypto").length;$("fxgold").textContent=all.filter(x=>["forex","gold"].includes(x.market)).length;
+ $("signals").innerHTML=rows.length?rows.map(x=>{const status=x.target_2_hit_at?"TP2 HIT":x.target_1_hit_at?"TP1 HIT":x.stop_loss_hit_at?"SL HIT":x.status;return '<article class="signal"><span class="tag">'+esc(x.market.toUpperCase())+'</span> <span class="side '+(x.direction==="LONG"?"long":"short")+'">'+esc(x.direction)+'</span><h3>'+esc(x.symbol)+'</h3><div class="small">'+esc(x.entry_timeframe)+' entry · '+new Date(Number(x.signal_time)).toLocaleString()+'</div><div class="prices"><div><small>Entry</small><b>'+price(x.entry)+'</b></div><div><small>Stop loss</small><b>'+price(x.stop_loss)+'</b></div><div><small>TP1</small><b>'+price(x.target_1)+'</b></div><div><small>TP2</small><b>'+price(x.target_2)+'</b></div></div><div class="small">Status: '+esc(status)+' · Telegram: '+(x.telegram_sent_at?"Sent":"Not recorded")+'</div></article>'}).join(""):'<div class="empty">No confirmed signals recorded yet. The scanner will show a signal here only when all Alpha strategy rules pass.</div>';
+}
+async function load(){
+ $("signals").innerHTML='<div class="empty">Loading confirmed signals…</div>';
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){$("signals").innerHTML='<div class="empty">Please log in to view Alpha signals.<br><br><a class="btn primary" href="/#login">Log in</a></div>';return}
+ $("logout").hidden=false;
+ const r=await fetch("/api/alpha-signals",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
+ const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"Unable to load signals");
+ all=data.signals||[];render();$("notice").hidden=true;
+}
+$("refresh").addEventListener("click",()=>load().catch(e=>{$("notice").hidden=false;$("notice").textContent=e.message}));
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();location.reload()});
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.market;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));
+load().catch(e=>{$("signals").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("notice").hidden=false;$("notice").textContent=e.message});
+setInterval(()=>load().catch(()=>{}),60000);
+</script>
+</body></html>
