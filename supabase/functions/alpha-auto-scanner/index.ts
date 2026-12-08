@@ -211,7 +211,7 @@ Deno.serve(async(req:Request)=>{
           if(!inserted.ok)throw new Error("Signal insert HTTP "+inserted.status);
           const rows=await inserted.json();if(!rows.length){duplicates++;continue;}
           const label=signal.status==="LONG"?"🟢 LONG / BUY":"🔴 SHORT / SELL";
-          const caption="⚡ <b>LEARN WITH ALPHA · ALPHA STRATEGY</b>\n\n<b>"+signal.symbol.replace(/USDT$/,"")+"/USDT</b> · "+label+
+          const caption="⚡ <b>LEARN WITH ALPHA · ALPHA CURRENT STRATEGY</b>\n\n<b>"+signal.symbol.replace(/USDT$/,"")+"/USDT</b> · "+label+
             "\n<b>Entry timeframe:</b> "+signal.entryTF+"\n<b>Setup timeframe:</b> 15M\n<b>Direction timeframe:</b> 1H ("+signal.h1d+")"+
             "\n<b>Entry:</b> "+signal.entry+"\n<b>Stop Loss:</b> "+signal.stop+"\n<b>TP1 (1:2):</b> "+signal.t1+
             "\n<b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
