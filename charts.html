@@ -1,7 +1,41 @@
 <!DOCTYPE html>
 <html lang="hi" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ProCharts</title>
+<title>Learn With Alpha Charts | Free Crypto &amp; Gold Charting Tools</title>
+<meta name="description" content="Explore free crypto and gold charts in Hindi with candlesticks, technical indicators, drawing tools, replay practice and market analysis tools.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://learn-with-alpha.vercel.app/charts.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn With Alpha">
+<meta property="og:title" content="Learn With Alpha Charts | Crypto &amp; Gold">
+<meta property="og:description" content="Free crypto and gold charting tools for learning candlesticks, technical analysis and price action in Hindi.">
+<meta property="og:url" content="https://learn-with-alpha.vercel.app/charts.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Learn With Alpha Charts | Crypto &amp; Gold">
+<meta name="twitter:description" content="Explore crypto and gold charts, indicators and drawing tools with Learn With Alpha.">
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebPage",
+  "name":"Learn With Alpha Charts",
+  "url":"https://learn-with-alpha.vercel.app/charts.html",
+  "description":"An educational chart workspace for studying cryptocurrency and gold markets, candlesticks, technical indicators, trendlines and price action.",
+  "isPartOf":{"@type":"WebSite","name":"Learn With Alpha","url":"https://learn-with-alpha.vercel.app/"},
+  "about":[
+    {"@type":"Thing","name":"Cryptocurrency charts"},
+    {"@type":"Thing","name":"Gold market charts"},
+    {"@type":"Thing","name":"Technical analysis"},
+    {"@type":"Thing","name":"Candlestick charts"}
+  ],
+  "author":{"@type":"Person","name":"Raj Shrivas"}
+}
+</script>
+<style>
+#seo-info{position:fixed;right:12px;bottom:42px;z-index:101;width:min(360px,calc(100vw - 70px));max-height:42vh;overflow:auto;background:#101820;color:#e8edf5;border:1px solid #394657;border-radius:10px;padding:8px 12px;font:13px/1.5 system-ui,sans-serif;box-shadow:0 5px 22px #0008}
+#seo-info summary{cursor:pointer;font-weight:700;color:#b6ff3b}
+#seo-info p{margin:8px 0;color:#d1d7e0}
+#seo-info a{color:#b6ff3b}
+</style>
 <style>
 :root{--bg:#fff;--pn:#fff;--tx:#131722;--mu:#787b86;--bd:#e0e3eb;--gr:#f0f3fa;--hv:#f0f3fa;--ac:#2962ff;--up:#089981;--dn:#f23645;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--pn:#000;--tx:#d1d4dc;--bd:#222;--gr:#191c27;--hv:#1a1a1a}}
@@ -166,14 +200,20 @@ input[type=color]{width:30px;height:28px;border:0;padding:0;background:none}
 .tsp2{align-self:stretch}
 </style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Cpath d='M6 22l6-8 5 5 9-12' stroke='%2326a69a' stroke-width='3' fill='none'/%3E%3C/svg%3E"></head><body>
 <div id="app">
-<div id="top"><select id="sy"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option></select><span id="px"></span><span id="tfb"></span><select id="tf" style="display:none"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option selected>1D</option></select><select id="ds"><option value="auto">⚡ Auto</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="kucoin">KuCoin</option><option value="bitget">Bitget</option><option value="mexc">MEXC</option><option value="gate">Gate.io</option><option value="coinbase">Coinbase</option><option value="kraken">Kraken</option><option value="htx">HTX</option></select><select id="ct"><option value="candle">Candles</option><option value="hollow">Hollow Candles</option><option value="ha">Heikin Ashi</option><option value="bar">Bars</option><option value="line">Line</option><option value="area">Area</option><option value="renko">Renko</option><option value="kagi">Kagi</option></select></div>
+<div id="top"><select id="sy" aria-label="Market symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option></select><span id="px"></span><span id="tfb"></span><select id="tf" style="display:none"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option selected>1D</option></select><select id="ds" aria-label="Market data source"><option value="auto">⚡ Auto</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="kucoin">KuCoin</option><option value="bitget">Bitget</option><option value="mexc">MEXC</option><option value="gate">Gate.io</option><option value="coinbase">Coinbase</option><option value="kraken">Kraken</option><option value="htx">HTX</option></select><select id="ct" aria-label="Chart type"><option value="candle">Candles</option><option value="hollow">Hollow Candles</option><option value="ha">Heikin Ashi</option><option value="bar">Bars</option><option value="line">Line</option><option value="area">Area</option><option value="renko">Renko</option><option value="kagi">Kagi</option></select></div>
 <div id="main">
 <div id="tbw"><div id="tg" title="Drag to move · double-click: horizontal/vertical"></div><div id="tb"></div></div>
 <div id="cv"><canvas id="c"></canvas><div id="lg"></div><div id="hint"></div>
-<div id="sty"><input type="color" id="sc" value="#2962ff"><select id="sw"><option>1</option><option selected>2</option><option>3</option><option>4</option></select><button id="sd" title="Dashed"></button><button id="sx" title="Delete"></button></div>
+<div id="sty"><input type="color" id="sc" value="#2962ff"><select id="sw" aria-label="Drawing line width"><option>1</option><option selected>2</option><option>3</option><option>4</option></select><button id="sd" title="Dashed"></button><button id="sx" title="Delete"></button></div>
 <input id="ti" placeholder="Type here, press Enter" maxlength="80"><div id="otp"></div><div id="dlg"><div id="dbd"></div></div></div>
 <div id="fly"></div>
 </div><div id="bb"><span id="rg"></span><span style="flex:1"></span><span id="clk"></span><button id="tz">UTC</button><button id="lgb">Log</button><button id="pcb">%</button></div></div>
+<details id="seo-info">
+<summary>About Learn With Alpha Charts</summary>
+<p>Learn With Alpha Charts is an educational chart workspace for people learning to study cryptocurrency and gold markets. Explore supported market symbols, candlestick views and timeframes, then practice reading price movement and market structure.</p>
+<p>Use the available chart tools to study trendlines, support and resistance, technical indicators and price action. Replay and demo-style tools, where available, can help learners review how a chart setup develops and practice planning risk before considering a trade.</p>
+<p>Charts and indicators are learning tools, not guaranteed trading signals or promises of profit. Market data availability can vary by symbol and data provider. Learn the site's <a href="/strategy.html">crypto trading strategy in Hindi</a> or visit the <a href="/chart-by-raj.html">Learn With Alpha chart guide</a>.</p>
+</details>
 <script>
 'use strict';window.SRC=document.documentElement.outerHTML;
 const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d'),fly=$('#fly'),tb=$('#tb'),ti=$('#ti'),sty=$('#sty'),lg=$('#lg'),hint=$('#hint');
