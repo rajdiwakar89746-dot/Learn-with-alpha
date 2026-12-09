@@ -3,7 +3,7 @@ from pathlib import Path
 from google import genai
 import edge_tts
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 VOICE = os.getenv("TTS_VOICE", "hi-IN-MadhurNeural")
 OUT = Path("out")
 OUT.mkdir(exist_ok=True)
