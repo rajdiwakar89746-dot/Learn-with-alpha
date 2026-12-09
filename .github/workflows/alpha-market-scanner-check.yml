@@ -1,0 +1,32 @@
+name: Alpha market scanner checks
+
+on:
+  push:
+    branches:
+      - feature/top50-crypto-forex-scanner
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/alpha-global-market-scanner/**"
+      - ".github/workflows/alpha-market-scanner-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Format sources
+        run: deno fmt supabase/functions/alpha-global-market-scanner
+      - name: Type check
+        run: deno check --node-modules-dir=auto supabase/functions/alpha-global-market-scanner/index.ts supabase/functions/alpha-global-market-scanner/target-monitor.ts
+      - name: Formatter tests
+        run: deno test --node-modules-dir=auto --allow-read supabase/functions/alpha-global-market-scanner/telegram-format.test.ts
+      - name: Live provider smoke tests
+        run: deno test --node-modules-dir=auto --allow-net=biquote.io,query1.finance.yahoo.com,data-api.binance.vision supabase/functions/alpha-global-market-scanner/provider-smoke.test.ts
