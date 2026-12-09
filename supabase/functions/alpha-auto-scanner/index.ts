@@ -145,7 +145,7 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:an
     if(side==="long"&&e.position!=="ABOVE")blockers.push(tf+" EMA 200 filter failed: LONG requires price above EMA 200");
     if(side==="short"&&e.position!=="BELOW")blockers.push(tf+" EMA 200 filter failed: SHORT requires price below EMA 200");
   }
-  if(pattern.side!==String(side||"").toUpperCase())blockers.push("15M candlestick confirmation missing: LONG requires Hammer or Three Soldiers; SHORT requires Hanging Man");
+  // 15M named candlestick-pattern gate removed; 15M directional close confirmation remains.
   const structure=structureSignal(m15);
   if(structure.side!==String(side||"").toUpperCase())blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
   if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,reason:blockers,pattern:pattern.label};
