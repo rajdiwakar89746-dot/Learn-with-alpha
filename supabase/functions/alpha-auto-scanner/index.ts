@@ -61,26 +61,23 @@ function candleContext(arr:any[]){
   return {doji,hammer,hangingMan,threeSoldiers,side,label:doji?"Doji":hammer?"Hammer":hangingMan?"Hanging Man":threeSoldiers?"Three Soldiers":"No named pattern"};
 }
 function rayAt(r:any,t:number){return r&&r.dt?r.p1+(r.p2-r.p1)*(t-r.t1)/r.dt:NaN;}
-function rayRetest(arr:any[],r:any,side:"long"|"short",count:number){
-  return !!(r&&arr.slice(-count).some((c:any)=>{if(c.t<=r.t2)return false;const p=rayAt(r,c.t);return side==="long"?c.l<=p+300&&c.c>=p-300:c.h>=p-300&&c.c<=p+300;}));
+function rayRetest(arr:any[],rays:any[],side:"long"|"short",count:number){
+  if(!Array.isArray(rays)||!rays.length)return false;
+  return rays.some((r:any)=>arr.slice(-count).some((c:any)=>{if(c.t<=r.t2)return false;const p=rayAt(r,c.t);return side==="long"?c.l<=p+300&&c.c>=p-300:c.h>=p-300&&c.c<=p+300;}));
 }
 function autoRayChain(m:any[],w:any[],d:any[],side:"long"|"short"){
-  const kind=side==="long"?"low":"high",valid=(a:any,b:any)=>side==="long"?b.price>a.price:b.price<a.price;
-  const mp=pivots(m,kind);if(mp.length<2)return null;
-  let pair:any=null;
-  for(let i=mp.length-1;i>0;i--){if(valid(mp[i-1],mp[i])){pair=[mp[i-1],mp[i]];break;}}
-  if(!pair)return null;
+  const kind=side==="long"?"low":"high";
   const point=(arr:any[],p:any)=>({t:arr[p.i].t,price:p.price});
-  const m1=point(m,pair[0]),m2=point(m,pair[1]);
-  const wp=pivots(w,kind).filter((p:any)=>w[p.i].t>m2.t&&valid({price:m2.price},p));
-  if(!wp.length)return null;
-  const w2p=wp[wp.length-1],w1={t:m2.t,price:m2.price},w2=point(w,w2p);
-  const dp=pivots(d,kind).filter((p:any)=>d[p.i].t>w2.t&&valid({price:w2.price},p));
-  if(!dp.length)return null;
-  const d2=point(d,dp[dp.length-1]),d1={t:w2.t,price:w2.price};
-  const ray=(a:any,b:any)=>b.t>a.t?{t1:a.t,t2:b.t,p1:a.price,p2:b.price,dt:b.t-a.t}:null;
-  const monthly=ray(m1,m2),weekly=ray(w1,w2),daily=ray(d1,d2);
-  return monthly&&weekly&&daily?{monthly,weekly,daily}:null;
+  const connect=(arr:any[])=>{
+    const ps=pivots(arr,kind),lines:any[]=[];
+    for(let i=1;i<ps.length;i++){
+      const a=point(arr,ps[i-1]),b=point(arr,ps[i]);
+      if(b.t>a.t)lines.push({t1:a.t,t2:b.t,p1:a.price,p2:b.price,dt:b.t-a.t});
+    }
+    return lines;
+  };
+  const monthly=connect(m),weekly=connect(w),daily=connect(d);
+  return monthly.length&&weekly.length&&daily.length?{monthly,weekly,daily}:null;
 }
 function chartImageUrl(candles:any[],levels:{label:string;value:number}[],title:string){
   const rows=candles.slice(-60),labels=rows.map((c:any)=>new Date(c.t).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"}));
@@ -113,16 +110,18 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:an
   const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1];
   const pattern=candleContext(m15);
   const side=h1d==="up"?"long":h1d==="down"?"short":null,blockers:string[]=[];
-  // Build both independent directional chains on every scan: bullish uses swing lows;
-  // bearish uses swing highs. Each chain is linked M1→M2, W1=M2→W2, D1=W2→D2.
+  // Connect every consecutive confirmed swing point on each timeframe.
+  // Bullish uses Swing Low → next Swing Low; bearish uses Swing High → next Swing High.
+  // Existing 5-candle pivot/BRS point detection is unchanged.
   const rayChains={bullish:autoRayChain(m,w,d,"long"),bearish:autoRayChain(m,w,d,"short")};
-  const chain=side?rayChains[side==="long"?"bullish":"bearish"]:null,rays=chain||{monthly:null,weekly:null,daily:null};
+  const chain=side?rayChains[side==="long"?"bullish":"bearish"]:null,rays=chain||{monthly:[],weekly:[],daily:[]};
   if(!side)blockers.push("1H direction neutral; no trade");
   if(!chain)blockers.push("Fresh automatic BRS swing-point Ray chain is not confirmed");
   const mt=rayRetest(m,rays.monthly,side||"long",3),wt=rayRetest(w,rays.weekly,side||"long",4),dt=rayRetest(d,rays.daily,side||"long",6),rayCount=[mt,wt,dt].filter(Boolean).length;
   if(!dt)blockers.push("Daily Ray retest is mandatory");
   if(!mt&&!wt)blockers.push("Monthly or Weekly Ray retest confluence is required");
-  const line=rays.daily?rayAt(rays.daily,last.t):NaN,gap=Math.abs(last.c-line);
+  const activeDailyRay=rays.daily.filter((r:any)=>r.t2<=last.t).sort((a:any,b:any)=>b.t2-a.t2)[0]||null;
+  const line=activeDailyRay?rayAt(activeDailyRay,last.t):NaN,gap=Math.abs(last.c-line);
   if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
   const zone=side?wickZone(m15,side==="long"?"low":"high",line):null;
   if(!zone||zone.count<2)blockers.push("At least two similar 15M liquidity wicks are required");
