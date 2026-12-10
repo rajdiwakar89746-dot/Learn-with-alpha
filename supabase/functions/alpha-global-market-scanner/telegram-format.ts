@@ -11,6 +11,7 @@ export type AlphaSignalFormatInput = {
   structure: string;
   pattern: string;
   rayCount: number;
+  ema5: string;
   ema15: string;
   ema1h: string;
   ema4h: string;
@@ -40,7 +41,7 @@ export function formatAlphaTelegramSignal(input: AlphaSignalFormatInput, pointSi
   const rr1 = Math.abs(input.target1 - input.entry) / Math.abs(input.entry - input.stop);
   const rr2 = input.target2 === null ? null : Math.abs(input.target2 - input.entry) / Math.abs(input.entry - input.stop);
   const date = new Date(input.signalTime).toISOString().replace("T", " ").slice(0, 16) + " UTC";
-  const marketLabel = crypto ? "Crypto • Top 10 non-stablecoin pairs by 24h quote volume" : input.market === "GOLD" ? "Gold • XAU/USD" : "Forex • 10 major currency pairs";
+  const marketLabel = crypto ? "Crypto • Top 50 non-stablecoin pairs by 24h quote volume" : input.market === "GOLD" ? "Gold • XAU/USD" : "Forex • 10 major currency pairs";
   const target2 = input.target2 === null
     ? "⏳ <b>TP2:</b> Not confirmed — structure resistance/support"
     : `🎯 <b>TP2 (1:${rr2?.toFixed(0)}):</b> ${price(input.target2, pointSize, input.market)}`;
@@ -58,7 +59,7 @@ export function formatAlphaTelegramSignal(input: AlphaSignalFormatInput, pointSi
     `⏱️ <b>Entry TF:</b> ${input.entryTf}  |  <b>Setup:</b> ${input.setupTf}`,
     `🧭 <b>Structure:</b> ${input.structure}`,
     `📈 <b>Pattern:</b> ${input.pattern}`,
-    `📐 <b>EMA 200:</b> 15M ${input.ema15} • 1H ${input.ema1h} • 4H ${input.ema4h}`,
+    `📐 <b>EMA 200:</b> 5M ${input.ema5} • 15M ${input.ema15} • 1H ${input.ema1h} • 4H ${input.ema4h}`,
     `🪜 <b>Ray confirmations:</b> ${input.rayCount}/3 (Monthly–Weekly–Daily)`,
     `🏅 <b>Universe rank:</b> #${input.rank}`,
     `🕒 <b>Signal time:</b> ${date}`,
