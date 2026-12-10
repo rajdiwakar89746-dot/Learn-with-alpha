@@ -19,7 +19,7 @@ async function verifyOwner(req, base, anonKey) {
 
 module.exports = async function publishAlphaSignals(req, res) {
   if (req.method === "GET") {
-    const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+    const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
     const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
     const anonKey = process.env.SUPABASE_ANON_KEY || "";
     if (!base || !serviceKey || !anonKey) return json(res, 503, { ok: false, error: "Service configuration missing" });
