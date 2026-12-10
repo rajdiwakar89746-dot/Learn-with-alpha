@@ -176,7 +176,9 @@ Deno.serve(async(req:Request)=>{
     const personalChat=chatLookup.ok?String(await chatLookup.json()||""):"";
     const payload:any=await req.json().catch(()=>({})),shards=Math.max(1,Math.min(4,Number(payload.shards)||4)),shard=Math.max(0,Math.min(shards-1,Number(payload.shard)||0)),dryRun=payload.dry_run===true;
     const info:any=await binance("/api/v3/exchangeInfo");
-    const coins=info.symbols.filter((p:any)=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
+    const fixedCryptoPairs=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","BNBUSDT"];
+    const coins=fixedCryptoPairs.map(symbol=>info.symbols.find((p:any)=>p.symbol===symbol&&p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true)).filter(Boolean);
+    if(coins.length!==5)throw new Error("Required five-pair crypto universe unavailable: "+fixedCryptoPairs.filter(symbol=>!coins.some((p:any)=>p.symbol===symbol)).join(", "));
     const work=coins.filter((_:any,i:number)=>i%shards===shard);
     let cursor=0,scanned=0,errors=0,skipped=0,posted=0,duplicates=0,failed=0;
     const found:any[]=[],samples:string[]=[];
