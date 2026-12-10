@@ -9,7 +9,7 @@ type Sym={symbol:string,market:"CRYPTO"|"FOREX"|"GOLD",rank:number,activity:numb
 const num=(v:any)=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
 async function getJson(url:string):Promise<any>{let err:any;for(let i=0;i<3;i++){try{const r=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0 AlphaScanner"},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}catch(e){err=e;await sleep(400*(i+1))}}throw err}
 async function bn(path:string){let err:any;for(const base of BINANCE){try{return await getJson(base+path)}catch(e){err=e}}throw err}
-async function cryptoUniverse():Promise<Sym[]>{const [info,tickers]=await Promise.all([bn("/api/v3/exchangeInfo"),bn("/api/v3/ticker/24hr")]);const tm=new Map((Array.isArray(tickers)?tickers:[]).map((x:any)=>[x.symbol,x]));const stableBases=new Set(["USDT","USDC","FDUSD","TUSD","USDP","DAI","BUSD","USDE","PYUSD","EUR","EURI","USDS","USD1","RLUSD","USTC","UST","AEUR","USDD","FRAX","LUSD","GUSD","XAUT","PAXG"]);const nonCryptoBases=new Set(["NVDAB","TSLA","AAPL","GOOGL","AMZN","MSFT","META","COIN","MSTR","SPY","QQQ"]);return (info.symbols||[]).filter((s:any)=>s.status==="TRADING"&&s.quoteAsset==="USDT"&&s.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(s.symbol)&&!stableBases.has(s.baseAsset)&&!nonCryptoBases.has(s.baseAsset)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(s.symbol)).map((s:any)=>{const t:any=tm.get(s.symbol),f=s.filters?.find((x:any)=>x.filterType==="PRICE_FILTER"),p=num(f?.tickSize);return {symbol:s.symbol,market:"CRYPTO" as const,activity:num(t?.quoteVolume)||0,activityBasis:"Binance 24h quoteVolume USDT; stablecoins excluded",pointSize:Number.isFinite(p)&&p>0?p:0.01}}).filter((x:any)=>x.activity>0).sort((a:any,b:any)=>b.activity-a.activity).slice(0,50).map((x:any,i:number)=>({...x,rank:i+1}))}
+async function cryptoUniverse():Promise<Sym[]>{const [info,tickers]=await Promise.all([bn("/api/v3/exchangeInfo"),bn("/api/v3/ticker/24hr")]);const tm=new Map((Array.isArray(tickers)?tickers:[]).map((x:any)=>[x.symbol,x]));const required=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","BNBUSDT"];const out:Sym[]=[];for(let i=0;i<required.length;i++){const symbol=required[i],s=(info.symbols||[]).find((x:any)=>x.symbol===symbol&&x.status==="TRADING"&&x.quoteAsset==="USDT"&&x.isSpotTradingAllowed===true);const t:any=tm.get(symbol);const f=s?.filters?.find((x:any)=>x.filterType==="PRICE_FILTER"),p=num(f?.tickSize);if(!s||!t||!(num(t.quoteVolume)>0))throw Error("Required crypto pair unavailable: "+symbol);out.push({symbol,market:"CRYPTO",rank:i+1,activity:num(t.quoteVolume),activityBasis:"Fixed requested crypto pair; Binance 24h quoteVolume USDT",pointSize:Number.isFinite(p)&&p>0?p:0.01});}return out;}
 async function forexUniverse():Promise<Sym[]>{
  const required=["EURUSD","USDJPY","GBPUSD","USDCAD","AUDUSD","USDCHF","USDCNH","NZDUSD","EURJPY","GBPJPY"];
  const d=await getJson("https://biquote.io/api/active");
@@ -22,11 +22,11 @@ async function forexUniverse():Promise<Sym[]>{
 async function goldUniverse():Promise<Sym[]>{
  const d=await getJson("https://biquote.io/api/symbols?type=Commodity&quotedWithinDays=7");
  const items=Array.isArray(d)?d:(Array.isArray(d?.items)?d.items:(Array.isArray(d?.data)?d.data:(Array.isArray(d?.symbols)?d.symbols:[])));
- const gold=items.map((x:any)=>({symbol:String(x.name||x.symbol||"").toUpperCase(),description:String(x.description||x.displayName||"").toLowerCase()}))
-  .filter((x:any)=>x.symbol&&(/^(XAU[A-Z0-9]*)$/.test(x.symbol)||x.description.includes("gold")))
-  .map((x:any)=>x.symbol).filter((x:string,i:number,a:string[])=>a.indexOf(x)===i).sort();
- if(!gold.length)throw Error("No gold instruments have quoted within the last 7 days");
- return gold.map((symbol:string,i:number)=>({symbol,market:"GOLD" as const,rank:i+1,activity:0,activityBasis:"BiQuote gold instrument; broker quote/tick data, not centralized futures volume",pointSize:0.01}));
+ const available=new Set(items.map((x:any)=>String(x.name||x.symbol||"").toUpperCase()));
+ const required=["XAUAUD","XAUEUR","XAUGBP","XAUUSD","XAUUSDT"];
+ const missing=required.filter(symbol=>!available.has(symbol));
+ if(missing.length)throw Error("Required five gold instruments unavailable: "+missing.join(", "));
+ return required.map((symbol:string,i:number)=>({symbol,market:"GOLD" as const,rank:i+1,activity:0,activityBasis:"Fixed existing BiQuote gold instrument; broker quote/tick data, not centralized futures volume",pointSize:0.01}));
 }
 function aggregateDaily(a:Bar[],kind:"week"|"month"):Bar[]{const groups=new Map<string,Bar>();for(const b of a){const d=new Date(b.t);let key:string;if(kind==="month")key=d.getUTCFullYear()+"-"+d.getUTCMonth();else{const monday=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-((d.getUTCDay()+6)%7)));key=monday.toISOString().slice(0,10)}const g=groups.get(key);if(!g)groups.set(key,{...b});else{g.h=Math.max(g.h,b.h);g.l=Math.min(g.l,b.l);g.c=b.c;g.v=(g.v||0)+(b.v||0)}}return [...groups.values()].sort((x,y)=>x.t-y.t)}
 async function biquoteBars(symbol:string,interval:string,limit:number):Promise<Bar[]>{const d=await getJson("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc?interval="+interval+"&limit="+limit);return (Array.isArray(d?.bars)?d.bars:[]).filter((b:any)=>b.isOpen!==true).map((b:any)=>({t:Date.parse(b.openTime),o:num(b.open),h:num(b.high),l:num(b.low),c:num(b.close),v:num(b.tickVolume)||0})).filter((b:Bar)=>Number.isFinite(b.t)&&[b.o,b.h,b.l,b.c].every(Number.isFinite)).sort((x:Bar,y:Bar)=>x.t-y.t)}
@@ -82,7 +82,7 @@ Deno.serve(async(req:Request)=>{
   const summaries:any[]=[];
   for(const mk of (market==="all"?["CRYPTO","FOREX","GOLD"]:[market.toUpperCase()])){
    const list=universe.filter(x=>x.market===mk);
-   if(mk==="GOLD"?list.length<1:mk==="CRYPTO"?list.length!==50:list.length!==10)throw Error(mk+" universe size invalid; received "+list.length);
+   if(mk==="GOLD"?list.length!==5:mk==="CRYPTO"?list.length!==5:list.length!==10)throw Error(mk+" universe size invalid; received "+list.length);
    let cursor=0,scanned=0,errors=0,skipped=0,sentChannel=0,sentPersonal=0;
    const setups:any[]=[],samples:string[]=[];
    async function worker(){
@@ -100,7 +100,7 @@ Deno.serve(async(req:Request)=>{
    await Promise.all(Array.from({length:mk==="FOREX"?2:3},worker));
    const selected=list.map(x=>({symbol:x.symbol,rank:x.rank,activity:x.activity,activityBasis:x.activityBasis,pointSize:x.pointSize}));
    const provider=mk==="CRYPTO"?"Binance Spot 24h quoteVolume":mk==="FOREX"?"BiQuote major FX symbols with 15M tickVolume proxy":"BiQuote gold instruments with quotes in the last 7 days";
-   const ins=await fetch(url+"/rest/v1/alpha_market_scan_runs",{method:"POST",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({market:mk.toLowerCase(),provider,universe_size:list.length,selected_symbols:selected,scanned,setups:setups.length,errors,skipped,strategy_version:VERSION,notes:{ranking:mk==="CRYPTO"?"Top 10 tradable Binance Spot USDT pairs by 24h quoteVolume; stablecoins excluded":mk==="FOREX"?"Fixed list of 10 major FX pairs; broker tick-volume is not centralized FX traded volume":"XAUUSD gold CFD feed",error_samples:samples}})});
+   const ins=await fetch(url+"/rest/v1/alpha_market_scan_runs",{method:"POST",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({market:mk.toLowerCase(),provider,universe_size:list.length,selected_symbols:selected,scanned,setups:setups.length,errors,skipped,strategy_version:VERSION,notes:{ranking:mk==="CRYPTO"?"Fixed five crypto pairs: BTC, ETH, SOL, XRP and BNB":mk==="FOREX"?"Fixed list of 10 major FX pairs; broker tick-volume is not centralized FX traded volume":"XAUUSD gold CFD feed",error_samples:samples}})});
    if(!ins.ok)throw Error("Scan run save failed "+ins.status+" "+(await ins.text()).slice(0,300));
    const run=(await ins.json())?.[0]?.id;if(!run)throw Error("Missing scan run id");
    for(const x of setups){
