@@ -82,7 +82,7 @@ Deno.serve(async(req:Request)=>{
   const summaries:any[]=[];
   for(const mk of (market==="all"?["CRYPTO","FOREX","GOLD"]:[market.toUpperCase()])){
    const list=universe.filter(x=>x.market===mk);
-   if(mk==="GOLD"?list.length<1:mk==="CRYPTO"?list.length!==50:list.length!==10)throw Error(mk+" universe size invalid; received "+list.length);
+   if(mk==="GOLD"?list.length!==5:mk==="CRYPTO"?list.length!==5:list.length!==10)throw Error(mk+" universe size invalid; received "+list.length);
    let cursor=0,scanned=0,errors=0,skipped=0,sentChannel=0,sentPersonal=0;
    const setups:any[]=[],samples:string[]=[];
    async function worker(){
