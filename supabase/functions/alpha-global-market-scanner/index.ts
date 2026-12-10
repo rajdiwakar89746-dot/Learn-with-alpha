@@ -100,7 +100,7 @@ Deno.serve(async(req:Request)=>{
    await Promise.all(Array.from({length:mk==="FOREX"?2:3},worker));
    const selected=list.map(x=>({symbol:x.symbol,rank:x.rank,activity:x.activity,activityBasis:x.activityBasis,pointSize:x.pointSize}));
    const provider=mk==="CRYPTO"?"Binance Spot 24h quoteVolume":mk==="FOREX"?"BiQuote major FX symbols with 15M tickVolume proxy":"BiQuote gold instruments with quotes in the last 7 days";
-   const ins=await fetch(url+"/rest/v1/alpha_market_scan_runs",{method:"POST",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({market:mk.toLowerCase(),provider,universe_size:list.length,selected_symbols:selected,scanned,setups:setups.length,errors,skipped,strategy_version:VERSION,notes:{ranking:mk==="CRYPTO"?"Top 10 tradable Binance Spot USDT pairs by 24h quoteVolume; stablecoins excluded":mk==="FOREX"?"Fixed list of 10 major FX pairs; broker tick-volume is not centralized FX traded volume":"XAUUSD gold CFD feed",error_samples:samples}})});
+   const ins=await fetch(url+"/rest/v1/alpha_market_scan_runs",{method:"POST",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({market:mk.toLowerCase(),provider,universe_size:list.length,selected_symbols:selected,scanned,setups:setups.length,errors,skipped,strategy_version:VERSION,notes:{ranking:mk==="CRYPTO"?"Top 50 tradable Binance Spot USDT pairs by 24h quoteVolume; stablecoins excluded":mk==="FOREX"?"Fixed list of 10 major FX pairs; broker tick-volume is not centralized FX traded volume":"XAUUSD gold CFD feed",error_samples:samples}})});
    if(!ins.ok)throw Error("Scan run save failed "+ins.status+" "+(await ins.text()).slice(0,300));
    const run=(await ins.json())?.[0]?.id;if(!run)throw Error("Missing scan run id");
    for(const x of setups){
