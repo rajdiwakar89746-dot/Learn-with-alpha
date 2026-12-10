@@ -175,8 +175,16 @@ Deno.serve(async(req:Request)=>{
     const chatLookup=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_get_report_chat_id",{method:"POST",headers,body:"{}",signal:AbortSignal.timeout(10000)});
     const personalChat=chatLookup.ok?String(await chatLookup.json()||""):"";
     const payload:any=await req.json().catch(()=>({})),shards=Math.max(1,Math.min(4,Number(payload.shards)||4)),shard=Math.max(0,Math.min(shards-1,Number(payload.shard)||0)),dryRun=payload.dry_run===true;
-    const info:any=await binance("/api/v3/exchangeInfo");
-    const coins=info.symbols.filter((p:any)=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
+    const [info,tickers]:any[]=await Promise.all([binance("/api/v3/exchangeInfo"),binance("/api/v3/ticker/24hr")]);
+    const tickerMap=new Map((Array.isArray(tickers)?tickers:[]).map((x:any)=>[x.symbol,x]));
+    const stableBases=new Set(["USDT","USDC","FDUSD","TUSD","USDP","DAI","BUSD","USDE","PYUSD","EUR","EURI","USDS","USD1","RLUSD","USTC","UST","AEUR","USDD","FRAX","LUSD","GUSD","XAUT","PAXG"]);
+    const nonCryptoBases=new Set(["NVDAB","TSLA","AAPL","GOOGL","AMZN","MSFT","META","COIN","MSTR","SPY","QQQ"]);
+    const coins=info.symbols.filter((p:any)=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!stableBases.has(p.baseAsset)&&!nonCryptoBases.has(p.baseAsset)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol))
+      .map((p:any)=>({symbol:p.symbol,quoteVolume:Number((tickerMap.get(p.symbol) as any)?.quoteVolume)||0}))
+      .filter((p:any)=>Number.isFinite(p.quoteVolume)&&p.quoteVolume>0)
+      .sort((a:any,b:any)=>b.quoteVolume-a.quoteVolume)
+      .slice(0,50);
+    if(coins.length!==50)throw new Error("Top 50 Binance USDT universe unavailable; received "+coins.length);
     const work=coins.filter((_:any,i:number)=>i%shards===shard);
     let cursor=0,scanned=0,errors=0,skipped=0,posted=0,duplicates=0,failed=0;
     const found:any[]=[],samples:string[]=[];
