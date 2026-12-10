@@ -1,16 +1,30 @@
 const json = (res, status, body) => res.status(status).json(body);
 
+const OWNER_EMAIL = "rajdiwakar89746@gmail.com";
+
+async function verifyOwner(req, base, anonKey) {
+  const auth = String(req.headers.authorization || "");
+  if (!auth.startsWith("Bearer ")) return false;
+  try {
+    const response = await fetch(base + "/auth/v1/user", {
+      headers: { apikey: anonKey, Authorization: auth }
+    });
+    if (!response.ok) return false;
+    const user = await response.json();
+    return String(user?.email || "").toLowerCase() === OWNER_EMAIL;
+  } catch {
+    return false;
+  }
+}
+
 module.exports = async function publishAlphaSignals(req, res) {
   if (req.method === "GET") {
-    const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+    const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
     const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
     const anonKey = process.env.SUPABASE_ANON_KEY || "";
-    const auth = String(req.headers.authorization || "");
     if (!base || !serviceKey || !anonKey) return json(res, 503, { ok: false, error: "Service configuration missing" });
-    if (!auth.startsWith("Bearer ")) return json(res, 401, { ok: false, error: "Login required" });
+    if (!(await verifyOwner(req, base, anonKey))) return json(res, 403, { ok: false, error: "Owner access required" });
     try {
-      const verified = await fetch(base + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: auth } });
-      if (!verified.ok) return json(res, 401, { ok: false, error: "Session expired" });
       const headers = {
         apikey: serviceKey,
         ...(serviceKey.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + serviceKey })
@@ -34,6 +48,9 @@ module.exports = async function publishAlphaSignals(req, res) {
   const anonKey = process.env.SUPABASE_ANON_KEY || "";
   if (!base || !serviceKey || !anonKey) {
     return json(res, 503, { ok: false, error: "Supabase configuration missing" });
+  }
+  if (!(await verifyOwner(req, base, anonKey))) {
+    return json(res, 403, { ok: false, error: "Owner access required" });
   }
 
   const replayPersonal = req.body?.replay_personal === true;
