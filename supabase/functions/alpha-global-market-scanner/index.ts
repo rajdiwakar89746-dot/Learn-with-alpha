@@ -22,11 +22,11 @@ async function forexUniverse():Promise<Sym[]>{
 async function goldUniverse():Promise<Sym[]>{
  const d=await getJson("https://biquote.io/api/symbols?type=Commodity&quotedWithinDays=7");
  const items=Array.isArray(d)?d:(Array.isArray(d?.items)?d.items:(Array.isArray(d?.data)?d.data:(Array.isArray(d?.symbols)?d.symbols:[])));
- const gold=items.map((x:any)=>({symbol:String(x.name||x.symbol||"").toUpperCase(),description:String(x.description||x.displayName||"").toLowerCase()}))
-  .filter((x:any)=>x.symbol&&(/^(XAU[A-Z0-9]*)$/.test(x.symbol)||x.description.includes("gold")))
-  .map((x:any)=>x.symbol).filter((x:string,i:number,a:string[])=>a.indexOf(x)===i).sort();
- if(!gold.length)throw Error("No gold instruments have quoted within the last 7 days");
- return gold.map((symbol:string,i:number)=>({symbol,market:"GOLD" as const,rank:i+1,activity:0,activityBasis:"BiQuote gold instrument; broker quote/tick data, not centralized futures volume",pointSize:0.01}));
+ const available=new Set(items.map((x:any)=>String(x.name||x.symbol||"").toUpperCase()));
+ const required=["XAUAUD","XAUEUR","XAUGBP","XAUUSD","XAUUSDT"];
+ const missing=required.filter(symbol=>!available.has(symbol));
+ if(missing.length)throw Error("Required five gold instruments unavailable: "+missing.join(", "));
+ return required.map((symbol:string,i:number)=>({symbol,market:"GOLD" as const,rank:i+1,activity:0,activityBasis:"Fixed existing BiQuote gold instrument; broker quote/tick data, not centralized futures volume",pointSize:0.01}));
 }
 function aggregateDaily(a:Bar[],kind:"week"|"month"):Bar[]{const groups=new Map<string,Bar>();for(const b of a){const d=new Date(b.t);let key:string;if(kind==="month")key=d.getUTCFullYear()+"-"+d.getUTCMonth();else{const monday=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-((d.getUTCDay()+6)%7)));key=monday.toISOString().slice(0,10)}const g=groups.get(key);if(!g)groups.set(key,{...b});else{g.h=Math.max(g.h,b.h);g.l=Math.min(g.l,b.l);g.c=b.c;g.v=(g.v||0)+(b.v||0)}}return [...groups.values()].sort((x,y)=>x.t-y.t)}
 async function biquoteBars(symbol:string,interval:string,limit:number):Promise<Bar[]>{const d=await getJson("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc?interval="+interval+"&limit="+limit);return (Array.isArray(d?.bars)?d.bars:[]).filter((b:any)=>b.isOpen!==true).map((b:any)=>({t:Date.parse(b.openTime),o:num(b.open),h:num(b.high),l:num(b.low),c:num(b.close),v:num(b.tickVolume)||0})).filter((b:Bar)=>Number.isFinite(b.t)&&[b.o,b.h,b.l,b.c].every(Number.isFinite)).sort((x:Bar,y:Bar)=>x.t-y.t)}
