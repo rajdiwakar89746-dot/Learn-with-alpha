@@ -40,7 +40,7 @@ export function formatAlphaTelegramSignal(input: AlphaSignalFormatInput, pointSi
   const rr1 = Math.abs(input.target1 - input.entry) / Math.abs(input.entry - input.stop);
   const rr2 = input.target2 === null ? null : Math.abs(input.target2 - input.entry) / Math.abs(input.entry - input.stop);
   const date = new Date(input.signalTime).toISOString().replace("T", " ").slice(0, 16) + " UTC";
-  const marketLabel = crypto ? "Crypto • Top 10 non-stablecoin pairs by 24h quote volume" : input.market === "GOLD" ? "Gold • XAU/USD" : "Forex • 10 major currency pairs";
+  const marketLabel = crypto ? "Crypto • BTC, ETH, SOL, XRP and BNB only" : input.market === "GOLD" ? "Gold • XAU/USD" : "Forex • 10 major currency pairs";
   const target2 = input.target2 === null
     ? "⏳ <b>TP2:</b> Not confirmed — structure resistance/support"
     : `🎯 <b>TP2 (1:${rr2?.toFixed(0)}):</b> ${price(input.target2, pointSize, input.market)}`;
