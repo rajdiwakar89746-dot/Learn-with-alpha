@@ -16,7 +16,7 @@ module.exports = async function trackRecord(req, res) {
   };
   try {
     const query = new URLSearchParams({
-      select: "symbol,direction,entry,target_1,target_2,status,target_1_hit_at,target_2_hit_at,created_at",
+      select: "symbol,direction,entry,target_1,target_2,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at,created_at",
       market: "eq.crypto",
       strategy_version: "eq.alpha_current",
       symbol: "in.(BTCUSDT,ETHUSDT,XRPUSDT,SOLUSDT,BNBUSDT)",
