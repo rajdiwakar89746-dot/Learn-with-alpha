@@ -124,6 +124,21 @@ header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:
 .v-foot{margin-top:18px;font-size:13px;color:#AEB4DA}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
 
+/* Light theme text contrast: only the hero analysis card and position calculator */
+:root:not([data-theme="dark"]) .verdict{color:#000}
+:root:not([data-theme="dark"]) .verdict .v-top,
+:root:not([data-theme="dark"]) .verdict .v-sub,
+:root:not([data-theme="dark"]) .verdict .v-levels small,
+:root:not([data-theme="dark"]) .verdict .v-foot{color:#111}
+:root:not([data-theme="dark"]) .verdict .v-levels div{background:rgba(0,0,0,.06)}
+:root:not([data-theme="dark"]) .verdict .v-call{color:#000}
+:root:not([data-theme="dark"]) .position-tool{color:#000}
+:root:not([data-theme="dark"]) .position-tool p,
+:root:not([data-theme="dark"]) .position-inputs label,
+:root:not([data-theme="dark"]) .position-levels small,
+:root:not([data-theme="dark"]) .position-note{color:#111}
+:root:not([data-theme="dark"]) .position-inputs input{color:#000}
+
 /* live chart */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:32px}
 .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:14px}
