@@ -1164,7 +1164,6 @@ async function runAlphaAnalysis(automatic=false){
     $("#vPair").textContent="Alpha Current Strategy · Website scan";
     $("#vSub").textContent=error.message||"Analysis could not be completed. No trade signal is shown.";
     $("#alphaReason").textContent="Scan unavailable: "+(error.message||"Unknown error");
-    if(positionTool)positionTool.hidden=true;
   }finally{
     alphaScanBusy=false;
     if(button){button.disabled=false;button.removeAttribute("aria-busy");button.textContent="Start Analyzing";}
