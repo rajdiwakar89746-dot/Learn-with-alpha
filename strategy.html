@@ -817,12 +817,8 @@ const ABOUT = {
   bio: "I’m Raj, founder of Learn with Alpha. I created this space to make crypto market analysis and chart-reading easier to understand through a clear, rule-based learning process.",
   points: ["Crypto market learning", "Price action & chart study", "Risk-aware trade planning"]
 };
-const TRACK = [                    // date, pair, view, entry, exit, result. Show losses as clearly as wins.
-  ["—", "BTC/USDT", "Long", "—", "—", "—"],
-  ["—", "ETH/USDT", "Short", "—", "—", "—"],
-  ["—", "SOL/USDT", "Long", "—", "—", "—"]
-];
-const TRACK_NOTE = "Every closed trade is listed here, wins and losses.";
+const TRACK = [];
+const TRACK_NOTE = "Only recorded TP-hit trades are shown. If SL was hit later, that is labelled too.";
 const TESTIMONIALS = [             // real students only, with their permission
   ["Write a real member's own words here.", "Member name", "City"],
   ["Add a second real comment here.", "Member name", "City"]
@@ -1880,11 +1876,40 @@ function storyUpdate(i){
 function storyRefresh(){ storyUpdate(storyI); }
 
 /* ---------- small effects: reveal on scroll, card tilt, number counters, live backgrounds ---------- */
+async function loadTrackRecord(){
+  const body=$("#trackRows"),note=$("#trackNote");
+  if(!body||!note)return;
+  body.innerHTML='<tr><td colspan="6">Loading verified TP-hit trades…</td></tr>';
+  try{
+    const response=await fetch("/api/track-record",{headers:{Accept:"application/json"},cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"Track record unavailable");
+    const rows=Array.isArray(data.trades)?data.trades:[];
+    if(!rows.length){
+      body.innerHTML='<tr><td colspan="6">No TP-hit trades recorded yet.</td></tr>';
+      note.textContent="Only BTC, ETH, XRP, SOL and BNB trades with a recorded TP hit will appear here.";
+      return;
+    }
+    body.innerHTML=rows.map(r=>{
+      const date=r.date?new Date(r.date).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
+      const pair=String(r.symbol||"").replace(/USDT$/,"/USDT");
+      const view=String(r.direction||"").toUpperCase();
+      const result=String(r.result||"TP HIT");
+      return "<tr><td>"+esc(date)+"</td><td>"+esc(pair)+"</td><td>"+esc(view)+"</td><td>"+esc(fmt(Number(r.entry),2))+"</td><td>"+esc(fmt(Number(r.exit),2))+"</td><td class=\""+(result.includes("SL later")?"down":"up")+"\">"+esc(result)+"</td></tr>";
+    }).join("");
+    note.textContent="Showing "+rows.length+" trade(s) where TP1 or TP2 was recorded as hit. Later SL events are labelled, not hidden.";
+  }catch(error){
+    body.innerHTML='<tr><td colspan="6">Track record temporarily unavailable.</td></tr>';
+    note.textContent="Verified trade history could not be loaded. No sample or invented trades are shown.";
+    console.error("Track record load failed:",error.message);
+  }
+}
 function renderAbout(){
   const A0 = ABOUT, ini = A0.name.split(/\s+/).map(w => w[0] || "").join("").slice(0,2).toUpperCase(), ph = safeUrl(A0.photo);
   $("#aboutCard").innerHTML = `<div class="avatar">${ph ? `<img src="${esc(ph)}" alt="${esc(A0.name)}">` : esc(ini)}</div><h3>${esc(A0.name)}</h3><p class="role">${esc(A0.role)}</p><p>${esc(A0.bio)}</p><div class="chips">${A0.points.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
   $("#trackRows").innerHTML = TRACK.map(r => "<tr>" + r.map((v, i) => `<td class="${i===5 && /^\+/.test(v) ? "up" : i===5 && /^[-−]/.test(v) ? "down" : ""}">${esc(v)}</td>`).join("") + "</tr>").join("");
   $("#trackNote").textContent = TRACK_NOTE;
+  loadTrackRecord();
   $("#quotes").innerHTML = TESTIMONIALS.map(q => `<div class="quote"><p>&ldquo;${esc(q[0])}&rdquo;</p><small>${esc(q[1])}${q[2] ? " · " + esc(q[2]) : ""}</small></div>`).join("");
 }
 function introFx(){
