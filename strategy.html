@@ -1077,10 +1077,10 @@ async function runAlphaAnalysis(automatic=false){
     const results=Array.isArray(payload.results)?payload.results:[];
     const confirmed=results.filter(x=>x.status==="LONG"||x.status==="SHORT");
     const early=results.filter(x=>x.status==="EARLY_LONG"||x.status==="EARLY_SHORT");
-    if(count)count.textContent=(payload.scanned||5)+"/5 pairs checked · "+confirmed.length+" confirmed setups · "+(payload.errors||0)+" data errors";
+    if(count)count.textContent=(payload.scanned||5)+"/5 pairs checked · "+confirmed.length+" confirmed · "+early.length+" early setups · "+(payload.errors||0)+" data errors";
     if(rows)rows.innerHTML=results.map(x=>{
       const good=x.status==="LONG"||x.status==="SHORT"||x.status==="EARLY_LONG"||x.status==="EARLY_SHORT"; const isEarly=x.status==="EARLY_LONG"||x.status==="EARLY_SHORT";
-      return '<div class="scan-result"><b>'+esc(x.symbol.replace("USDT","")+"/USDT")+'<small>'+(good?esc(x.entryTF||"SETUP"):"Alpha Current Strategy")+'</small></b><span class="'+(good?(x.status==="LONG"?"long":"short"):"")+'">'+(good?x.status:"WAIT")+'</span><span><small>ENTRY</small>'+(good?px(x.entry):"—")+'</span><span><small>STOP LOSS</small>'+(good?px(x.stop):"—")+'</span><span><small>T1</small>'+(good?px(x.t1):"—")+'</span><span><small>T2</small>'+(good&&x.t2?px(x.t2):"—")+'</span></div>';
+      return '<div class="scan-result"><b>'+esc(x.symbol.replace("USDT","")+"/USDT")+'<small>'+(isEarly?"EARLY SETUP · "+(x.setupScore||0)+"%":good?"CONFIRMED · "+esc(x.entryTF||"SETUP"):"Alpha Current Strategy")+'</small></b><span class="'+(good?(x.status==="LONG"?"long":"short"):"")+'">'+(good?x.status:"WAIT")+'</span><span><small>ENTRY</small>'+(good?px(x.entry):"—")+'</span><span><small>STOP LOSS</small>'+(good?px(x.stop):"—")+'</span><span><small>T1</small>'+(good?px(x.t1):"—")+'</span><span><small>T2</small>'+(good&&x.t2?px(x.t2):"—")+'</span></div>';
     }).join("")||'<p class="scan-empty">No results returned. Please retry.</p>';
     const selected=confirmed[0]||early[0];
     if(!selected){
