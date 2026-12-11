@@ -75,7 +75,9 @@ module.exports = async function alphaScan(req, res) {
       const found = candidates.find(x => x.symbol === symbol);
       return found ? {
         symbol,
-        status: found.direction,
+        status: found.details?.status || found.direction,
+        setupScore: Number(found.details?.setupScore || 0),
+        setupType: found.details?.setupType || "CONFIRMED",
         entryTF: found.entry_timeframe,
         signalTime: found.signal_time,
         entry: Number(found.entry),
