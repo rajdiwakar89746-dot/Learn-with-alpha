@@ -1,4 +1,4 @@
-const SUPABASE_URL = (process.env.SUPABASE_URL || "https://ipfovjhslrquheuyabsg.supabase.co").replace(/\\/$/, "");
+const SUPABASE_URL = (process.env.SUPABASE_URL || "https://ipfovjhslrquheuyabsg.supabase.co").replace(/\/$/, "");
 const SERVICE_KEY = process.env.SUPABASE_SECRET_KEY || "";
 const ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
 
