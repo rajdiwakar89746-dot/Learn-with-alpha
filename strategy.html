@@ -522,7 +522,8 @@ table{min-width:640px}
         <label>Account Balance (USDT)<input id="accountBalance" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter trading balance"></label>
         <label>Risk per Trade (%)<input id="riskPercent" type="number" min="0.01" max="100" step="0.01" value="1" inputmode="decimal"></label>
       </div>
-      <div class="position-levels">
+      <button type="button" class="btn primary" id="calculatePosition" style="width:100%;margin-top:14px">Calculate Position</button>
+      <div class="position-levels" id="positionResults" hidden>
         <div><small>Entry</small><b id="positionEntryValue">–</b></div>
         <div><small>Stop Loss</small><b id="positionStopValue">–</b></div>
         <div><small>Risk Distance</small><b id="positionRiskValue">–</b></div>
@@ -532,16 +533,15 @@ table{min-width:640px}
         <div><small>T1 · 1:2</small><b id="positionT1Value">–</b></div>
         <div><small>T2 · 1:5</small><b id="positionT2Value">–</b></div>
       </div>
-      <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
+      <p class="position-note" id="positionMessage">Choose LONG or SHORT, enter Entry, SL, Balance and Risk, then press Calculate Position.</p>
     </div>
     <div class="v-foot">Confirmed trades and clearly labelled early setups are shown. Setup score is a technical checklist score, not a win probability.</div>
-    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Alpha Current Strategy · Five Crypto Pairs</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to check BTC, ETH, XRP, SOL and BNB.</p></div>
-      <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
-        <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
-        <p style="color:#DCE4FF;font-size:12px;margin-bottom:12px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1, T2 and chart snapshots in the private Telegram community. ₹299 for one month.</p>
-        <button type="button" class="btn primary" style="width:100%" data-alpha-strategy-buy>Get Full Access · ₹299 ↗</button>
-        <p role="status" style="font-size:11px;color:#B5BBE0;margin-top:9px">Sign in, complete the Razorpay payment, and verify your purchase. Telegram access activation is being connected separately.</p>
-      </div></div>
+    <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
+      <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
+      <p style="color:#DCE4FF;font-size:12px;margin-bottom:12px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1, T2 and chart snapshots in the private Telegram community. ₹299 for one month.</p>
+      <button type="button" class="btn primary" style="width:100%" data-alpha-strategy-buy>Get Full Access · ₹299 ↗</button>
+      <p role="status" style="font-size:11px;color:#B5BBE0;margin-top:9px">Sign in, complete the Razorpay payment, and verify your purchase. Telegram access activation is being connected separately.</p>
+    </div>
   </div>
   </div>
 </div></div>
@@ -1128,6 +1128,7 @@ async function runAlphaAnalysis(automatic=false){
 }
 function mountTradingView(){draw();}
 let positionSide="LONG";
+let positionCalculated=false;
 function setPositionSide(side){
   positionSide=side;
   $("#longPosition").classList.toggle("active",side==="LONG"); $("#longPosition").classList.toggle("long",side==="LONG");
@@ -1135,6 +1136,8 @@ function setPositionSide(side){
   updatePositionPanel();
 }
 function updatePositionPanel(){
+  const results=$("#positionResults");
+  if(results)results.hidden=!positionCalculated;
   const entry=Number($("#positionEntry").value), stop=Number($("#positionStop").value);
   const balance=Number($("#accountBalance").value), riskPct=Number($("#riskPercent").value);
   const valid=Number.isFinite(entry)&&entry>0&&Number.isFinite(stop)&&stop>0&&(positionSide==="LONG"?stop<entry:stop>entry);
@@ -1181,12 +1184,10 @@ function updateStrategyDashboard(result){
   row.innerHTML='<div class="dash-row"><b>'+coin+'</b><span>Monthly / Weekly aligned</span><span class="pill-v '+(result.long?"long":"short")+'">'+result.status+'</span><span>'+px(result.e)+'</span><span class="hm">'+px(result.stop)+'</span><span class="hm">'+px(result.t1)+' / '+(result.t2?px(result.t2):"—")+'</span></div>';
   $("#dashNote").textContent="Alpha Strategy · "+coin+" · "+(result.entryTF||"5M");
 }
-$("#longPosition").addEventListener("click",()=>setPositionSide("LONG"));
-$("#shortPosition").addEventListener("click",()=>setPositionSide("SHORT"));
-$("#positionEntry").addEventListener("input",updatePositionPanel);
-$("#positionStop").addEventListener("input",updatePositionPanel);
-$("#accountBalance").addEventListener("input",updatePositionPanel);
-$("#riskPercent").addEventListener("input",updatePositionPanel);
+$("#longPosition").addEventListener("click",()=>{positionCalculated=false;setPositionSide("LONG");});
+$("#shortPosition").addEventListener("click",()=>{positionCalculated=false;setPositionSide("SHORT");});
+["#positionEntry","#positionStop","#accountBalance","#riskPercent"].forEach(id=>$(id).addEventListener("input",()=>{positionCalculated=false;updatePositionPanel();}));
+$("#calculatePosition").addEventListener("click",()=>{positionCalculated=true;updatePositionPanel();});
 async function loadTickers(){
   try {
     const syms = encodeURIComponent(JSON.stringify(COINS.map(c => c[0]+"USDT")));
