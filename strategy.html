@@ -1881,7 +1881,7 @@ async function loadTrackRecord(){
   if(!body||!note)return;
   body.innerHTML='<tr><td colspan="6">Loading verified TP-hit trades…</td></tr>';
   try{
-    const response=await fetch("/api/track-record",{headers:{Accept:"application/json"},cache:"no-store"});
+    const response=await fetch("/api/alpha-scan?mode=track-record",{headers:{Accept:"application/json"},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok)throw new Error(data.error||"Track record unavailable");
     const rows=Array.isArray(data.trades)?data.trades:[];
