@@ -2,7 +2,7 @@ const json = (res, status, body) => res.status(status).json(body);
 
 module.exports = async function publishAlphaSignals(req, res) {
   if (req.method === "GET") {
-    const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+    const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
     const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
     const anonKey = process.env.SUPABASE_ANON_KEY || "";
     const auth = String(req.headers.authorization || "");
