@@ -73,16 +73,13 @@ Deno.serve(async(req:Request)=>{
  }
  const started=Date.now();
  try{
-  const p:any=await req.json().catch(()=>({})),market=String(p.market||"all").toLowerCase();
-  if(!["all","crypto","forex","gold"].includes(market))return json({ok:false,error:"market must be all, crypto, forex or gold"},400);
-  const universe:Sym[]=[];
-  if(market==="all"||market==="crypto")universe.push(...await cryptoUniverse());
-  if(market==="all"||market==="forex")universe.push(...await forexUniverse());
-  if(market==="all"||market==="gold")universe.push(...await goldUniverse());
+  const p:any=await req.json().catch(()=>({})),market=String(p.market||"crypto").toLowerCase();
+  if(market!=="crypto")return json({ok:false,error:"Only BTC, ETH, XRP, SOL and BNB USDT are enabled"},400);
+  const universe:Sym[]=await cryptoUniverse();
   const summaries:any[]=[];
-  for(const mk of (market==="all"?["CRYPTO","FOREX","GOLD"]:[market.toUpperCase()])){
+  for(const mk of ["CRYPTO"]){
    const list=universe.filter(x=>x.market===mk);
-   if(mk==="GOLD"?list.length!==5:mk==="CRYPTO"?list.length!==5:list.length!==10)throw Error(mk+" universe size invalid; received "+list.length);
+   if(list.length!==5)throw Error("Crypto universe size invalid; received "+list.length);
    let cursor=0,scanned=0,errors=0,skipped=0,sentChannel=0,sentPersonal=0;
    const setups:any[]=[],samples:string[]=[];
    async function worker(){
@@ -97,39 +94,17 @@ Deno.serve(async(req:Request)=>{
      scanned++;await sleep(100);
     }
    }
-   await Promise.all(Array.from({length:mk==="FOREX"?2:3},worker));
+   await Promise.all(Array.from({length:5},worker));
    const selected=list.map(x=>({symbol:x.symbol,rank:x.rank,activity:x.activity,activityBasis:x.activityBasis,pointSize:x.pointSize}));
    const provider=mk==="CRYPTO"?"Binance Spot 24h quoteVolume":mk==="FOREX"?"BiQuote major FX symbols with 15M tickVolume proxy":"BiQuote gold instruments with quotes in the last 7 days";
    const ins=await fetch(url+"/rest/v1/alpha_market_scan_runs",{method:"POST",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({market:mk.toLowerCase(),provider,universe_size:list.length,selected_symbols:selected,scanned,setups:setups.length,errors,skipped,strategy_version:VERSION,notes:{ranking:mk==="CRYPTO"?"Fixed five crypto pairs: BTC, ETH, SOL, XRP and BNB":mk==="FOREX"?"Fixed list of 10 major FX pairs; broker tick-volume is not centralized FX traded volume":"XAUUSD gold CFD feed",error_samples:samples}})});
    if(!ins.ok)throw Error("Scan run save failed "+ins.status+" "+(await ins.text()).slice(0,300));
    const run=(await ins.json())?.[0]?.id;if(!run)throw Error("Missing scan run id");
    for(const x of setups){
-    const message=formatAlphaTelegramSignal({market:x.market,symbol:x.symbol,direction:x.status as "LONG"|"SHORT",entry:x.entry,stop:x.stop,target1:x.t1,target2:x.t2,entryTf:x.entryTF as "5M"|"15M",setupTf:"15M",structure:x.structure,pattern:x.pattern,rayCount:x.rayCount,ema15:x.ema["15M"].bias,ema1h:x.ema["1H"].bias,ema4h:x.ema["4H"].bias,signalTime:x.signalTime,rank:x.rank},x.pointSize);
-    const saved=await fetch(url+"/rest/v1/alpha_market_scan_candidates?on_conflict=market,symbol,direction,entry_timeframe,signal_time",{method:"POST",headers:{...h,Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({market:x.market.toLowerCase(),symbol:x.symbol,direction:x.status,entry_timeframe:x.entryTF,signal_time:x.signalTime,entry:x.entry,stop_loss:x.stop,target_1:x.t1,target_2:x.t2,status:"ready_for_telegram",strategy_version:VERSION,scan_run_id:run,details:{...x,telegramMessage:message}})});
-    if(!saved.ok)throw Error("Candidate save failed "+x.symbol+" HTTP "+saved.status);
-    const q=url+"/rest/v1/alpha_market_scan_candidates?market=eq."+x.market.toLowerCase()+"&symbol=eq."+encodeURIComponent(x.symbol)+"&direction=eq."+x.status+"&entry_timeframe=eq."+x.entryTF+"&signal_time=eq."+x.signalTime+"&select=id,status,details,telegram_message_id,personal_telegram_sent_at";
-    const got=await fetch(q,{headers:h});if(!got.ok)throw Error("Candidate lookup failed "+x.symbol);
-    const row=(await got.json())?.[0];if(!row)continue;
-    if(row.status==="posted"&&bot&&personalChat&&!row.personal_telegram_sent_at){
-     try{const pid=await sendTelegram(bot,personalChat,message);await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:{...h,Prefer:"return=minimal"},body:JSON.stringify({personal_telegram_message_id:pid,personal_telegram_sent_at:new Date().toISOString(),personal_telegram_error:null})});sentPersonal++;}
-     catch(e){await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({personal_telegram_error:String(e)})});}
-     continue;
-    }
-    if(row.status!=="ready_for_telegram"||!bot||!channel)continue;
-    const claim=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id+"&status=eq.ready_for_telegram",{method:"PATCH",headers:{...h,Prefer:"return=representation"},body:JSON.stringify({status:"sending"})});
-    if(!claim.ok)throw Error("Candidate claim failed "+x.symbol);
-    if(!(await claim.json()).length)continue;
-    try{
-     const channelId=await sendTelegram(bot,channel,message);sentChannel++;
-     let personalId:number|null=null,personalAt:string|null=null,personalError:string|null=null;
-     if(personalChat){try{personalId=await sendTelegram(bot,personalChat,message);personalAt=new Date().toISOString();sentPersonal++;}catch(e){personalError=String(e)}}
-     else personalError="Personal Telegram chat is not configured";
-     const patch=await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:{...h,Prefer:"return=minimal"},body:JSON.stringify({status:"posted",telegram_message_id:channelId,telegram_sent_at:new Date().toISOString(),personal_telegram_message_id:personalId,personal_telegram_sent_at:personalAt,personal_telegram_error:personalError,telegram_error:null})});
-     if(!patch.ok)throw Error("Signal sent but database status update failed");
-    }catch(e){await fetch(url+"/rest/v1/alpha_market_scan_candidates?id=eq."+row.id,{method:"PATCH",headers:h,body:JSON.stringify({status:"ready_for_telegram",telegram_error:String(e)})});throw e}
-    await sleep(500);
+    const saved=await fetch(url+"/rest/v1/alpha_market_scan_candidates?on_conflict=market,symbol,direction,entry_timeframe,signal_time",{method:"POST",headers:{...h,Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({market:"crypto",symbol:x.symbol,direction:x.status,entry_timeframe:x.entryTF,signal_time:x.signalTime,entry:x.entry,stop_loss:x.stop,target_1:x.t1,target_2:x.t2,status:"website_only",strategy_version:VERSION,scan_run_id:run,details:{...x,websiteOnly:true,telegramDisabled:true}})});
+    if(!saved.ok)throw Error("Website signal save failed "+x.symbol+" HTTP "+saved.status);
    }
-   summaries.push({market:mk,available:list.length,scanned,setups:setups.length,sentChannel,sentPersonal,errors,skipped,topSymbols:selected,runId:run,errorSamples:samples});
+   summaries.push({market:mk,available:list.length,scanned,setups:setups.length,sentChannel:0,sentPersonal:0,errors,skipped,topSymbols:selected,runId:run,errorSamples:samples});
   }
   const out={ok:summaries.every(x=>x.errors===0),version:VERSION,telegram:bot&&channel?"ENABLED":"DISABLED — Telegram credentials not configured",personalTelegram:personalChat?"CONFIGURED":"NOT CONFIGURED",markets:summaries,durationMs:Date.now()-started};
   console.log("alpha-global-market-scanner",JSON.stringify(out));return json(out,out.ok?200:207);
