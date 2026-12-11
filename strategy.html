@@ -457,6 +457,39 @@ table{min-width:640px}
 .alpha-auth-message{min-height:22px;margin-top:12px;color:var(--muted);font-size:12px}
 @media(max-width:600px){.alpha-auth-trigger{padding:8px 10px;font-size:11px}.alpha-auth-trigger .alpha-auth-label{display:none}.nav-r{gap:7px}}
 
+
+/* Focused glass treatment: Alpha Strategy verdict + Position Size calculator only */
+.verdict{
+  background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.045))!important;
+  border:1px solid rgba(255,255,255,.24)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(155%);
+  backdrop-filter:blur(20px) saturate(155%);
+  box-shadow:0 24px 64px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.2),0 0 30px rgba(245,179,1,.08)!important;
+}
+.position-tool{
+  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.045))!important;
+  border:1px solid rgba(255,255,255,.25)!important;
+  border-radius:18px!important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 36px rgba(0,0,0,.2),0 0 24px rgba(245,179,1,.07);
+  color:#F7F7FC;
+}
+.position-tool h2,.position-tool h3{color:#fff}
+.position-tool p,.position-tool .position-note,.position-tool .position-inputs label{color:rgba(235,238,255,.78)}
+.position-switch button,.position-inputs input,.position-levels div{
+  background:rgba(255,255,255,.075)!important;
+  border:1px solid rgba(255,255,255,.2)!important;
+  color:#fff!important;
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+.position-switch button.active.long{background:rgba(34,197,94,.2)!important;border-color:rgba(74,222,128,.7)!important;color:#B7F7CC!important}
+.position-switch button.active.short{background:rgba(239,68,68,.2)!important;border-color:rgba(255,122,128,.7)!important;color:#FFC1C4!important}
+.position-inputs input::placeholder{color:rgba(235,238,255,.48)}
+.position-levels small{color:rgba(235,238,255,.7)!important}
+.position-levels b{color:#fff}
+
 </style>
 </head>
 <body>
