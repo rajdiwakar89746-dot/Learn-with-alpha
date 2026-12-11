@@ -499,6 +499,7 @@ table{min-width:640px}
     <div class="v-top"><span id="vPair">BTC/USDT · Monthly → Weekly → Daily → 1H → 15M → 5M</span><span>Alpha Strategy</span></div>
     <div class="v-call" id="vCall">WAIT</div>
     <div class="v-sub" id="vSub">Start analysis to check your Monthly/Weekly/Daily Rays, 1H direction, 15M setup and 5M entry.</div>
+    <div id="chanceBox" style="display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:9px 13px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(255,255,255,.08)"><small style="color:#AEB4DA">SETUP CHANCE</small><b id="chanceValue" style="font-size:22px">—%</b></div>
     <div class="v-levels">
       <div><small>Coin</small><b id="vCoin">–</b></div>
       <div><small>Entry</small><b id="vEntry">–</b></div>
@@ -533,7 +534,7 @@ table{min-width:640px}
       </div>
       <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
     </div>
-    <div class="v-foot">Only confirmed Alpha Strategy setups are shown. No setup = WAIT.</div>
+    <div class="v-foot">Confirmed trades and clearly labelled early setups are shown. Setup score is a technical checklist score, not a win probability.</div>
     <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Alpha Current Strategy · Five Crypto Pairs</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to check BTC, ETH, XRP, SOL and BNB.</p></div>
       <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
         <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
@@ -1075,15 +1076,16 @@ async function runAlphaAnalysis(automatic=false){
     if(!response.ok||!payload.ok)throw new Error(payload.error||"Alpha scanner could not complete the scan.");
     const results=Array.isArray(payload.results)?payload.results:[];
     const confirmed=results.filter(x=>x.status==="LONG"||x.status==="SHORT");
+    const early=results.filter(x=>x.status==="EARLY_LONG"||x.status==="EARLY_SHORT");
     if(count)count.textContent=(payload.scanned||5)+"/5 pairs checked · "+confirmed.length+" confirmed setups · "+(payload.errors||0)+" data errors";
     if(rows)rows.innerHTML=results.map(x=>{
-      const good=x.status==="LONG"||x.status==="SHORT";
+      const good=x.status==="LONG"||x.status==="SHORT"||x.status==="EARLY_LONG"||x.status==="EARLY_SHORT"; const isEarly=x.status==="EARLY_LONG"||x.status==="EARLY_SHORT";
       return '<div class="scan-result"><b>'+esc(x.symbol.replace("USDT","")+"/USDT")+'<small>'+(good?esc(x.entryTF||"SETUP"):"Alpha Current Strategy")+'</small></b><span class="'+(good?(x.status==="LONG"?"long":"short"):"")+'">'+(good?x.status:"WAIT")+'</span><span><small>ENTRY</small>'+(good?px(x.entry):"—")+'</span><span><small>STOP LOSS</small>'+(good?px(x.stop):"—")+'</span><span><small>T1</small>'+(good?px(x.t1):"—")+'</span><span><small>T2</small>'+(good&&x.t2?px(x.t2):"—")+'</span></div>';
     }).join("")||'<p class="scan-empty">No results returned. Please retry.</p>';
-    const selected=confirmed[0];
+    const selected=confirmed[0]||early[0];
     if(!selected){
       coin="BTC";tf="5m";A={status:"WAIT",reason:["No confirmed setup on BTC, ETH, XRP, SOL or BNB."]};
-      $("#vCall").textContent="NO TRADE · WAIT";$("#vCall").className="v-call";
+      $("#vCall").textContent="NO TRADE · WAIT";$("#vCall").className="v-call";$("#chanceValue").textContent="0%";
       $("#vPair").textContent="BTC · ETH · XRP · SOL · BNB / USDT";
       $("#vSub").textContent="No confirmed setup. Wait for the strategy conditions; do not force an entry.";
       ["#vCoin","#vEntry","#vStop","#vT1","#vT2"].forEach(id=>$(id).textContent="—");
@@ -1092,15 +1094,17 @@ async function runAlphaAnalysis(automatic=false){
       return;
     }
     coin=selected.symbol.replace("USDT","");tf="5m";
-    A={...selected.details,status:selected.status,e:selected.entry,stop:selected.stop,t1:selected.t1,t2:selected.t2,reason:selected.details?.reason||["Alpha Current Strategy confirmed setup."]};
+    A={...selected.details,status:selected.status,e:selected.entry,stop:selected.stop,t1:selected.t1,t2:selected.t2,reason:selected.details?.reason||["Alpha Current Strategy setup."]};
+    $("#chanceValue").textContent=(selected.setupScore||100)+"%";
+    const isEarly=selected.status==="EARLY_LONG"||selected.status==="EARLY_SHORT";
     candles=await fetchCandles("5m",220,selected.symbol);
     buildSegs();mountTradingView();
-    $("#vCall").textContent=selected.status;$("#vCall").className="v-call "+(selected.status==="LONG"?"long":"short");
+    $("#vCall").textContent=isEarly?"EARLY "+(selected.status.includes("LONG")?"LONG":"SHORT"):selected.status;$("#vCall").className="v-call "+(selected.status.includes("LONG")?"long":"short");
     $("#vPair").textContent=coin+"/USDT · Alpha Current Strategy";
-    $("#vSub").textContent="Confirmed "+selected.status+" · "+(selected.entryTF||"5M")+" entry · Website only";
+    $("#vSub").textContent=(isEarly?"EARLY SETUP · NOT CONFIRMED":"Confirmed "+selected.status)+" · "+(selected.entryTF||"5M")+" entry · Website only";
     $("#vCoin").textContent=coin+"/USDT";$("#vEntry").textContent=px(selected.entry);$("#vStop").textContent=px(selected.stop);
     $("#vT1").textContent=px(selected.t1);$("#vT2").textContent=selected.t2?px(selected.t2):"Not confirmed";
-    $("#alphaReason").textContent="Confirmed "+selected.status+" setup for "+coin+"/USDT. EMA 20/34 and multi-timeframe conditions were evaluated by the server scanner. Website only; Telegram is disabled.";
+    $("#alphaReason").textContent=(isEarly?"Early setup only. Remaining conditions: "+(selected.details?.reason||[]).join("; "):"Confirmed "+selected.status+" setup.")+" EMA 20/34 and multi-timeframe conditions were evaluated by the server scanner. Website only; Telegram is disabled.";
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
     $("#sTrend").textContent="M "+(A.md||"–")+" / W "+(A.wd||"–")+" / D "+(A.dd||"–");
     $("#sAtr").textContent="1H "+(A.h1d||"–")+" → 15M setup → "+(selected.entryTF||"5M")+" entry";
@@ -1112,7 +1116,7 @@ async function runAlphaAnalysis(automatic=false){
   }catch(error){
     if(count)count.textContent="Scan failed";
     if(rows)rows.innerHTML='<p class="scan-empty">'+esc(error.message||"Analysis unavailable")+'</p>';
-    A=null;$("#vCall").textContent="SCAN UNAVAILABLE";$("#vCall").className="v-call";
+    A=null;$("#vCall").textContent="SCAN UNAVAILABLE";$("#vCall").className="v-call";$("#chanceValue").textContent="—%";
     $("#vPair").textContent="Alpha Current Strategy · Website scan";
     $("#vSub").textContent=error.message||"Analysis could not be completed. No trade signal is shown.";
     $("#alphaReason").textContent="Scan unavailable: "+(error.message||"Unknown error");
