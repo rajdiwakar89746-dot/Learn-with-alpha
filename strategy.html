@@ -865,7 +865,7 @@ async function load(){
   $("#vPair").textContent=coin+"/USDT · 15M/5M liquidity sweep → candle → EMA 34";
   $("#vSub").textContent="Loading live data. Automatic five-coin scan will start when the chart is ready.";
   ["#vCoin","#vStop","#vEntry","#vT1","#vT2"].forEach(id=>$(id).textContent="–");
-  $("#alphaReason").textContent="Loading live market candles. The Alpha Current Strategy scan starts automatically when loading finishes.";
+  $("#alphaReason").textContent="Live chart ready. Press Start Analyzing to scan BTC, ETH, SOL, XRP and BNB.";
   applyAnalysisToPosition(null); updateStrategyDashboard(null);
   try{
     candles=await fetchCandles(tf,160);
@@ -1005,18 +1005,24 @@ function structureSignal(a){
  events.sort((x,y)=>y.index-x.index);return events[0]||{side:null,label:"No recent BOS/CHoCH"};
 }
 function liquiditySweep(arr, side) {
-  if (!arr || arr.length < 30) return null;
-  const completed = arr.slice(0, -1), last = arr[arr.length - 1];
-  // A 20-candle liquidity window is more responsive while still requiring a real sweep and reclaim.
-  const prior = completed.slice(-20);
-  if (side === "long") {
-    const level = Math.min(...prior.slice(0, -2).map(c => c.l));
-    return last.l < level && last.c > level
-      ? { level, extreme: last.l, candle: last } : null;
+  if (!arr || arr.length < 20) return null;
+  // Relaxed sensitivity: check the latest 3 completed candles against a 12-candle liquidity range.
+  // A sweep still must pierce the level and close back through it; later closes must preserve the reclaim.
+  const first = Math.max(12, arr.length - 3);
+  for (let i = arr.length - 1; i >= first; i--) {
+    const candle = arr[i], prior = arr.slice(i - 12, i);
+    if (prior.length < 12) continue;
+    const level = side === "long"
+      ? Math.min(...prior.map(c => c.l))
+      : Math.max(...prior.map(c => c.h));
+    const swept = side === "long"
+      ? candle.l < level && candle.c > level
+      : candle.h > level && candle.c < level;
+    if (!swept) continue;
+    const reclaimed = arr.slice(i + 1).every(c => side === "long" ? c.c > level : c.c < level);
+    if (reclaimed) return { level, extreme: candle[side === "long" ? "l" : "h"], candle };
   }
-  const level = Math.max(...prior.slice(0, -2).map(c => c.h));
-  return last.h > level && last.c < level
-    ? { level, extreme: last.h, candle: last } : null;
+  return null;
 }
 function nextLiquidityTarget(arr, side, entry) {
   const levels = pivots(arr, side === "long" ? "high" : "low").map(p => p.price);
@@ -1091,23 +1097,22 @@ async function runAlphaAnalysis(automatic=false){
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
     $("#vPair").textContent="BTC · ETH · SOL · XRP · BNB · Liquidity + EMA 34";
     $("#vSub").textContent="Checking the five selected crypto markets…";
-    $("#alphaReason").textContent="Scanning BTC, ETH, SOL, XRP and BNB for completed 15M/5M liquidity sweeps, EMA 34 alignment and valid risk/reward.";
+    $("#alphaReason").textContent="Scanning five coins in parallel. Relaxed sweep detection checks the latest 3 completed 5M/15M candles; EMA 34 and minimum 1:2 risk/reward remain mandatory.";
     $("#scanCount").textContent="Scanning 5 crypto pairs…";
   }
   try{
-    const results=[];
-    for(const item of SCAN_COINS){
+    const results=await Promise.all(SCAN_COINS.map(async item=>{
       const symbol=item[0], pair=item[3];
+      $("#scanCount").textContent="Fetching live candles for BTC, ETH, SOL, XRP and BNB…";
       try{
         const [fourHour,oneHour,fifteen,five]=await Promise.all([
           fetchCandles("4h",300,pair), fetchCandles("1h",300,pair),
           fetchCandles("15m",300,pair), fetchCandles("5m",300,pair)
         ]);
         const result=evaluateAlpha(null,fourHour,oneHour,fifteen,five);
-        results.push({symbol,pair,result,candles:{fourHour,oneHour,fifteen,five}});
-      }catch(error){results.push({symbol,pair,error:error.message});}
-      $("#scanCount").textContent="Scanned "+results.length+"/5 crypto pairs";
-    }
+        return {symbol,pair,result,candles:{fourHour,oneHour,fifteen,five}};
+      }catch(error){return {symbol,pair,error:error.message};}
+    }));
     const confirmed=results.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"))
       .sort((a,b)=>((b.result.sweep?.candle?.t||b.result.signalTime||0)-(a.result.sweep?.candle?.t||a.result.signalTime||0)));
     const selected=confirmed[0]||null;
