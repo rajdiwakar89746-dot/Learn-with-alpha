@@ -113,6 +113,7 @@ header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:
 .pill b{font-variant-numeric:tabular-nums}
 .up{color:var(--up)} .down{color:var(--down)}
 .verdict{background:var(--deep);border:1px solid rgba(255,255,255,.08);color:#fff;border-radius:22px;padding:26px;box-shadow:0 30px 60px -30px rgba(20,24,58,.6)}
+#alphaVerdict[data-analysis-ready="false"] .v-call,#alphaVerdict[data-analysis-ready="false"] .v-sub,#alphaVerdict[data-analysis-ready="false"] .v-levels,#alphaVerdict[data-analysis-ready="false"] .position-tool,#alphaVerdict[data-analysis-ready="false"] .scan-results{display:none!important}
 .v-top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#AEB4DA}
 .v-call{font-family:var(--display);font-weight:800;font-size:56px;margin:10px 0 4px;letter-spacing:-.03em}
 .v-call.long{color:#4ADE80}.v-call.short{color:#FF7A80}
@@ -495,7 +496,7 @@ table{min-width:640px}
   <div class="hero-r">
   <p class="hint hint-top">Drag the coin to spin it 360°</p>
   <div class="coin-stage"><div class="coin3d xxl" data-coin3d data-drag></div></div>
-  <div class="verdict" aria-label="Example verdict on live price">
+  <div class="verdict" id="alphaVerdict" data-analysis-ready="false" aria-label="Alpha Strategy analysis result">
     <div class="v-top"><span id="vPair">BTC/USDT · Liquidity sweep → candle close → EMA 34</span><span>Alpha Strategy</span></div>
     <div class="v-call" id="vCall">WAIT</div>
     <div class="v-sub" id="vSub">Analyze BTC, ETH, SOL, XRP and BNB using flexible 15M/5M liquidity sweeps, candle confirmation and EMA 34.</div>
@@ -534,7 +535,7 @@ table{min-width:640px}
       <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
     </div>
     <div class="v-foot">Flexible liquidity setups using EMA 34. No forced entries; no profit guarantee.</div>
-    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Five-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Preparing automatic scan: BTC, ETH, SOL, XRP and BNB. Only the latest confirmed setup will be shown.</p></div>
+    <div class="scan-results" id="alphaScanResults" aria-live="polite" hidden><div class="scan-results-head"><b>Five-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Preparing automatic scan: BTC, ETH, SOL, XRP and BNB. Only the latest confirmed setup will be shown.</p></div>
       <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
         <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
         <p style="color:#DCE4FF;font-size:12px;margin-bottom:12px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1, T2 and chart snapshots in the private Telegram community. ₹299 for one month.</p>
@@ -849,7 +850,9 @@ let alphaScanBusy=false;
 let alphaScanQueued=false;
 function startAlphaAutoScan(manual=false){
   if(alphaAutoScanTimer) clearInterval(alphaAutoScanTimer);
-  runAlphaAnalysis(!manual);
+  const verdict=$("#alphaVerdict"); if(verdict) verdict.dataset.analysisReady="true";
+  const results=$("#alphaScanResults"); if(results) results.hidden=false;
+  runAlphaAnalysis(false);
   alphaAutoScanTimer=setInterval(()=>runAlphaAnalysis(true),300000);
 }
 $("#startAnalyzing").addEventListener("click", () => startAlphaAutoScan(true));
@@ -1933,7 +1936,7 @@ themeBtn.addEventListener("click", () => {
 applyTheme(root.getAttribute("data-theme") || "light");
 
 /* ---------- init ---------- */
-buildSegs(); renderMarkets(); initNews(); load().finally(()=>startAlphaAutoScan(false)); loadTickers(); storyBuild(); fxInit(); applyAnalysisToPosition(null);
+buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit(); applyAnalysisToPosition(null);
 setInterval(() => { loadTickers(); }, 30000);
 </script>
 
