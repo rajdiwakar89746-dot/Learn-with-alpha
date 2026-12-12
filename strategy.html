@@ -1089,7 +1089,7 @@ async function runAlphaAnalysis(automatic=false){
       $("#scanCount").textContent="Scanned "+results.length+"/5 crypto pairs";
     }
     const confirmed=results.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"))
-      .sort((a,b)=>(b.result.signalTime||0)-(a.result.signalTime||0));
+      .sort((a,b)=>((b.result.sweep?.candle?.t||b.result.signalTime||0)-(a.result.sweep?.candle?.t||a.result.signalTime||0)));
     const selected=confirmed[0]||null;
     $("#scanCount").textContent=selected?"5 coins checked · 1 latest setup shown":"5 coins checked · no confirmed setup";
     $("#scanResultRows").innerHTML=selected?'<div class="scan-result"><b>'+esc(selected.symbol+'/USDT')+'<small>Latest 15M/5M sweep · EMA 34</small></b><span class="'+(selected.result.status==="LONG"?"long":"short")+'">'+selected.result.status+'</span><span><small>ENTRY</small>'+px(selected.result.e)+'</span><span><small>STOP LOSS</small>'+px(selected.result.stop)+'</span><span><small>TP1</small>'+px(selected.result.t1)+'</span></div>':'<p class="scan-empty">No confirmed setup. WAIT. '+results.filter(x=>x.error).length+' market data errors, if any, are excluded.</p>';
