@@ -3,6 +3,7 @@ const R=(o:any,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{"Conten
 const dt=(v:any)=>v?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true}).format(new Date(v)).replace(/[^\x20-\x7E]/g," "):"-";
 function win(now:Date){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(now),g=(k:string)=>p.find(x=>x.type===k)?.value||"00",h=+g("hour"),e=new Date(Date.UTC(+g("year"),+g("month")-1,+g("day"),h>=12?13:1,30));return{start:new Date(e.getTime()-43200000),end:e,title:h>=12?"EVENING REPORT":"MORNING REPORT"};}
 Deno.serve(async(req:Request)=>{if(req.method!=="POST")return R({ok:false},405);
+return R({ok:false,error:"Telegram report delivery is disabled."},410);
 const u=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,""),k=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",bot=Deno.env.get("BOT_TOKEN")||"",secret=req.headers.get("x-report-key")||"";
 if(!u||!k||!bot||!secret)return R({ok:false,error:"Missing configuration"},503);
 const h={apikey:k,Authorization:"Bearer "+k,"Content-Type":"application/json"},a=await fetch(u+"/rest/v1/rpc/alpha_monitor_secret_matches",{method:"POST",headers:h,body:JSON.stringify({candidate:secret})});if(!a.ok||await a.json()!==true)return R({ok:false,error:"Unauthorized"},401);
