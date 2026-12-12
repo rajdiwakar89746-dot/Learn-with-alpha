@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3'%3E%3Cstop offset='0' stop-color='%23FFEDAA'/%3E%3Cstop offset='.6' stop-color='%23FFB020'/%3E%3Cstop offset='1' stop-color='%23D98200'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='38' font-weight='800' text-anchor='middle' fill='%2314183A' font-family='Arial'%3E%CE%B1%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Crypto Trading Strategy in Hindi | Learn With Alpha">
-<meta property="og:description" content="Learn the Alpha Current Strategy: crypto liquidity sweeps, completed candle confirmation and EMA 34 on BTC, ETH, SOL and XRP.">
+<meta property="og:description" content="Learn the Alpha Current Strategy: crypto liquidity sweeps, completed candle confirmation and EMA 34 on BTC, ETH, SOL, XRP and BNB.">
 <meta property="og:site_name" content="Learn With Alpha">
 <meta property="og:url" content="https://learn-with-alpha.vercel.app/strategy.html">
 
@@ -498,7 +498,7 @@ table{min-width:640px}
   <div class="verdict" aria-label="Example verdict on live price">
     <div class="v-top"><span id="vPair">BTC/USDT · Liquidity sweep → candle close → EMA 34</span><span>Alpha Strategy</span></div>
     <div class="v-call" id="vCall">WAIT</div>
-    <div class="v-sub" id="vSub">Analyze BTC, ETH, SOL and XRP using flexible 15M/5M liquidity sweeps, candle confirmation and EMA 34.</div>
+    <div class="v-sub" id="vSub">Analyze BTC, ETH, SOL, XRP and BNB using flexible 15M/5M liquidity sweeps, candle confirmation and EMA 34.</div>
     <div class="v-levels">
       <div><small>Coin</small><b id="vCoin">–</b></div>
       <div><small>Entry</small><b id="vEntry">–</b></div>
@@ -534,7 +534,7 @@ table{min-width:640px}
       <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
     </div>
     <div class="v-foot">Flexible liquidity setups using EMA 34. No forced entries; no profit guarantee.</div>
-    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Five-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan BTC, ETH, SOL and XRP.</p></div>
+    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Five-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan BTC, ETH, SOL, XRP and BNB.</p></div>
       <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
         <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
         <p style="color:#DCE4FF;font-size:12px;margin-bottom:12px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1, T2 and chart snapshots in the private Telegram community. ₹299 for one month.</p>
@@ -1069,7 +1069,7 @@ async function runAlphaAnalysis(automatic=false){
   if(!automatic){
     $("#positionTool").hidden=true; A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
-    $("#vPair").textContent="BTC · ETH · SOL · XRP · Liquidity + EMA 34";
+    $("#vPair").textContent="BTC · ETH · SOL · XRP · BNB · Liquidity + EMA 34";
     $("#vSub").textContent="Checking the five selected crypto markets…";
     $("#alphaReason").textContent="Loading available history and scanning completed 15M/5M liquidity sweeps, candle closes and EMA 34.";
     $("#scanCount").textContent="Scanning 5 crypto pairs…";
@@ -1106,7 +1106,7 @@ async function runAlphaAnalysis(automatic=false){
       coin=valid.symbol;tf="5m";A={status:"WAIT",reason:["NO TRADE — no coin passed every required condition."]};
       candles=valid.candles.five;buildSegs();mountTradingView();
       $("#vCall").textContent="NO TRADE";$("#vCall").className="v-call";
-      $("#vPair").textContent="BTC · ETH · SOL · XRP";
+      $("#vPair").textContent="BTC · ETH · SOL · XRP · BNB";
       $("#vSub").textContent="No fully confirmed setup in the five selected coins.";
       $("#alphaReason").textContent=A.reason.join(" ");
     }
