@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <title>Crypto Trading Strategy in Hindi | Learn With Alpha</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Explore the Learn With Alpha crypto trading strategy in Hindi, with multi-timeframe analysis, EMA 200, trendlines, liquidity zones and entry confirmation.">
+<meta name="description" content="Learn the Alpha Current Strategy: crypto liquidity sweeps, completed candle confirmation and EMA 34 on BTC, ETH, SOL and XRP.">
 <meta name="theme-color" content="#14183A">
 <link rel="canonical" href="https://learn-with-alpha.vercel.app/strategy.html">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3'%3E%3Cstop offset='0' stop-color='%23FFEDAA'/%3E%3Cstop offset='.6' stop-color='%23FFB020'/%3E%3Cstop offset='1' stop-color='%23D98200'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='38' font-weight='800' text-anchor='middle' fill='%2314183A' font-family='Arial'%3E%CE%B1%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Crypto Trading Strategy in Hindi | Learn With Alpha">
-<meta property="og:description" content="Explore the Learn With Alpha crypto trading strategy in Hindi, with multi-timeframe analysis, EMA 200, trendlines, liquidity zones and entry confirmation.">
+<meta property="og:description" content="Learn the Alpha Current Strategy: crypto liquidity sweeps, completed candle confirmation and EMA 34 on BTC, ETH, SOL and XRP.">
 <meta property="og:site_name" content="Learn With Alpha">
 <meta property="og:url" content="https://learn-with-alpha.vercel.app/strategy.html">
 
@@ -1079,22 +1079,22 @@ async function runAlphaAnalysis(automatic=false){
     for(const item of SCAN_COINS){
       const symbol=item[0], pair=item[3];
       try{
-        const [monthly,weekly,daily,fourHour,oneHour,fifteen,five]=await Promise.all([
-          fetchCandles("1M",120,pair), fetchCandles("1w",520,pair),
-          fetchCandles("1d",500,pair), fetchCandles("4h",500,pair),
-          fetchCandles("1h",300,pair), fetchCandles("15m",300,pair),
-          fetchCandles("5m",300,pair)
+        const [fourHour,oneHour,fifteen,five]=await Promise.all([
+          fetchCandles("4h",300,pair), fetchCandles("1h",300,pair),
+          fetchCandles("15m",300,pair), fetchCandles("5m",300,pair)
         ]);
-        const result=evaluateAlpha(daily,fourHour,oneHour,fifteen,five);
-        results.push({symbol,pair,result,candles:{monthly,weekly,daily,fourHour,oneHour,fifteen,five}});
+        const result=evaluateAlpha(null,fourHour,oneHour,fifteen,five);
+        results.push({symbol,pair,result,candles:{fourHour,oneHour,fifteen,five}});
       }catch(error){results.push({symbol,pair,error:error.message});}
       $("#scanCount").textContent="Scanned "+results.length+"/4 crypto pairs";
     }
-    const confirmed=results.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"));
-    $("#scanCount").textContent="4 coins checked · "+confirmed.length+" confirmed setups · "+results.filter(x=>x.error).length+" data errors";
-    $("#scanResultRows").innerHTML=confirmed.length?confirmed.map(x=>'<div class="scan-result"><b>'+esc(x.symbol+'/USDT')+'<small>15M/5M sweep · EMA 34</small></b><span class="'+(x.result.status==="LONG"?"long":"short")+'">'+x.result.status+'</span><span><small>ENTRY</small>'+px(x.result.e)+'</span><span><small>STOP LOSS</small>'+px(x.result.stop)+'</span><span><small>TP1</small>'+px(x.result.t1)+'</span></div>').join(""):'<p class="scan-empty">No confirmed setup. NO TRADE. '+results.filter(x=>x.error).length+' market data errors, if any, are excluded.</p>';
-    if(confirmed.length){
-      const selected=confirmed[0],x=selected; coin=x.symbol;tf="5m";A={...x.result,symbol:x.symbol};
+    const confirmed=results.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"))
+      .sort((a,b)=>(b.result.signalTime||0)-(a.result.signalTime||0));
+    const selected=confirmed[0]||null;
+    $("#scanCount").textContent=selected?"4 coins checked · 1 latest setup shown":"4 coins checked · no confirmed setup";
+    $("#scanResultRows").innerHTML=selected?'<div class="scan-result"><b>'+esc(selected.symbol+'/USDT')+'<small>Latest 15M/5M sweep · EMA 34</small></b><span class="'+(selected.result.status==="LONG"?"long":"short")+'">'+selected.result.status+'</span><span><small>ENTRY</small>'+px(selected.result.e)+'</span><span><small>STOP LOSS</small>'+px(selected.result.stop)+'</span><span><small>TP1</small>'+px(selected.result.t1)+'</span></div>':'<p class="scan-empty">No confirmed setup. WAIT. '+results.filter(x=>x.error).length+' market data errors, if any, are excluded.</p>';
+    if(selected){
+      const x=selected; coin=x.symbol;tf="5m";A={...x.result,symbol:x.symbol};
       candles=x.candles.five;buildSegs();mountTradingView();
       $("#vCall").textContent=A.status;$("#vCall").className="v-call "+(A.status==="LONG"?"long":"short");
       $("#vPair").textContent=x.symbol+"/USDT · "+x.result.sweepTF+" sweep → candle close → EMA 34";
