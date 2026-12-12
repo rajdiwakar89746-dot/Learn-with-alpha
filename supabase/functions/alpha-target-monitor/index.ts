@@ -15,6 +15,7 @@ function chartImageUrl(candles:any[],levels:{label:string;value:number}[],title:
 async function tg(token:string,method:string,payload:Record<string,unknown>){const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.description||"Telegram "+method+" failed");return data.result;}
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({ok:false,error:"POST required"},405);
+ return json({ok:true,telegram:"DISABLED",message:"Telegram target notifications are disabled."});
  const supabaseUrl=Deno.env.get("SUPABASE_URL")||"",serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",botToken=Deno.env.get("BOT_TOKEN")||"",channelId=Deno.env.get("PRIVATE_CHANNEL_ID")||"",monitorKey=req.headers.get("x-monitor-key")||"";
  if(!supabaseUrl||!serviceKey||!botToken||!channelId||!monitorKey)return json({ok:false,error:"Required server configuration missing"},503);
  const base=supabaseUrl.replace(/\/$/,""),commonHeaders={apikey:serviceKey,Authorization:"Bearer "+serviceKey,"Content-Type":"application/json"};
