@@ -1,5 +1,4 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { formatAlphaTelegramSignal } from "./telegram-format.ts";
 const VERSION="alpha_current";
 const BINANCE=["https://data-api.binance.vision","https://api1.binance.com","https://api2.binance.com"];
 const sleep=(n:number)=>new Promise(r=>setTimeout(r,n));
