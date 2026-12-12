@@ -1002,14 +1002,15 @@ function structureSignal(a){
 function liquiditySweep(arr, side) {
   if (!arr || arr.length < 30) return null;
   const completed = arr.slice(0, -1), last = arr[arr.length - 1];
-  const prior = completed.slice(-30);
+  // A 20-candle liquidity window is more responsive while still requiring a real sweep and reclaim.
+  const prior = completed.slice(-20);
   if (side === "long") {
     const level = Math.min(...prior.slice(0, -2).map(c => c.l));
-    return last.l < level && last.c > level && last.c > last.o
+    return last.l < level && last.c > level
       ? { level, extreme: last.l, candle: last } : null;
   }
   const level = Math.max(...prior.slice(0, -2).map(c => c.h));
-  return last.h > level && last.c < level && last.c < last.o
+  return last.h > level && last.c < level
     ? { level, extreme: last.h, candle: last } : null;
 }
 function nextLiquidityTarget(arr, side, entry) {
@@ -1034,11 +1035,8 @@ function evaluateAlpha(d1, h4, h1, m15, m5) {
     if(sweep5)candidates.push({side,sweep:sweep5,sweepTF:"5M"});
   }
   candidates.sort((a,b)=>(b.sweep.candle?.t||0)-(a.sweep.candle?.t||0));
-  const candidate=candidates.find(x=>{
-    const candleOK=x.side==="long"?last5.c>last5.o:last5.c<last5.o;
-    const emaOK=x.side==="long"?last5.c>ema34:last5.c<ema34;
-    return candleOK&&emaOK;
-  });
+  // Keep EMA 34 as the directional filter; the sweep candle itself need not match candle color.
+  const candidate=candidates.find(x=>x.side==="long"?last5.c>ema34:last5.c<ema34);
   if(!candidate){
     const anySweep=candidates.length>0,emaSide=last5.c>ema34?"above":last5.c<ema34?"below":"at";
     return {status:"WAIT",ema34,sweep:candidates[0]?.sweep||null,sweepTF:candidates[0]?.sweepTF||null,
@@ -1047,9 +1045,11 @@ function evaluateAlpha(d1, h4, h1, m15, m5) {
   const side=candidate.side,sweep=candidate.sweep,entry=last5.c;
   const atrBars=m5.slice(-14),atr=atrBars.reduce((sum,c)=>sum+(c.h-c.l),0)/Math.max(1,atrBars.length);
   const stop=side==="long"?sweep.extreme-atr*0.15:sweep.extreme+atr*0.15,risk=Math.abs(entry-stop);
-  const targetPool=nextLiquidityTarget(m15,side,entry)??nextLiquidityTarget(h1,side,entry)??nextLiquidityTarget(h4,side,entry);
   const rrTarget=side==="long"?entry+2*risk:entry-2*risk;
-  const target=targetPool&&(side==="long"?targetPool>=rrTarget:targetPool<=rrTarget)?targetPool:null;
+  // Check every available timeframe and choose the nearest opposing liquidity pool that still meets 1:2.
+  const targetCandidates=[m15,h1,h4].map(a=>nextLiquidityTarget(a,side,entry)).filter(Number.isFinite);
+  const validTargets=targetCandidates.filter(x=>side==="long"?x>=rrTarget:x<=rrTarget);
+  const target=validTargets.length?(side==="long"?Math.min(...validTargets):Math.max(...validTargets)):null;
   if(!Number.isFinite(risk)||risk<=0||!target)
     return {status:"WAIT",ema34,sweep,sweepTF:candidate.sweepTF,reason:["NO TRADE — sweep found, but stop-loss or next liquidity target does not support minimum 1:2 risk/reward."]};
   return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:entry,stop,t1:target,t2:null,
