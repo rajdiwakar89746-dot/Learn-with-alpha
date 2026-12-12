@@ -55,6 +55,7 @@ async function sendTelegram(bot:string,chat:string,message:string):Promise<numbe
 }
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({ok:false,error:"POST required"},405);
+ return json({ok:true,telegram:"DISABLED",message:"Telegram signal delivery is disabled."});
  const url=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,""),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
  if(!url||!key)return json({ok:false,error:"Supabase configuration missing"},503);
  const h={apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},scanKey=req.headers.get("x-scan-key")||"";
