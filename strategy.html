@@ -496,9 +496,9 @@ table{min-width:640px}
   <p class="hint hint-top">Drag the coin to spin it 360°</p>
   <div class="coin-stage"><div class="coin3d xxl" data-coin3d data-drag></div></div>
   <div class="verdict" aria-label="Example verdict on live price">
-    <div class="v-top"><span id="vPair">BTC/USDT · Monthly → Weekly → Daily → 1H → 15M → 5M</span><span>Alpha Strategy</span></div>
+    <div class="v-top"><span id="vPair">BTC/USDT · 1D/4H liquidity → 1H trend + sweep → 15M structure → 5M close</span><span>Alpha Strategy</span></div>
     <div class="v-call" id="vCall">WAIT</div>
-    <div class="v-sub" id="vSub">Start analysis to check your Monthly/Weekly/Daily Rays, 1H direction, 15M setup and 5M entry.</div>
+    <div class="v-sub" id="vSub">Analyze BTC, ETH, SOL and XRP using 1D/4H liquidity, 1H trend + sweep, 15M structure and 5M candle close.</div>
     <div class="v-levels">
       <div><small>Coin</small><b id="vCoin">–</b></div>
       <div><small>Entry</small><b id="vEntry">–</b></div>
@@ -534,7 +534,7 @@ table{min-width:640px}
       <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
     </div>
     <div class="v-foot">Only confirmed Alpha Strategy setups are shown. No setup = WAIT.</div>
-    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Binance market scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan Binance markets.</p></div>
+    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Four-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan BTC, ETH, SOL and XRP.</p></div>
       <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
         <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
         <p style="color:#DCE4FF;font-size:12px;margin-bottom:12px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1, T2 and chart snapshots in the private Telegram community. ₹299 for one month.</p>
@@ -550,7 +550,7 @@ table{min-width:640px}
 <!-- LIVE CHART -->
 <section id="live" style="padding-top:20px"><div class="wrap">
   <h2>Charts, levels and reasons, together.</h2>
-  <p class="lead">Analysis follows your study: Monthly → Weekly → Daily → 1H BRS/BLS direction → 15M setup → 15M or 5M entry,, liquidity wicks and 2–3 candle confirmation.</p>
+  <p class="lead">Analysis flow: 1D/4H liquidity and swing levels → mandatory 1H trend + liquidity sweep → 15M BOS/CHoCH → completed 5M candle-close entry.</p>
   <div class="panel">
     <div class="controls">
       <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
@@ -737,34 +737,32 @@ const BRAND = {
 };
 
 const STRATEGY = {
-  title: "Alpha Strategy Engine",
-  summary: "A rule-based chart-reading method built around higher-timeframe direction, BRS/BLS trendlines, liquidity zones and candle-close confirmation. The full learning framework is free for everyone.",
+  title: "Liquidity + Swing Point + Candle Closing Strategy",
+  summary: "A crypto-only, multi-timeframe method. Use 10-year monthly/weekly history where Binance has it, higher-timeframe liquidity and swing zones, a mandatory 1H trend and liquidity sweep, 15M structure confirmation, and a completed 5M candle for entry.",
   rules: [
-    "Draw independent Ray trendlines from confirmed swing points on Monthly, Weekly and Daily charts.",
-    "Use 1H only for direction: rising structure allows LONG, falling structure allows SHORT; neutral means WAIT.",
-    "Use 15M to validate the setup and 5M for the final entry trigger. Daily Ray retest is mandatory; Monthly and Weekly retests add confluence.",
-    "Mark the BRS resistance and BLS support trendlines. Use the trendline structure to understand where price is reacting; do not enter just because price touches a line.",
-    "Identify liquidity zones where 2–3 candles show matching or similar wicks. Treat these areas as zones to watch, not automatic entry signals.",
-    "Keep the original distance rule: 200–300 points is workable; around 500 points is a large gap and should be avoided. Price must stay within the 500-point Daily-Ray hard cap, and the liquidity cluster must be within both 300 points and 1.2% of the Daily Ray.",
-    "Wait for a candle to close around the trendline and show rejection or a clear break. Look for candle context such as Doji, Hammer, Hanging Man or Three Soldiers; no single pattern is enough by itself.",
-    "Require 2 of the last 3 completed 15M candles to confirm the setup. Use the latest completed 5M candle if it confirms; otherwise allow a completed 15M candle as the entry trigger. It must close in the 1H direction. If neither confirms, WAIT.",
-    "Place the stop-loss beyond the relevant trendline so the setup is invalidated before the stop is reached. Do not widen the stop after entry.",
-    "Plan targets with a minimum 1:2 risk-to-reward. The framework also tracks a second target around 1:5 when the chart structure allows it."
+    "Markets: BTC/USDT, ETH/USDT, SOL/USDT and XRP/USDT only. No Forex, Gold or other crypto pairs.",
+    "Historical context: load up to 120 monthly candles and 520 weekly candles (about 10 years where the coin has that history). Newer listings such as SOL naturally have less history.",
+    "1D and 4H: map major liquidity pools, confirmed swing highs and swing lows. These levels provide the higher-timeframe context.",
+    "1H trend is mandatory: rising swing highs and swing lows means bullish; falling swing highs and swing lows means bearish; mixed structure means NO TRADE.",
+    "1H liquidity sweep is mandatory: for LONG, price must trade below a prior confirmed swing low / liquidity level and the completed 1H candle must close back above that level. For SHORT, price must trade above a prior swing high and close back below it.",
+    "15M setup: require a fresh BOS or CHoCH in the 1H trend direction after the 1H sweep. A wick alone is not confirmation.",
+    "5M entry: wait for a completed 5M candle to close in the trade direction after the 15M structure confirmation. Do not enter on an unfinished candle.",
+    "Stop-loss: beyond the sweep extreme / confirmed swing point with a volatility buffer. If the stop is invalid or too wide, NO TRADE.",
+    "Target: use the next opposing liquidity/swing zone, and require at least 1:2 risk-to-reward. If the next zone does not allow 1:2, skip the trade.",
+    "Scan immediately on Analyze for all four coins. Show only fully confirmed LONG/SHORT setups; otherwise show NO TRADE. No forced trades and no profit guarantee."
   ],
   numbers: [
-    ["Brand", "Learn with Alpha"],
-    ["Strategy", "Alpha Strategy Engine"],
-    ["Timeframe flow", "Monthly → Weekly → Daily → 1H bias → 15M setup → 15M or 5M entry"],
-    ["Key structure", "BRS resistance / BLS support"],
-    ["Liquidity", "2–3 similar candle wicks"],
-    ["Gap reference", "200–300 points workable · 500 large"],
-    ["Confirmation", "Candle close + 2–3 candles"],
-    ["Stop-loss", "Beyond the trendline"],
-    ["Targets", "TP1 1:2 · TP2 1:5"],
-    ["Learning framework", "Free to read · Premium signals require subscription"]
+    ["Markets", "BTC · ETH · SOL · XRP"],
+    ["Historical context", "Up to 10Y monthly / weekly"],
+    ["Higher-timeframe map", "1D + 4H liquidity / swings"],
+    ["Trend + sweep", "1H · both mandatory"],
+    ["Structure", "15M BOS / CHoCH"],
+    ["Entry", "Completed 5M candle close"],
+    ["Stop-loss", "Beyond sweep / swing extreme"],
+    ["Target", "Next liquidity zone · minimum 1:2"],
+    ["No setup", "NO TRADE"]
   ]
 };
-
 const PROOF = [
   ["Rules before trades", "Every view states its entry, stop and target before the trade starts."],
   ["Risk comes first", "Each view comes with a stop, so the maximum loss is known before entry."],
@@ -797,7 +795,7 @@ const FAQ = [
   ["What do I get?", "For each supported crypto or gold market and timeframe, a long, short or wait view based on the Alpha strategy, with entry, stop and target levels and the reasons behind them."],
   ["Who is this for?", "Anyone who wants a clear, rule-based view of the market. No experience is needed to read it."],
   ["Do you guarantee profits?", "No. Nobody can. Markets are uncertain and you can lose money. We share a view and the risk that comes with it, and we never promise returns."],
-  ["Which markets are covered?", "Crypto and gold markets today. Forex can be added later."],
+  ["Which markets are covered?", "Crypto markets only."],
   ["Where do alerts arrive?", "On Telegram. Alerts are included in the Pro plan."],
   ["Is this financial advice?", "No. The views are general market analysis based on our strategy. They are not personal advice and not a guarantee. Markets are volatile, you can lose money, and every decision and its risk are yours."]
 ];
@@ -807,10 +805,10 @@ const FAQ = [
 const $ = (s, r=document) => r.querySelector(s);
 const fmt = (n, d=2) => Number(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
 const px = n => n >= 1000 ? fmt(n,2) : n >= 1 ? fmt(n,3) : fmt(n,5);
-const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["BNB","BNB","B"],["XRP","XRP","X"],["DOGE","Dogecoin","Ð"],["AVAX","Avalanche","A"],["LINK","Chainlink","L"]];
-let SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USD"]);
+const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["XRP","XRP","X"]];
+let SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USDT"]);
 let binanceCatalogLoaded=false;
-const TFS = ["15m","5m"];
+const TFS = ["1h","15m","5m"];
 let coin = "BTC", tf = "5m", candles = [], tickers = {};
 
 /* ---------- fill brand + static content ---------- */
@@ -838,7 +836,7 @@ $("#faqList").innerHTML = FAQ.map(([q,a]) => `<details><summary>${q}</summary><p
 
 /* ---------- controls ---------- */
 function buildSegs(){
-  $("#coinSeg").innerHTML = COINS.slice(0,5).map(c => `<button aria-pressed="${c[0]===coin}" data-coin="${c[0]}">${c[0]}</button>`).join("");
+  $("#coinSeg").innerHTML = COINS.map(c => `<button aria-pressed="${c[0]===coin}" data-coin="${c[0]}">${c[0]}</button>`).join("");
   $("#tfSeg").innerHTML = TFS.map(t => `<button aria-pressed="${t===tf}" data-tf="${t}">${t}</button>`).join("");
 }
 document.addEventListener("click", e => {
@@ -860,7 +858,7 @@ async function load(){
   A=null;
   const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
   $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
-  $("#vPair").textContent=coin+"/USDT · Monthly → Weekly → Daily → 1H bias → 15M setup → 5M/15M entry";
+  $("#vPair").textContent=coin+"/USDT · 1D/4H liquidity → 1H trend + sweep → 15M BOS/CHoCH → 5M entry";
   $("#vSub").textContent="Press Start Analyzing to check your study rules.";
   ["#vCoin","#vStop","#vEntry","#vT1","#vT2"].forEach(id=>$(id).textContent="–");
   $("#alphaReason").textContent="Loading live market candles. Press Start Analyzing for the complete strategy check.";
@@ -1002,164 +1000,129 @@ function structureSignal(a){
  }
  events.sort((x,y)=>y.index-x.index);return events[0]||{side:null,label:"No recent BOS/CHoCH"};
 }
-function evaluateAlpha(m,w,d,h1,m15,m5){
- const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),pattern=candleContext(m15),side=h1d==="up"?"long":h1d==="down"?"short":null,blockers=[];
- const chain=side?autoRayChain(m,w,d,side):null,rays=chain||{monthly:null,weekly:null,daily:null};
- if(!side)blockers.push("1H direction neutral; no trade");
- if(!chain)blockers.push("Fresh automatic BRS swing-point Ray chain is not confirmed");
- const mt=rayRetest(m,rays.monthly,side,3),wt=rayRetest(w,rays.weekly,side,4),dt=rayRetest(d,rays.daily,side,6),rayCount=[mt,wt,dt].filter(Boolean).length;
- if(!dt)blockers.push("New strategy requires Daily Ray retest");
- if(!mt&&!wt)blockers.push("New strategy requires Monthly or Weekly Ray confluence");
- const candle15=m15[m15.length-1],candle5=m5[m5.length-1];
- const confirms=c=>!!c&&(side==="long"?c.c>c.o:side==="short"?c.c< c.o:false);
- const entryTF=confirms(candle5)?"5M":confirms(candle15)?"15M":null;
- const entryCandle=entryTF==="5M"?candle5:entryTF==="15M"?candle15:null;
- const entryBars=entryTF==="5M"?m5:m15,hi=pivots(entryBars,"high"),lo=pivots(entryBars,"low"),last=entryCandle||candle5;
- if(!entryCandle)blockers.push("Neither 5M nor 15M entry candle has closed in the 1H direction");
- const line=rays.daily?rayAt(rays.daily,last.t):NaN,gap=Math.abs(last.c-line);
- if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
- const zone=side?wickZone(m15,side==="long"?"low":"high",line):null;
- if(!zone||zone.count<2)blockers.push("At least two similar 15M liquidity wicks are required");
- if(zone&&Math.abs(zone.price-line)>300)blockers.push("Liquidity cluster is more than 300 points from Daily Ray");
- if(zone&&line>0&&Math.abs(zone.price-line)/line>.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
- const q=m15.slice(-3),confirm=side==="long"?q.filter(c=>c.c>c.o).length>=2&&q[2].c>q[0].o:side==="short"?q.filter(c=>c.c<c.o).length>=2&&q[2].c<q[0].o:false;
- if(!confirm)blockers.push("15M needs 2 of last 3 completed candles to confirm the setup");
-
- const cl=m15.slice(-200).map(c=>c.c);let ema=0;cl.forEach((v,i)=>ema=i===0?v:ema+(2/201)*(v-ema));
- if(cl.length<200)blockers.push("Not enough completed 15M candles for EMA 200");
- if((side==="long"&&m15[m15.length-1].c<ema)||(side==="short"&&m15[m15.length-1].c>ema))blockers.push("15M EMA 200 filter failed");
- const structure=structureSignal(m15);
- if(structure.side!==String(side||"").toUpperCase())blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
- if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["WAIT — "+blockers.join("; ")+". Candle pattern "+pattern.label+" is context only."]};
- const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map(p=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map(p=>p.price))+line*.001,risk=Math.abs(last.c-stop);
- if(!risk||(side==="long"&&stop>=last.c)||(side==="short"&&stop<=last.c))return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,reason:["WAIT — invalid stop-loss calculation."]};
- const sign=side==="long"?1:-1,t1=last.c+sign*2*risk,t2raw=last.c+sign*5*risk,op=side==="long"?hi.filter(p=>p.price>last.c).map(p=>p.price):lo.filter(p=>p.price<last.c).map(p=>p.price),next=side==="long"?(op.length?Math.min(...op):Infinity):(op.length?Math.max(...op):-Infinity),t2ok=side==="long"?next>=t2raw:next<=t2raw;
- return {status:side==="long"?"LONG":"SHORT",long:side==="long",e:last.c,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayPoints:chain.points,gapPoints:gap,pattern:pattern.label,signalTime:last.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",reason:["1H direction: "+h1d+".","Fresh automatic BRS swing chain: M1 → M2 = W1 → W2 = D1 → D2.","Ray retests: "+rayCount+"/3; Daily mandatory, Monthly/Weekly confluence.","15M setup confirmed by 2 of last 3 candles; entry candle closed on "+entryTF+" in the 1H direction. Liquidity, EMA 200 and BOS/CHoCH passed.","Stop beyond liquidity/pivot; TP1 1:2; TP2 1:5 only if structure permits."]};
+function liquiditySweep(arr, side) {
+  if (!arr || arr.length < 30) return null;
+  const completed = arr.slice(0, -1), last = arr[arr.length - 1];
+  const prior = completed.slice(-30);
+  if (side === "long") {
+    const level = Math.min(...prior.slice(0, -2).map(c => c.l));
+    return last.l < level && last.c > level && last.c > last.o
+      ? { level, extreme: last.l, candle: last } : null;
+  }
+  const level = Math.max(...prior.slice(0, -2).map(c => c.h));
+  return last.h > level && last.c < level && last.c < last.o
+    ? { level, extreme: last.h, candle: last } : null;
+}
+function nextLiquidityTarget(arr, side, entry) {
+  const levels = pivots(arr, side === "long" ? "high" : "low").map(p => p.price);
+  const candidates = side === "long" ? levels.filter(x => x > entry) : levels.filter(x => x < entry);
+  return candidates.length ? (side === "long" ? Math.min(...candidates) : Math.max(...candidates)) : null;
+}
+function evaluateAlpha(d1, h4, h1, m15, m5) {
+  const trend = direction(h1);
+  const side = trend === "up" ? "long" : trend === "down" ? "short" : null;
+  const blockers = [];
+  if (!side) blockers.push("1H trend is neutral / mixed");
+  const sweep = side ? liquiditySweep(h1, side) : null;
+  if (!sweep) blockers.push("No completed 1H liquidity sweep in the 1H trend direction");
+  const structure = side ? structureSignal(m15) : {side:null,label:"No structure"};
+  if (!side || structure.side !== side.toUpperCase()) blockers.push("15M BOS/CHoCH confirmation missing");
+  const last5 = m5[m5.length - 1];
+  const candle5 = side && last5 && (side === "long" ? last5.c > last5.o : last5.c < last5.o);
+  if (!candle5) blockers.push("Latest completed 5M candle did not close in the trade direction");
+  const major = side ? (side === "long"
+    ? Math.min(...d1.slice(-180).map(c=>c.l), ...h4.slice(-180).map(c=>c.l))
+    : Math.max(...d1.slice(-180).map(c=>c.h), ...h4.slice(-180).map(c=>c.h))) : null;
+  const entry = last5 ? last5.c : null;
+  const atrBars = h1.slice(-15);
+  const atr = atrBars.reduce((sum,c)=>sum+(c.h-c.l),0)/Math.max(1,atrBars.length);
+  if (side && Number.isFinite(major) && (side === "long" ? major >= entry : major <= entry)) blockers.push("Higher-timeframe swing context conflicts with the setup");
+  if (blockers.length) return {status:"WAIT",h1d:trend,structure:structure.label,sweep,reason:["NO TRADE — "+blockers.join("; ")+"."]};
+  const stop = side === "long" ? sweep.extreme - atr*0.15 : sweep.extreme + atr*0.15;
+  const risk = Math.abs(entry-stop);
+  const liquidityTarget = nextLiquidityTarget(side === "long" ? h4 : h4, side, entry);
+  const rrTarget = side === "long" ? entry + 2*risk : entry - 2*risk;
+  const target = liquidityTarget && (side === "long" ? liquidityTarget >= rrTarget : liquidityTarget <= rrTarget) ? liquidityTarget : null;
+  if (!risk || !target) return {status:"WAIT",h1d:trend,structure:structure.label,sweep,reason:["NO TRADE — next liquidity target does not provide at least 1:2 risk/reward."]};
+  return {
+    status:side==="long"?"LONG":"SHORT", long:side==="long", e:entry, stop, t1:target, t2:null,
+    h1d:trend, structure:structure.label, sweep, signalTime:last5.t+5*60*1000-1,
+    entryTF:"5M", setupTF:"15M",
+    reason:["1H trend: "+trend+".","Completed 1H liquidity sweep: "+sweep.level+".", "15M structure: "+structure.label+".", "Completed 5M candle closed in the trade direction.","Stop beyond sweep extreme; next opposing liquidity target meets minimum 1:2."]
+  };
 }
 async function loadBinanceSpotUniverse(){
-  if(binanceCatalogLoaded&&SCAN_COINS.length)return SCAN_COINS;
-  const response=await fetch("https://api.binance.com/api/v3/exchangeInfo",{cache:"no-store"});
-  if(!response.ok)throw new Error("Binance Spot exchange info HTTP "+response.status);
-  const payload=await response.json();
-  if(!Array.isArray(payload.symbols))throw new Error("Binance returned an invalid Spot symbol list");
-  const live=payload.symbols.filter(p=>p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true&&/^[A-Z0-9]+USDT$/.test(p.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(p.symbol));
-  const seen=new Set();
-  SCAN_COINS=live.map(p=>[p.baseAsset,p.baseAsset,p.baseAsset.slice(0,1),p.symbol,p.symbol]).filter(p=>p[0]&&!seen.has(p[0])&&seen.add(p[0])).sort((a,b)=>a[0].localeCompare(b[0]));
-  if(!SCAN_COINS.length)throw new Error("No live Binance USDT Spot pairs were found.");
-  binanceCatalogLoaded=true;
+  SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USDT",c[0]+"USDT"]);
   return SCAN_COINS;
 }
 async function runAlphaAnalysis(automatic=false){
   if(alphaScanBusy) return;
   alphaScanBusy=true;
-  await refreshSharedConsumedRayChains();
   const b=$("#startAnalyzing");
   if(!automatic){b.disabled=true;b.textContent="SCANNING…";b.setAttribute("aria-busy","true");}
-  const positionTool=$("#positionTool");
   if(!automatic){
-    if(positionTool)positionTool.hidden=true;
-    A=null;applyAnalysisToPosition(null);updateStrategyDashboard(null);
+    $("#positionTool").hidden=true; A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
-    $("#vPair").textContent="Binance · USDT Spot markets";
-    $("#vSub").textContent="Checking all live coins for a confirmed setup…";
-    $("#alphaReason").textContent="Scanning live Binance USDT Spot trading pairs.";
+    $("#vPair").textContent="BTC · ETH · SOL · XRP";
+    $("#vSub").textContent="Checking the four selected crypto markets…";
+    $("#alphaReason").textContent="Loading historical context and scanning live completed candles.";
+    $("#scanCount").textContent="Scanning 4 crypto pairs…";
   }
   try{
-    await loadBinanceSpotUniverse();
-    const total=SCAN_COINS.length,scan=new Array(total);let cursor=0,completed=0;
-    async function worker(){
-      while(cursor<total){
-        const idx=cursor++,item=SCAN_COINS[idx],symbol=item[0],binanceSymbol=item[3];
-        try{
-          const d=[];for(const [interval,limit] of [["1M",120],["1w",160],["1d",180],["1h",220],["15m",220],["5m",220]]){d.push(await fetchCandles(interval,limit,binanceSymbol));await new Promise(resolve=>setTimeout(resolve,90));}
-          const evaluated=evaluateAlpha(d[0],d[1],d[2],d[3],d[4],d[5]);const candidates=[{tf:evaluated.entryTF||"5M",data:evaluated.entryTF==="15M"?d[4]:d[5],result:evaluated}];
-          scan[idx]={symbol,binanceSymbol,data:d,candidates,error:null};
-        }catch(error){scan[idx]={symbol,binanceSymbol,data:null,candidates:[],error:error.message};}
-        finally{completed++;const statusEl=$("#scanCount");if(statusEl)statusEl.textContent="Scanning Binance Spot pairs · "+completed+"/"+total+" checked";}
-      }
+    const results=[];
+    for(const item of SCAN_COINS){
+      const symbol=item[0], pair=item[3];
+      try{
+        const [monthly,weekly,daily,fourHour,oneHour,fifteen,five]=await Promise.all([
+          fetchCandles("1M",120,pair), fetchCandles("1w",520,pair),
+          fetchCandles("1d",500,pair), fetchCandles("4h",500,pair),
+          fetchCandles("1h",300,pair), fetchCandles("15m",300,pair),
+          fetchCandles("5m",300,pair)
+        ]);
+        const result=evaluateAlpha(daily,fourHour,oneHour,fifteen,five);
+        results.push({symbol,pair,result,candles:{monthly,weekly,daily,fourHour,oneHour,fifteen,five}});
+      }catch(error){results.push({symbol,pair,error:error.message});}
+      $("#scanCount").textContent="Scanned "+results.length+"/4 crypto pairs";
     }
-    await Promise.all(Array.from({length:2},()=>worker()));
-    const errors=scan.filter(x=>x.error);
-    const all=scan.flatMap(x=>x.candidates.filter(c=>c.result&&(c.result.status==="LONG"||c.result.status==="SHORT")).map(c=>({...c.result,symbol:x.symbol,binanceSymbol:x.binanceSymbol,entryTF:c.tf,entryCandles:c.data})));
-    const unique=new Map();
-    all.forEach(x=>{
-      const key=x.symbol+"|"+x.status+"|"+Math.round(x.e*100)/100,prev=unique.get(key);
-      if(!prev||x.entryTF==="5M")unique.set(key,x);
-    });
-    const confirmed=[...unique.values()].sort((a,b)=>(b.signalTime||0)-(a.signalTime||0)||(a.entryTF==="5M"?-1:1));
-    // Do not consume Rays locally. Shared history is written only after Telegram publication succeeds.
-    // Website results render immediately; the exact same confirmed list is sent to Telegram in the background.
-    // The server independently rechecks fresh completed Binance candles before publishing.
+    const confirmed=results.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"));
+    $("#scanCount").textContent="4 coins checked · "+confirmed.length+" confirmed setups · "+results.filter(x=>x.error).length+" data errors";
+    $("#scanResultRows").innerHTML=confirmed.length?confirmed.map(x=>'<div class="scan-result"><b>'+esc(x.symbol+'/USDT')+'<small>1H sweep · 15M structure · 5M close</small></b><span class="'+(x.result.status==="LONG"?"long":"short")+'">'+x.result.status+'</span><span><small>ENTRY</small>'+px(x.result.e)+'</span><span><small>STOP LOSS</small>'+px(x.result.stop)+'</span><span><small>TP1</small>'+px(x.result.t1)+'</span></div>').join(""):'<p class="scan-empty">No confirmed setup. NO TRADE. '+results.filter(x=>x.error).length+' market data errors, if any, are excluded.</p>';
     if(confirmed.length){
-      fetch("/api/publish-signals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({signals:confirmed.slice(0,30).map(x=>({symbol:x.binanceSymbol,status:x.status,entryTF:x.entryTF,signalTime:x.signalTime}))})})
-        .then(async response=>{
-          const payload=await response.json().catch(()=>({}));
-          if(!response.ok||!payload.ok) console.warn("Telegram signal publishing unavailable:",payload.error||response.status);
-          else console.info("Alpha Telegram signal publisher:",payload);
-        })
-        .catch(error=>console.warn("Telegram signal publishing unavailable:",error.message));
-    }
-    const resultRows=$("#scanResultRows"),countEl=$("#scanCount");
-    if(countEl)countEl.textContent=scan.length+" Binance Spot pairs checked · "+confirmed.length+" setups · "+errors.length+" skipped";
-    if(resultRows){
-      resultRows.innerHTML=confirmed.length?confirmed.map(x=>'<div class="scan-result"><b>'+esc(x.symbol+'/USDT')+'<small>'+esc(x.entryTF+' · '+x.status)+'</small></b><span class="'+(x.status==="LONG"?"long":"short")+'">'+x.status+'</span><span><small>ENTRY</small>'+px(x.e)+'</span><span><small>STOP LOSS</small>'+px(x.stop)+'</span><span><small>T1</small>'+px(x.t1)+'</span><span><small>T2</small>'+(x.t2?px(x.t2):"—")+'</span></div>').join(""):'<p class="scan-empty">No confirmed setup found in the Binance pairs checked. The result is WAIT, not a forced trade.</p>';
-    }
-    
-    if(confirmed.length){
-      const selected=confirmed[0];coin=selected.symbol;tf="5m";A=selected;candles=selected.entryCandles;
-      buildSegs();mountTradingView();
-      $("#vCall").textContent=selected.status;$("#vCall").className="v-call "+(selected.status==="LONG"?"long":"short");
-      $("#vPair").textContent=selected.symbol+"/USDT · Binance Spot Alpha Strategy";
-      $("#vSub").textContent="Confirmed "+selected.status+" setup · "+selected.entryTF;
-      $("#alphaReason").textContent=confirmed.length+" confirmed Binance setups found. All are listed below; the newest confirmed setup is selected above.";
+      const selected=confirmed[0],x=selected; coin=x.symbol;tf="5m";A={...x.result,symbol:x.symbol};
+      candles=x.candles.five;buildSegs();mountTradingView();
+      $("#vCall").textContent=A.status;$("#vCall").className="v-call "+(A.status==="LONG"?"long":"short");
+      $("#vPair").textContent=x.symbol+"/USDT · 1H trend + sweep → 15M → 5M";
+      $("#vSub").textContent="Confirmed "+A.status+" setup · 5M candle close";
+      $("#alphaReason").textContent=A.reason.join(" ");
     }else{
-      const current=scan.find(x=>!x.error);
-      if(!current){
-        throw new Error(errors[0]?.error||"Market data is unavailable for all live Binance USDT Spot coins.");
-      }
-      coin=current.symbol;tf="5m";A=current.candidates[0]?.result||{status:"WAIT",md:direction(current.data[0]),wd:direction(current.data[1]),dd:direction(current.data[2]),h1d:direction(current.data[3]),hd:direction(current.data[4]),reason:["No confirmed setup found."]};A.status="WAIT";candles=current.data[5];
-      buildSegs();mountTradingView();
-      $("#vCall").textContent="NO SETUP FOUND";$("#vCall").className="v-call";
-      $("#vPair").textContent="Binance · All live USDT Spot pairs";
-      $("#vSub").textContent="No setup found in any coins.";
-      $("#alphaReason").textContent="No confirmed setup found across "+scan.length+" Binance USDT Spot pairs. "+errors.length+" pairs could not be checked.";
+      const valid=results.find(x=>x.candles);
+      if(!valid) throw new Error(results.map(x=>x.error).filter(Boolean).join(" | ")||"All four market feeds unavailable.");
+      coin=valid.symbol;tf="5m";A={status:"WAIT",reason:["NO TRADE — no coin passed every required condition."]};
+      candles=valid.candles.five;buildSegs();mountTradingView();
+      $("#vCall").textContent="NO TRADE";$("#vCall").className="v-call";
+      $("#vPair").textContent="BTC · ETH · SOL · XRP";
+      $("#vSub").textContent="No fully confirmed setup in the four selected coins.";
+      $("#alphaReason").textContent=A.reason.join(" ");
     }
-    // Hide only the exact Ray chain that produced a confirmed trade; untriggered chains remain on chart.
-    if(A.rays&&isRayChainConsumed(coin,A.rays))A.rays={monthly:null,weekly:null,daily:null};
+    const chosen=results.find(x=>x.symbol===coin);
     $("#vCoin").textContent=A.status==="LONG"||A.status==="SHORT"?coin+"/USDT":"–";
-    $("#vStop").textContent=A.stop?px(A.stop):"–";
-    $("#vEntry").textContent=A.e?px(A.e):"–";
-    $("#vT1").textContent=A.t1?px(A.t1):"–";
-    $("#vT2").textContent=A.t2?px(A.t2):"Not confirmed";
+    $("#vEntry").textContent=A.e?px(A.e):"–"; $("#vStop").textContent=A.stop?px(A.stop):"–";
+    $("#vT1").textContent=A.t1?px(A.t1):"–"; $("#vT2").textContent="—";
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
-    $("#sTrend").textContent="M "+A.md+" / W "+A.wd+" / D "+(A.dd||"–");
-    $("#sAtr").textContent="1H "+(A.h1d||"–")+" → 15M setup → 5M entry";
-    $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
-    applyAnalysisToPosition(A);updateStrategyDashboard(A);
-    if(positionTool)positionTool.hidden=!(A.status==="LONG"||A.status==="SHORT");
-    if(typeof storyRefresh==="function")storyRefresh();draw();
-  }catch(e){
-    if(!automatic){
-      const countEl=$("#scanCount");if(countEl)countEl.textContent="Scan failed";
-      const rows=$("#scanResultRows");if(rows)rows.innerHTML='<p class="scan-empty">Binance data could not be loaded. Please retry in a moment.</p>';
-      A=null;$("#vCall").textContent="DATA ERROR";$("#vCall").className="v-call";
-      $("#vPair").textContent="Binance Spot · Scan unavailable";
-      $("#vSub").textContent="Market data could not be loaded. No setup result is being reported.";
-      if(positionTool)positionTool.hidden=true;
-    }
-    $("#alphaReason").textContent="Scan unavailable: "+e.message;
+    $("#sTrend").textContent=chosen?.result?.h1d||"–";
+    $("#sAtr").textContent="1H sweep "+(chosen?.result?.sweep?"confirmed":"not found");
+    $("#sRange").textContent="15M "+(chosen?.result?.structure||"no structure");
+    applyAnalysisToPosition(A);updateStrategyDashboard(A);draw();
+  }catch(error){
+    $("#vCall").textContent="DATA UNAVAILABLE";$("#vCall").className="v-call";
+    $("#vSub").textContent="Live analysis could not complete.";
+    $("#alphaReason").textContent=error.message||"Market data unavailable.";
+    $("#scanCount").textContent="Scan incomplete";
+    $("#scanResultRows").innerHTML='<p class="scan-empty">Market data unavailable. Retry Analyze.</p>';
   }finally{
     alphaScanBusy=false;
-    if(!automatic){b.disabled=false;b.removeAttribute("aria-busy");b.textContent="Start Analyzing";}
+    if(!automatic){b.disabled=false;b.textContent="Start Analyzing";b.removeAttribute("aria-busy");}
   }
-}
-function mountTradingView(){draw();}
-let positionSide="LONG";
-function setPositionSide(side){
-  positionSide=side;
-  $("#longPosition").classList.toggle("active",side==="LONG"); $("#longPosition").classList.toggle("long",side==="LONG");
-  $("#shortPosition").classList.toggle("active",side==="SHORT"); $("#shortPosition").classList.toggle("short",side==="SHORT");
-  updatePositionPanel();
 }
 function updatePositionPanel(){
   const entry=Number($("#positionEntry").value), stop=Number($("#positionStop").value);
@@ -1205,7 +1168,7 @@ function applyAnalysisToPosition(result){
 function updateStrategyDashboard(result){
   const row=$("#dashRows");
   if(!result||result.status==="WAIT"){row.innerHTML='<div class="dash-row" style="display:block">WAIT · No confirmed Alpha Strategy setup</div>'; $("#dashNote").textContent="Alpha Strategy · "+coin; return;}
-  row.innerHTML='<div class="dash-row"><b>'+coin+'</b><span>Monthly / Weekly aligned</span><span class="pill-v '+(result.long?"long":"short")+'">'+result.status+'</span><span>'+px(result.e)+'</span><span class="hm">'+px(result.stop)+'</span><span class="hm">'+px(result.t1)+' / '+(result.t2?px(result.t2):"—")+'</span></div>';
+  row.innerHTML='<div class="dash-row"><b>'+coin+'</b><span>1H trend + sweep confirmed</span><span class="pill-v '+(result.long?"long":"short")+'">'+result.status+'</span><span>'+px(result.e)+'</span><span class="hm">'+px(result.stop)+'</span><span class="hm">'+px(result.t1)+' / '+(result.t2?px(result.t2):"—")+'</span></div>';
   $("#dashNote").textContent="Alpha Strategy · "+coin+" · "+(result.entryTF||"5M");
 }
 $("#longPosition").addEventListener("click",()=>setPositionSide("LONG"));

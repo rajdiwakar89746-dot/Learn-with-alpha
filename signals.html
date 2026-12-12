@@ -23,10 +23,10 @@ main{padding:38px 0 70px}.eyebrow{color:var(--green);font-size:11px;font-weight:
 <body>
 <header><div class="wrap"><nav><a class="brand" href="/">LEARN WITH <em>ALPHA</em></a><div><a class="btn" href="/strategy.html">Strategy</a> <button class="btn" id="logout" hidden>Log out</button></div></nav></div></header>
 <main class="wrap">
-<section class="hero"><div><div class="eyebrow">ALPHA CURRENT STRATEGY · LIVE FEED</div><h1>Market Signals</h1><div class="muted">Confirmed Crypto, Forex and Gold setups. Signals are shown only after the Alpha strategy confirms them and the Telegram publisher records delivery.</div></div><button class="btn primary" id="refresh">Refresh</button></section>
+<section class="hero"><div><div class="eyebrow">ALPHA CURRENT STRATEGY · LIVE FEED</div><h1>Market Signals</h1><div class="muted">Confirmed crypto setups. Signals are shown only after the strategy confirms them and records delivery.</div></div><button class="btn primary" id="refresh">Refresh</button></section>
 <div id="notice" class="notice" hidden></div>
-<div class="stats"><div class="stat"><strong id="total">—</strong><span>Recorded signals</span></div><div class="stat"><strong id="crypto">—</strong><span>Crypto</span></div><div class="stat"><strong id="fxgold">—</strong><span>Forex + Gold</span></div></div>
-<div class="filters"><button class="filter active" data-market="all">All markets</button><button class="filter" data-market="crypto">Crypto</button><button class="filter" data-market="forex">Forex</button><button class="filter" data-market="gold">Gold</button></div>
+<div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><strong id="total">—</strong><span>Recorded signals</span></div><div class="stat"><strong id="crypto">—</strong><span>Crypto</span></div></div>
+<div class="filters"><button class="filter active" data-market="all">All signals</button><button class="filter" data-market="crypto">Crypto</button></div>
 <div id="signals" class="list"><div class="empty">Checking your login…</div></div>
 <p class="small" style="margin-top:18px">Auto-refreshes every 60 seconds · Market data can be indicative and may differ from your broker.</p>
 </main>
@@ -37,8 +37,8 @@ const $=id=>document.getElementById(id);let all=[],filter="all";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const price=n=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
 function render(){
- const rows=filter==="all"?all:all.filter(x=>x.market===filter);
- $("total").textContent=all.length;$("crypto").textContent=all.filter(x=>x.market==="crypto").length;$("fxgold").textContent=all.filter(x=>["forex","gold"].includes(x.market)).length;
+ const rows=filter==="all"?all:all.filter(x=>x.market==="crypto");
+ $("total").textContent=all.length;$("crypto").textContent=all.length;
  $("signals").innerHTML=rows.length?rows.map(x=>{const status=x.target_2_hit_at?"TP2 HIT":x.target_1_hit_at?"TP1 HIT":x.stop_loss_hit_at?"SL HIT":x.status;return '<article class="signal"><span class="tag">'+esc(x.market.toUpperCase())+'</span> <span class="side '+(x.direction==="LONG"?"long":"short")+'">'+esc(x.direction)+'</span><h3>'+esc(x.symbol)+'</h3><div class="small">'+esc(x.entry_timeframe)+' entry · '+new Date(Number(x.signal_time)).toLocaleString()+'</div><div class="prices"><div><small>Entry</small><b>'+price(x.entry)+'</b></div><div><small>Stop loss</small><b>'+price(x.stop_loss)+'</b></div><div><small>TP1</small><b>'+price(x.target_1)+'</b></div><div><small>TP2</small><b>'+price(x.target_2)+'</b></div></div><div class="small">Status: '+esc(status)+' · Telegram: '+(x.telegram_sent_at?"Sent":"Not recorded")+'</div></article>'}).join(""):'<div class="empty">No confirmed signals recorded yet. The scanner will show a signal here only when all Alpha strategy rules pass.</div>';
 }
 async function load(){
@@ -48,7 +48,7 @@ async function load(){
  $("logout").hidden=false;
  const r=await fetch("/api/publish-signals",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
  const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"Unable to load signals");
- all=data.signals||[];render();$("notice").hidden=true;
+ all=(data.signals||[]).filter(x=>x.market==="crypto"&&["BTC","BTCUSDT","ETH","ETHUSDT","SOL","SOLUSDT","XRP","XRPUSDT"].includes(String(x.symbol||"").toUpperCase().replace("/","")));render();$("notice").hidden=true;
 }
 $("refresh").addEventListener("click",()=>load().catch(e=>{$("notice").hidden=false;$("notice").textContent=e.message}));
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.reload()});
