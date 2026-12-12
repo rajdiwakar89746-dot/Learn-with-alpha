@@ -534,7 +534,7 @@ table{min-width:640px}
       <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
     </div>
     <div class="v-foot">Flexible liquidity setups using EMA 34. No forced entries; no profit guarantee.</div>
-    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Five-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan BTC, ETH, SOL, XRP and BNB.</p></div>
+    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Five-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Preparing automatic scan: BTC, ETH, SOL, XRP and BNB. Only the latest confirmed setup will be shown.</p></div>
       <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
         <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
         <p style="color:#DCE4FF;font-size:12px;margin-bottom:12px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1, T2 and chart snapshots in the private Telegram community. ₹299 for one month.</p>
@@ -550,7 +550,7 @@ table{min-width:640px}
 <!-- LIVE CHART -->
 <section id="live" style="padding-top:20px"><div class="wrap">
   <h2>Charts, levels and reasons, together.</h2>
-  <p class="lead">Analysis flow: 15M or 5M liquidity sweep → completed directional candle close → EMA 34 confirmation. No trend, BOS or CHoCH filter.</p>
+  <p class="lead">Analysis flow: completed 15M/5M liquidity sweep → EMA 34 direction check → risk/reward validation. No trend, BOS or CHoCH filter.</p>
   <div class="panel">
     <div class="controls">
       <div class="seg" id="coinSeg" role="group" aria-label="Coin"></div>
@@ -846,11 +846,12 @@ document.addEventListener("click", e => {
 });
 let alphaAutoScanTimer=null;
 let alphaScanBusy=false;
-$("#startAnalyzing").addEventListener("click", () => {
+function startAlphaAutoScan(manual=false){
   if(alphaAutoScanTimer) clearInterval(alphaAutoScanTimer);
-  runAlphaAnalysis(false);
+  runAlphaAnalysis(!manual);
   alphaAutoScanTimer=setInterval(()=>runAlphaAnalysis(true),300000);
-});
+}
+$("#startAnalyzing").addEventListener("click", () => startAlphaAutoScan(true));
 
 /* ---------- data ---------- */
 async function load(){
@@ -858,9 +859,9 @@ async function load(){
   const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
   $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
   $("#vPair").textContent=coin+"/USDT · 15M/5M liquidity sweep → candle → EMA 34";
-  $("#vSub").textContent="Press Start Analyzing to check your study rules.";
+  $("#vSub").textContent="Loading live data. Automatic five-coin scan will start when the chart is ready.";
   ["#vCoin","#vStop","#vEntry","#vT1","#vT2"].forEach(id=>$(id).textContent="–");
-  $("#alphaReason").textContent="Loading live market candles. Press Start Analyzing for the complete strategy check.";
+  $("#alphaReason").textContent="Loading live market candles. The Alpha Current Strategy scan starts automatically when loading finishes.";
   applyAnalysisToPosition(null); updateStrategyDashboard(null);
   try{
     candles=await fetchCandles(tf,160);
@@ -1066,12 +1067,16 @@ async function runAlphaAnalysis(automatic=false){
   alphaScanBusy=true;
   const b=$("#startAnalyzing");
   if(!automatic){b.disabled=true;b.textContent="SCANNING…";b.setAttribute("aria-busy","true");}
+  if(automatic){
+    $("#scanCount").textContent="Auto-scanning 5 crypto pairs…";
+    if(!A) $("#scanResultRows").innerHTML='<p class="scan-empty">Scanning all five coins. Only one latest confirmed setup will be displayed.</p>';
+  }
   if(!automatic){
     $("#positionTool").hidden=true; A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
     $("#vPair").textContent="BTC · ETH · SOL · XRP · BNB · Liquidity + EMA 34";
     $("#vSub").textContent="Checking the five selected crypto markets…";
-    $("#alphaReason").textContent="Loading available history and scanning completed 15M/5M liquidity sweeps, candle closes and EMA 34.";
+    $("#alphaReason").textContent="Scanning BTC, ETH, SOL, XRP and BNB for completed 15M/5M liquidity sweeps, EMA 34 alignment and valid risk/reward.";
     $("#scanCount").textContent="Scanning 5 crypto pairs…";
   }
   try{
@@ -1911,7 +1916,7 @@ themeBtn.addEventListener("click", () => {
 applyTheme(root.getAttribute("data-theme") || "light");
 
 /* ---------- init ---------- */
-buildSegs(); renderMarkets(); initNews(); load(); loadTickers(); storyBuild(); fxInit(); applyAnalysisToPosition(null);
+buildSegs(); renderMarkets(); initNews(); load().finally(()=>startAlphaAutoScan(false)); loadTickers(); storyBuild(); fxInit(); applyAnalysisToPosition(null);
 setInterval(() => { loadTickers(); }, 30000);
 </script>
 
