@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Crypto Trading Strategy in Hindi | Learn With Alpha</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Learn the Alpha Current Strategy: crypto liquidity sweeps, completed candle confirmation and EMA 34 on BTC, ETH, SOL and XRP.">
+<meta name="description" content="Learn the Alpha Current Strategy: crypto liquidity sweeps, completed candle confirmation and EMA 34 on BTC, ETH, SOL, XRP and BNB.">
 <meta name="theme-color" content="#14183A">
 <link rel="canonical" href="https://learn-with-alpha.vercel.app/strategy.html">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -534,7 +534,7 @@ table{min-width:640px}
       <p class="position-note" id="positionMessage">Enter account balance. Risk-based size updates from Entry, Stop Loss and selected risk %. Default risk is 1%; adjust it to your own plan. Fees, slippage and funding can increase actual loss.</p>
     </div>
     <div class="v-foot">Flexible liquidity setups using EMA 34. No forced entries; no profit guarantee.</div>
-    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Four-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan BTC, ETH, SOL and XRP.</p></div>
+    <div class="scan-results" id="alphaScanResults" aria-live="polite"><div class="scan-results-head"><b>Five-coin crypto scan</b><span id="scanCount">Not scanned yet</span></div><div id="scanResultRows" class="scan-result-rows"><p class="scan-empty">Press Start Analyzing to scan BTC, ETH, SOL and XRP.</p></div>
       <div class="telegram-access-panel" style="margin-top:14px;padding:16px;border:1px solid rgba(245,179,1,.45);border-radius:12px;background:rgba(245,179,1,.08)">
         <b style="display:block;color:#fff;margin-bottom:5px">Alpha Premium · Telegram Signals</b>
         <p style="color:#DCE4FF;font-size:12px;margin-bottom:12px">Get confirmed LONG/SHORT signals with Entry, Stop Loss, T1, T2 and chart snapshots in the private Telegram community. ₹299 for one month.</p>
@@ -740,7 +740,7 @@ const STRATEGY = {
   title: "Alpha Current Strategy · Flexible Liquidity + EMA 34",
   summary: "A crypto-only scanner focused on nearby liquidity pools, liquidity sweeps, completed candle confirmation and EMA 34. Trend direction, monthly/weekly/daily confirmation and BOS/CHoCH are not entry requirements.",
   rules: [
-    "Markets: BTC/USDT, ETH/USDT, SOL/USDT and XRP/USDT only. BNB, Forex, Gold and all other pairs are excluded.",
+    "Markets: BTC/USDT, ETH/USDT, SOL/USDT, XRP/USDT and BNB/USDT only. Forex, Gold and all other pairs are excluded.",
     "Historical context: load up to 120 monthly candles and 520 weekly candles (roughly 10 years where the exchange has data). Newer listings naturally have less history. This history is context, not a claim that a 10-year backtest has already been completed.",
     "No trend filter: do not require Monthly, Weekly, Daily or 1H trend direction. Do not reject a setup only because trend is mixed or points the other way.",
     "Liquidity: identify recent swing highs/lows and nearby equal highs/lows as potential buy-side and sell-side liquidity pools.",
@@ -749,10 +749,10 @@ const STRATEGY = {
     "EMA 34: calculate EMA 34 on completed 5M candles. LONG requires the confirming close above EMA 34; SHORT requires the confirming close below EMA 34.",
     "Stop-loss: place beyond the sweep extreme with a small volatility buffer. Reject invalid or excessively wide stops.",
     "Target: use the next opposing liquidity/swing level and require at least 1:2 risk-to-reward. If the next level cannot support 1:2, show WAIT.",
-    "Scan all four selected coins on Start Analyzing and refresh automatically. Show LONG/SHORT only when liquidity, candle, EMA 34 and risk checks pass; otherwise show WAIT. No forced trades or profit guarantee."
+    "Scan all five selected coins on Start Analyzing and refresh automatically. Show LONG/SHORT only when liquidity, candle, EMA 34 and risk checks pass; otherwise show WAIT. No forced trades or profit guarantee."
   ],
   numbers: [
-    ["Markets", "BTC · ETH · SOL · XRP"],
+    ["Markets", "BTC · ETH · SOL · XRP · BNB"],
     ["Historical context", "Up to 10Y where available"],
     ["Trend filter", "Removed completely"],
     ["Liquidity", "15M or 5M sweep"],
@@ -804,7 +804,7 @@ const FAQ = [
 const $ = (s, r=document) => r.querySelector(s);
 const fmt = (n, d=2) => Number(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
 const px = n => n >= 1000 ? fmt(n,2) : n >= 1 ? fmt(n,3) : fmt(n,5);
-const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["XRP","XRP","X"]];
+const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["XRP","XRP","X"],["BNB","BNB","◆"]];
 let SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USDT"]);
 let binanceCatalogLoaded=false;
 const TFS = ["15m","5m"];
@@ -1070,9 +1070,9 @@ async function runAlphaAnalysis(automatic=false){
     $("#positionTool").hidden=true; A=null; applyAnalysisToPosition(null); updateStrategyDashboard(null);
     $("#vCall").textContent="SCANNING…";$("#vCall").className="v-call";
     $("#vPair").textContent="BTC · ETH · SOL · XRP · Liquidity + EMA 34";
-    $("#vSub").textContent="Checking the four selected crypto markets…";
+    $("#vSub").textContent="Checking the five selected crypto markets…";
     $("#alphaReason").textContent="Loading available history and scanning completed 15M/5M liquidity sweeps, candle closes and EMA 34.";
-    $("#scanCount").textContent="Scanning 4 crypto pairs…";
+    $("#scanCount").textContent="Scanning 5 crypto pairs…";
   }
   try{
     const results=[];
@@ -1086,12 +1086,12 @@ async function runAlphaAnalysis(automatic=false){
         const result=evaluateAlpha(null,fourHour,oneHour,fifteen,five);
         results.push({symbol,pair,result,candles:{fourHour,oneHour,fifteen,five}});
       }catch(error){results.push({symbol,pair,error:error.message});}
-      $("#scanCount").textContent="Scanned "+results.length+"/4 crypto pairs";
+      $("#scanCount").textContent="Scanned "+results.length+"/5 crypto pairs";
     }
     const confirmed=results.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"))
       .sort((a,b)=>(b.result.signalTime||0)-(a.result.signalTime||0));
     const selected=confirmed[0]||null;
-    $("#scanCount").textContent=selected?"4 coins checked · 1 latest setup shown":"4 coins checked · no confirmed setup";
+    $("#scanCount").textContent=selected?"5 coins checked · 1 latest setup shown":"5 coins checked · no confirmed setup";
     $("#scanResultRows").innerHTML=selected?'<div class="scan-result"><b>'+esc(selected.symbol+'/USDT')+'<small>Latest 15M/5M sweep · EMA 34</small></b><span class="'+(selected.result.status==="LONG"?"long":"short")+'">'+selected.result.status+'</span><span><small>ENTRY</small>'+px(selected.result.e)+'</span><span><small>STOP LOSS</small>'+px(selected.result.stop)+'</span><span><small>TP1</small>'+px(selected.result.t1)+'</span></div>':'<p class="scan-empty">No confirmed setup. WAIT. '+results.filter(x=>x.error).length+' market data errors, if any, are excluded.</p>';
     if(selected){
       const x=selected; coin=x.symbol;tf="5m";A={...x.result,symbol:x.symbol};
@@ -1102,12 +1102,12 @@ async function runAlphaAnalysis(automatic=false){
       $("#alphaReason").textContent=A.reason.join(" ");
     }else{
       const valid=results.find(x=>x.candles);
-      if(!valid) throw new Error(results.map(x=>x.error).filter(Boolean).join(" | ")||"All four market feeds unavailable.");
+      if(!valid) throw new Error(results.map(x=>x.error).filter(Boolean).join(" | ")||"All five market feeds unavailable.");
       coin=valid.symbol;tf="5m";A={status:"WAIT",reason:["NO TRADE — no coin passed every required condition."]};
       candles=valid.candles.five;buildSegs();mountTradingView();
       $("#vCall").textContent="NO TRADE";$("#vCall").className="v-call";
       $("#vPair").textContent="BTC · ETH · SOL · XRP";
-      $("#vSub").textContent="No fully confirmed setup in the four selected coins.";
+      $("#vSub").textContent="No fully confirmed setup in the five selected coins.";
       $("#alphaReason").textContent=A.reason.join(" ");
     }
     const chosen=results.find(x=>x.symbol===coin);
