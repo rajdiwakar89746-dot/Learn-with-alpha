@@ -805,8 +805,8 @@ const FAQ = [
 const $ = (s, r=document) => r.querySelector(s);
 const fmt = (n, d=2) => Number(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
 const px = n => n >= 1000 ? fmt(n,2) : n >= 1 ? fmt(n,3) : fmt(n,5);
-const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["BNB","BNB","B"],["XRP","XRP","X"],["DOGE","Dogecoin","Ð"],["AVAX","Avalanche","A"],["LINK","Chainlink","L"]];
-let SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USD"]);
+const COINS = [["BTC","Bitcoin","₿"],["ETH","Ethereum","Ξ"],["SOL","Solana","S"],["XRP","XRP","X"]];
+let SCAN_COINS = COINS.map(c=>[c[0],c[1],c[2],c[0]+"USDT"]);
 let binanceCatalogLoaded=false;
 const TFS = ["1h","15m","5m"];
 let coin = "BTC", tf = "5m", candles = [], tickers = {};
