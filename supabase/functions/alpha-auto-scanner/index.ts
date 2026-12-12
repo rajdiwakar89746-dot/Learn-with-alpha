@@ -158,22 +158,16 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:an
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
   return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
 }
-async function telegram(token:string,method:string,payload:Record<string,unknown>){
-  const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
-  const d:any=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.description||"Telegram sendMessage failed");return d.result;
-}
 Deno.serve(async(req:Request)=>{
   if(req.method!=="POST")return json({ok:false,error:"POST required"},405);
   const started=Date.now(),supabaseUrl=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,""),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",bot=Deno.env.get("BOT_TOKEN")||"",chat=Deno.env.get("PRIVATE_CHANNEL_ID")||"";
-  if(!supabaseUrl||!serviceKey||!bot||!chat)return json({ok:false,error:"Configuration missing"},503);
+  if(!supabaseUrl||!serviceKey)return json({ok:false,error:"Supabase configuration missing"},503);
   const headers={apikey:serviceKey,Authorization:"Bearer "+serviceKey,"Content-Type":"application/json"};
   const scanKey=req.headers.get("x-scan-key")||"";
   if(!scanKey)return json({ok:false,error:"Unauthorized"},401);
   const auth=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_monitor_secret_matches",{method:"POST",headers,body:JSON.stringify({candidate:scanKey}),signal:AbortSignal.timeout(10000)});
   if(!auth.ok||await auth.json()!==true)return json({ok:false,error:"Unauthorized"},401);
   try{
-    const chatLookup=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_get_report_chat_id",{method:"POST",headers,body:"{}",signal:AbortSignal.timeout(10000)});
-    const personalChat=chatLookup.ok?String(await chatLookup.json()||""):"";
     const payload:any=await req.json().catch(()=>({})),shards=Math.max(1,Math.min(4,Number(payload.shards)||4)),shard=Math.max(0,Math.min(shards-1,Number(payload.shard)||0)),dryRun=payload.dry_run===true;
     const info:any=await binance("/api/v3/exchangeInfo");
     const fixedCryptoPairs=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","BNBUSDT"];
@@ -211,23 +205,7 @@ Deno.serve(async(req:Request)=>{
           })});
           if(!inserted.ok)throw new Error("Signal insert HTTP "+inserted.status);
           const rows=await inserted.json();if(!rows.length){duplicates++;continue;}
-          const label=signal.status==="LONG"?"🟢 LONG / BUY":"🔴 SHORT / SELL";
-          const caption="⚡ <b>LEARN WITH ALPHA · ALPHA CURRENT STRATEGY</b>\n\n<b>"+signal.symbol.replace(/USDT$/,"")+"/USDT</b> · "+label+
-            "\n<b>Entry:</b> "+signal.entry+" · <b>SL:</b> "+signal.stop+
-            "\n<b>TP1 (1:2):</b> "+signal.t1+" · <b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
-            "\n<b>Entry TF:</b> "+signal.entryTF+" · <b>Setup:</b> 15M · <b>Bias:</b> 1H "+signal.h1d+
-            "\n<b>Ray:</b> Monthly → Weekly → Daily · <b>Structure:</b> "+signal.structure+
-            "\n<b>EMA 200:</b> 5M/15M/1H/4H confirmed · <b>Pattern:</b> "+signal.pattern+
-            "\n\n<i>Chart levels are shown in the attached photo. Manage risk responsibly.</i>";
-          const photo=chartImageUrl(m5,[{label:"ENTRY",value:signal.entry},{label:"SL",value:signal.stop},{label:"TP1",value:signal.t1},...(signal.t2==null?[]:[{label:"TP2",value:signal.t2}])],signal.symbol.replace(/USDT$/,"")+"/USDT · ALPHA CURRENT STRATEGY");
-          const sent=await telegram(bot,"sendPhoto",{chat_id:chat,photo,caption,parse_mode:"HTML"});
-          let personalSentAt:string|null=null,personalError:string|null=null;
-          if(personalChat){try{await telegram(bot,"sendPhoto",{chat_id:personalChat,photo,caption,parse_mode:"HTML"});personalSentAt=new Date().toISOString();}catch(e){personalError=String(e);}}
-          else{personalError="Personal Telegram chat is not configured";}
-          const patch=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?id=eq."+rows[0].id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({status:"posted",telegram_message_id:sent.message_id,telegram_message_type:"photo",personal_telegram_sent_at:personalSentAt,personal_telegram_error:personalError,last_checked_at:new Date().toISOString()})});
-          if(!patch.ok)throw new Error("Signal posted but database confirmation failed");
-          posted++;
-          await sleep(500);
+          // Telegram delivery has been removed. Keep the new signal as a pending website/database record.
         }catch(e){failed++;if(samples.length<8)samples.push("Publish "+signal.symbol+": "+String(e));}
       }
       const metric=await fetch(supabaseUrl+"/rest/v1/alpha_scanner_report_metrics",{method:"POST",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({shard,shards,scanned,total_symbols:coins.length,setups:found.length,posted,duplicates,failed,strategy_version:VERSION})});
