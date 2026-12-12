@@ -846,6 +846,7 @@ document.addEventListener("click", e => {
 });
 let alphaAutoScanTimer=null;
 let alphaScanBusy=false;
+let alphaScanQueued=false;
 function startAlphaAutoScan(manual=false){
   if(alphaAutoScanTimer) clearInterval(alphaAutoScanTimer);
   runAlphaAnalysis(!manual);
@@ -1063,7 +1064,18 @@ async function loadBinanceSpotUniverse(){
   return SCAN_COINS;
 }
 async function runAlphaAnalysis(automatic=false){
-  if(alphaScanBusy) return;
+  if(alphaScanBusy){
+    if(!automatic){
+      alphaScanQueued=true;
+      const queuedButton=$("#startAnalyzing");
+      queuedButton.disabled=true;
+      queuedButton.textContent="QUEUED · SCANNING…";
+      queuedButton.setAttribute("aria-busy","true");
+      $("#scanCount").textContent="Your scan is queued behind the current live scan…";
+      $("#alphaReason").textContent="A live scan is already running. Your manual scan will start automatically as soon as it finishes.";
+    }
+    return;
+  }
   alphaScanBusy=true;
   const b=$("#startAnalyzing");
   if(!automatic){b.disabled=true;b.textContent="SCANNING…";b.setAttribute("aria-busy","true");}
@@ -1132,7 +1144,12 @@ async function runAlphaAnalysis(automatic=false){
     $("#scanResultRows").innerHTML='<p class="scan-empty">Market data unavailable. Retry Analyze.</p>';
   }finally{
     alphaScanBusy=false;
-    if(!automatic){b.disabled=false;b.textContent="Start Analyzing";b.removeAttribute("aria-busy");}
+    if(alphaScanQueued){
+      alphaScanQueued=false;
+      setTimeout(()=>runAlphaAnalysis(false),0);
+    }else if(!automatic){
+      b.disabled=false;b.textContent="Start Analyzing";b.removeAttribute("aria-busy");
+    }
   }
 }
 function updatePositionPanel(){
