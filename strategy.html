@@ -845,15 +845,12 @@ document.addEventListener("click", e => {
   if (t) { tf = t.dataset.tf; buildSegs(); load(); mountTradingView(); }
   if (a) { coin = a.dataset.analyze; tf="5m"; buildSegs(); runAlphaAnalysis(); }
 });
-let alphaAutoScanTimer=null;
 let alphaScanBusy=false;
 let alphaScanQueued=false;
 function startAlphaAutoScan(manual=false){
-  if(alphaAutoScanTimer) clearInterval(alphaAutoScanTimer);
-  const verdict=$("#alphaVerdict"); if(verdict) verdict.dataset.analysisReady="true";
-  const results=$("#alphaScanResults"); if(results) results.hidden=false;
-  runAlphaAnalysis(false);
-  alphaAutoScanTimer=setInterval(()=>runAlphaAnalysis(true),300000);
+ const verdict=$("#alphaVerdict");if(verdict)verdict.dataset.analysisReady="true";
+ const results=$("#alphaScanResults");if(results)results.hidden=false;
+ runAlphaAnalysis(false);
 }
 $("#startAnalyzing").addEventListener("click", () => startAlphaAutoScan(true));
 
@@ -863,9 +860,9 @@ async function load(){
   const positionTool=$("#positionTool"); if(positionTool) positionTool.hidden=true;
   $("#vCall").textContent="WAIT"; $("#vCall").className="v-call";
   $("#vPair").textContent=coin+"/USDT · 15M/5M liquidity sweep → candle → EMA 34";
-  $("#vSub").textContent="Loading live data. Automatic five-coin scan will start when the chart is ready.";
+  $("#vSub").textContent="Ready. Press Start Analyzing to check all five coins.";
   ["#vCoin","#vStop","#vEntry","#vT1","#vT2"].forEach(id=>$(id).textContent="–");
-  $("#alphaReason").textContent="Live chart ready. Press Start Analyzing to scan BTC, ETH, SOL, XRP and BNB.";
+  $("#alphaReason").textContent="Press Start Analyzing to scan BTC, ETH, SOL, XRP and BNB.";
   applyAnalysisToPosition(null); updateStrategyDashboard(null);
   try{
     candles=await fetchCandles(tf,160);
@@ -880,41 +877,21 @@ async function load(){
   draw();
 }
 async function fetchCandles(interval,limit,symbol=coin){
-  const productSymbol=String(symbol).toUpperCase().endsWith("USDT")?String(symbol).toUpperCase():(SCAN_COINS.find(c=>c[0]===symbol)?.[3]||String(symbol).toUpperCase()+"USDT");
-  const validIntervals={"1M":"1M","1w":"1w","4h":"4h","1h":"1h","15m":"15m","5m":"5m","1d":"1d"};
-  const binanceInterval=validIntervals[interval]||"4h";
-  const wanted=Math.min(1000,Math.max(60,Number(limit)||180));
-  const hosts=["https://data-api.binance.vision","https://api.binance.com"];
-  let lastError=null;
-  for(let attempt=0;attempt<2;attempt++){
-    for(const host of hosts){
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
-      try{
-        const url=host+"/api/v3/klines?symbol="+encodeURIComponent(productSymbol)+"&interval="+binanceInterval+"&limit="+wanted;
-        const response=await fetch(url,{cache:"no-store",signal:controller.signal});
-        if(response.status===429||response.status===418){
-          const retry=Math.min(Number(response.headers.get("Retry-After"))||2,4);
-          lastError=new Error("Binance rate limit for "+productSymbol+"; trying backup feed");
-          await new Promise(resolve=>setTimeout(resolve,retry*1000));
-          continue;
-        }
-        if(!response.ok){
-          let detail="";try{const j=await response.json();detail=j.msg||"";}catch(_){}
-          lastError=new Error("Binance candles HTTP "+response.status+" for "+productSymbol+(detail?": "+detail:""));
-          continue;
-        }
-        const rows=await response.json();
-        if(!Array.isArray(rows)){lastError=new Error("Binance returned invalid candles for "+productSymbol);continue;}
-        const parsed=rows.map(x=>({t:Number(x[0]),closeTime:Number(x[6]),o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.closeTime<Date.now()).map(({closeTime,...c})=>c);
-        const minimum=binanceInterval==="1M"?12:binanceInterval==="1w"?30:50;
-        if(parsed.length<minimum){lastError=new Error("Not enough completed Binance "+binanceInterval+" candles for "+productSymbol+" ("+parsed.length+"/"+minimum+")");continue;}
-        return parsed;
-      }catch(error){
-        lastError=error.name==="AbortError"?new Error("Binance request timed out for "+productSymbol):error;
-      }finally{clearTimeout(timer);}
-    }
-  }
-  throw lastError||new Error("Binance data unavailable for "+productSymbol);
+ const pair=String(symbol).toUpperCase().endsWith("USDT")?String(symbol).toUpperCase():(SCAN_COINS.find(x=>x[0]===symbol)?.[3]||String(symbol).toUpperCase()+"USDT");
+ const bi={"1M":"1M","1w":"1w","4h":"4h","1h":"1h","15m":"15m","5m":"5m","1d":"1d"},by={"1M":"M","1w":"W","4h":"240","1h":"60","15m":"15","5m":"5","1d":"D"};
+ const duration={"1M":2678400000,"1w":604800000,"4h":14400000,"1h":3600000,"15m":900000,"5m":300000,"1d":86400000}[interval]||14400000,wanted=Math.min(1000,Math.max(60,Number(limit)||180));
+ const feeds=[
+  {name:"Binance",url:"https://data-api.binance.vision/api/v3/klines?symbol="+encodeURIComponent(pair)+"&interval="+(bi[interval]||"4h")+"&limit="+wanted,parse:a=>a.map(x=>({t:+x[0],ct:+x[6],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.ct<Date.now()).map(({ct,...x})=>x)},
+  {name:"Bybit",url:"https://api.bybit.com/v5/market/kline?category=spot&symbol="+encodeURIComponent(pair)+"&interval="+(by[interval]||"240")+"&limit="+wanted,parse:a=>a.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter(x=>x.t&&[x.o,x.h,x.l,x.c].every(Number.isFinite)&&x.t+duration<Date.now()).reverse()}
+ ];
+ const errors=[];
+ for(const f of feeds){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),7000);try{
+  const res=await fetch(f.url,{cache:"no-store",signal:ctl.signal});if(!res.ok)throw Error(f.name+" HTTP "+res.status);
+  const data=await res.json();if(f.name==="Bybit"&&data.retCode!==0)throw Error(data.retMsg||"Bybit feed error");
+  const rows=f.name==="Bybit"?data.result?.list:data;if(!Array.isArray(rows))throw Error("Invalid "+f.name+" response");
+  const out=f.parse(rows),min=interval==="1M"?12:interval==="1w"?30:50;if(out.length<min)throw Error("Too few completed candles "+out.length+"/"+min);return out;
+ }catch(err){errors.push(f.name+": "+(err.name==="AbortError"?"timeout":err.message));}finally{clearTimeout(timer);}}
+ throw Error(errors.join("; ")||"Market data unavailable");
 }
 function pivots(arr,type){
   const out=[];
@@ -1102,9 +1079,10 @@ async function runAlphaAnalysis(automatic=false){
     $("#scanCount").textContent="Scanning 5 crypto pairs…";
   }
   try{
+    let completed=0;
     const results=await Promise.all(SCAN_COINS.map(async item=>{
       const symbol=item[0], pair=item[3];
-      $("#scanCount").textContent="Fetching live candles for BTC, ETH, SOL, XRP and BNB…";
+      $("#scanCount").textContent="Checking "+(completed+1)+"/5 markets…";
       try{
         const [fourHour,oneHour,fifteen,five]=await Promise.all([
           fetchCandles("4h",300,pair), fetchCandles("1h",300,pair),
@@ -1112,32 +1090,31 @@ async function runAlphaAnalysis(automatic=false){
         ]);
         const result=evaluateAlpha(null,fourHour,oneHour,fifteen,five);
         return {symbol,pair,result,candles:{fourHour,oneHour,fifteen,five}};
-      }catch(error){return {symbol,pair,error:error.message};}
+      }catch(error){return {symbol,pair,error:error.message};}finally{completed++;$("#scanCount").textContent="Checked "+completed+"/5 markets…";}
     }));
     const failed=results.filter(x=>x.error);
-    if(failed.length){
-      throw new Error("Scan incomplete: "+(5-failed.length)+"/5 coins checked. "+failed.map(x=>x.symbol+": "+x.error).join(" | "));
-    }
+    const checked=results.filter(x=>!x.error);
+    if(!checked.length) throw new Error("No live market data from Binance or Bybit: "+failed.map(x=>x.symbol+": "+x.error).join(" | "));
     const confirmed=results.filter(x=>x.result&&(x.result.status==="LONG"||x.result.status==="SHORT"))
       .sort((a,b)=>((b.result.sweep?.candle?.t||b.result.signalTime||0)-(a.result.sweep?.candle?.t||a.result.signalTime||0)));
     const selected=confirmed[0]||null;
-    $("#scanCount").textContent=selected?"5 coins checked · 1 latest setup shown":"5 coins checked · no confirmed setup";
-    $("#scanResultRows").innerHTML=selected?'<div class="scan-result"><b>'+esc(selected.symbol+'/USDT')+'<small>Latest 15M/5M sweep · EMA 34</small></b><span class="'+(selected.result.status==="LONG"?"long":"short")+'">'+selected.result.status+'</span><span><small>ENTRY</small>'+px(selected.result.e)+'</span><span><small>STOP LOSS</small>'+px(selected.result.stop)+'</span><span><small>TP1</small>'+px(selected.result.t1)+'</span></div>':'<p class="scan-empty">No confirmed setup. WAIT. '+results.filter(x=>x.error).length+' market data errors, if any, are excluded.</p>';
+    $("#scanCount").textContent=selected?(checked.length+"/5 checked · latest setup shown"):(failed.length?"Partial scan · "+checked.length+"/5 checked":"5 coins checked · no confirmed setup");
+    $("#scanResultRows").innerHTML=selected?'<div class="scan-result"><b>'+esc(selected.symbol+'/USDT')+'<small>Latest 15M/5M sweep · EMA 34</small></b><span class="'+(selected.result.status==="LONG"?"long":"short")+'">'+selected.result.status+'</span><span><small>ENTRY</small>'+px(selected.result.e)+'</span><span><small>STOP LOSS</small>'+px(selected.result.stop)+'</span><span><small>TP1</small>'+px(selected.result.t1)+'</span></div>':(failed.length?'<p class="scan-empty">PARTIAL SCAN · '+checked.length+'/5 markets checked. Retry to complete.</p>':'<p class="scan-empty">NO TRADE · All five coins checked; no confirmed setup.</p>');
     if(selected){
       const x=selected; coin=x.symbol;tf="5m";A={...x.result,symbol:x.symbol};
       candles=x.candles.five;buildSegs();mountTradingView();
       $("#vCall").textContent=A.status;$("#vCall").className="v-call "+(A.status==="LONG"?"long":"short");
       $("#vPair").textContent=x.symbol+"/USDT · "+x.result.sweepTF+" sweep → candle close → EMA 34";
       $("#vSub").textContent="Confirmed "+A.status+" setup · 5M candle close";
-      $("#alphaReason").textContent=A.reason.join(" ");
+      $("#alphaReason").textContent=failed.length?"Partial scan. "+failed.map(x=>x.symbol+": "+x.error).join(" | "):A.reason.join(" ");
     }else{
-      const valid=results.find(x=>x.candles);
+      const valid=checked[0];
       if(!valid) throw new Error(results.map(x=>x.error).filter(Boolean).join(" | ")||"All five market feeds unavailable.");
       coin=valid.symbol;tf="5m";A={status:"WAIT",reason:["NO TRADE — no coin passed every required condition."]};
       candles=valid.candles.five;buildSegs();mountTradingView();
-      $("#vCall").textContent="NO TRADE";$("#vCall").className="v-call";
+      $("#vCall").textContent=failed.length?"PARTIAL SCAN":"NO TRADE";$("#vCall").className="v-call";
       $("#vPair").textContent="BTC · ETH · SOL · XRP · BNB";
-      $("#vSub").textContent="No fully confirmed setup in the five selected coins.";
+      $("#vSub").textContent=failed.length?"Only "+checked.length+"/5 coins checked. Retry for a complete result.":"No fully confirmed setup in the five selected coins.";
       $("#alphaReason").textContent=A.reason.join(" ");
     }
     const chosen=results.find(x=>x.symbol===coin);
@@ -1153,8 +1130,8 @@ async function runAlphaAnalysis(automatic=false){
     $("#vCall").textContent="DATA UNAVAILABLE";$("#vCall").className="v-call";
     $("#vSub").textContent="Live analysis could not complete.";
     $("#alphaReason").textContent=error.message||"Market data unavailable.";
-    $("#scanCount").textContent="Scan incomplete";
-    $("#scanResultRows").innerHTML='<p class="scan-empty">Market data unavailable. Retry Analyze.</p>';
+    $("#scanCount").textContent="Data unavailable";
+    $("#scanResultRows").innerHTML='<p class="scan-empty">DATA UNAVAILABLE · Binance and Bybit feeds failed. Retry the scan.</p>';
   }finally{
     alphaScanBusy=false;
     if(alphaScanQueued){
