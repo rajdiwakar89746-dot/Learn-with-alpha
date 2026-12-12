@@ -36,6 +36,23 @@ module.exports = async function publishAlphaSignals(req, res) {
     return json(res, 503, { ok: false, error: "Supabase configuration missing" });
   }
 
+  const auth = String(req.headers.authorization || "");
+  if (!auth.startsWith("Bearer ")) {
+    return json(res, 401, { ok: false, error: "Login required" });
+  }
+  try {
+    const verified = await fetch(base + "/auth/v1/user", {
+      headers: { apikey: anonKey, Authorization: auth },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!verified.ok) {
+      return json(res, 401, { ok: false, error: "Session expired" });
+    }
+  } catch (error) {
+    console.error("Alpha publisher authentication failed:", error.message);
+    return json(res, 502, { ok: false, error: "Authentication service unavailable" });
+  }
+
   const replayPersonal = req.body?.replay_personal === true;
   const candidates = Array.isArray(req.body?.signals) ? req.body.signals : [];
   if (!replayPersonal && !candidates.length) return json(res, 200, { ok: true, posted: 0, duplicates: 0, invalid: 0 });
