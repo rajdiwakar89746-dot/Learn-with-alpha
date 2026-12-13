@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 // Shared manual Ray configuration. Public reads are limited to the active Ray JSON;
 // writes require a valid Supabase session belonging to the site owner.
 const SUPABASE_URL="https://ipfovjhslrquheuyabsg.supabase.co";
@@ -20,6 +20,8 @@ module.exports=async function handler(req,res){
  }
  if(req.method!=="PUT")return send(res,405,{ok:false,error:"Method not allowed"});
  if(!requireSameOrigin(req,res))return;
+ let rate;try{rate=await enforceRateLimit(req,"strategy-rays",12,60)}catch(_){return send(res,503,{ok:false,error:"Security rate-limit service is temporarily unavailable"})}
+ if(!rate.allowed){res.setHeader("Retry-After",String(rate.retryAfterSeconds));return send(res,429,{ok:false,error:"Request limit reached. Please wait and try again"})}
  try{
   const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!token)return send(res,401,{ok:false,error:"Login required"});
