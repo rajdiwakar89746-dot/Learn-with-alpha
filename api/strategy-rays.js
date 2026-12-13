@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit,requireAAL2IfMFAEnrolled}=require('../lib/security');
 // Shared manual Ray configuration. Public reads are limited to the active Ray JSON;
 // writes require a valid Supabase session belonging to the site owner.
 const SUPABASE_URL="https://ipfovjhslrquheuyabsg.supabase.co";
@@ -28,6 +28,7 @@ module.exports=async function handler(req,res){
   const who=await safeFetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:process.env.SUPABASE_SECRET_KEY,Authorization:"Bearer "+token}});
   const user=await who.json().catch(()=>null);
   if(!who.ok||user?.email?.toLowerCase()!==OWNER_EMAIL)return send(res,403,{ok:false,error:"Owner access required"});
+  if(!(await requireAAL2IfMFAEnrolled(token,SUPABASE_URL,process.env.SUPABASE_SECRET_KEY)))return send(res,403,{ok:false,error:"Complete the MFA challenge to manage owner settings"});
   const c=req.body;
   if(!c||typeof c!=="object"||!Array.isArray(c.monthly)||!Array.isArray(c.weekly)||!Array.isArray(c.daily)||c.monthly.length!==2||c.weekly.length!==2||c.daily.length!==2||!/^([A-Z0-9]{2,20})USDT$/.test(c.symbol||""))return send(res,400,{ok:false,error:"Complete M1-M2, W1-W2 and D1-D2 points are required"});
   const valid=p=>p&&Number.isFinite(Number(p.time))&&Number.isFinite(Number(p.price))&&Number(p.price)>0;
