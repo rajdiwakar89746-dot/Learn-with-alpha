@@ -30,9 +30,9 @@ main{padding:38px 0 70px}.eyebrow{color:var(--green);font-size:11px;font-weight:
 <div id="signals" class="list"><div class="empty">Checking your login…</div></div>
 <p class="small" style="margin-top:18px">Auto-refreshes every 60 seconds · Market data can be indicative and may differ from your broker.</p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
-const db=window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co","sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL");
+const db=window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co","sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL",{auth:{storage:window.sessionStorage}});
 const $=id=>document.getElementById(id);let all=[],filter="all";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const price=n=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:8});

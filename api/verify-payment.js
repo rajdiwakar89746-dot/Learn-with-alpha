@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 const crypto = require('crypto');
 
 const json = (res, status, body) => res.status(status).json(body);
@@ -34,7 +34,11 @@ async function getUser(token, url, anonKey) {
 module.exports = async function verifyPayment(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { verified: false, error: 'Method not allowed' }); }
   if (!requireSameOrigin(req,res)) return;
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { verified: false, error: 'Method not allowed' }); }
+  let rate;
+  try { rate = await enforceRateLimit(req, 'verify-payment', 12, 60); }
+  catch (_) { return json(res, 503, { error: 'Security rate-limit service is temporarily unavailable.' }); }
+  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return json(res, 429, { error: 'Request limit reached. Please wait and try again.' }); }
+
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -122,7 +126,7 @@ module.exports = async function verifyPayment(req, res) {
       body: JSON.stringify(entitlementPayload)
     });
     if (!grant.ok) {
-      console.error('Entitlement grant failed:', await grant.text());
+      console.error('Entitlement grant failed; upstream status:', grant.status);
       return json(res, 503, { verified: false, error: 'Payment was captured, but course activation is delayed. Contact support with your order ID.' });
     }
 
@@ -134,7 +138,7 @@ module.exports = async function verifyPayment(req, res) {
       message: isAlphaStrategy ? 'Payment captured. Alpha Strategy access is active for 30 days.' : 'Payment captured and course access activated.'
     });
   } catch (error) {
-    console.error('Payment verification failed:', error.message);
+    console.error('Payment verification failed.');
     return json(res, 502, { verified: false, error: 'Could not finish secure payment verification. Please do not pay again; contact support if money was deducted.' });
   }
 };

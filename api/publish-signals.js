@@ -1,4 +1,4 @@
-const {safeFetch}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit,requireAAL2IfMFAEnrolled}=require('../lib/security');
 const crypto = require("crypto");
 const json = (res, status, body) => res.status(status).json(body);
 const OWNER_EMAIL = "rajdiwakar89746@gmail.com";
@@ -93,7 +93,7 @@ module.exports = async function publishAlphaSignals(req, res) {
       if (!response.ok) throw new Error("Signal store query failed");
       return json(res, 200, { ok: true, signals: await response.json() });
     } catch (error) {
-      console.error("Alpha signals read failed:", error.message);
+      console.error("Alpha signals read failed.");
       return json(res, 502, { ok: false, error: "Signals are temporarily unavailable" });
     }
   }
@@ -113,6 +113,21 @@ module.exports = async function publishAlphaSignals(req, res) {
       error: user?.id ? "Administrator access required" : "Valid administrator login or cron authorization required"
     });
   }
+
+  if (isOwner && !isAuthorizedCron) {
+    try {
+      if (!(await requireAAL2IfMFAEnrolled(auth.slice(7), base, anonKey))) {
+        return json(res, 403, { ok: false, error: "Complete the MFA challenge to publish signals." });
+      }
+    } catch (_) {
+      return json(res, 503, { ok: false, error: "Could not verify MFA status." });
+    }
+  }
+
+  let rate;
+  try { rate = await enforceRateLimit(req, "publish-signals", isAuthorizedCron ? 120 : 30, 60); }
+  catch (_) { return json(res, 503, { ok: false, error: "Security rate-limit service is temporarily unavailable" }); }
+  if (!rate.allowed) { res.setHeader("Retry-After", String(rate.retryAfterSeconds)); return json(res, 429, { ok: false, error: "Request limit reached" }); }
 
   const replayPersonal = req.body?.replay_personal === true;
   const candidates = Array.isArray(req.body?.signals) ? req.body.signals : [];
@@ -184,7 +199,7 @@ module.exports = async function publishAlphaSignals(req, res) {
       invalid: Number(result.failed || 0) + Number(result.errors || 0)
     });
   } catch (error) {
-    console.error("Alpha Strategy publisher bridge failed:", error.message);
+    console.error("Alpha Current Strategy publisher bridge failed.");
     return json(res, 502, { ok: false, error: "Alpha Strategy publisher unavailable" });
   }
 };

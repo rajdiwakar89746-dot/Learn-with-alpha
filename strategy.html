@@ -931,7 +931,10 @@ const CONSUMED_RAY_STORAGE_KEY="alpha_consumed_ray_chains_v1";
 let sharedConsumedRayChainKeys=new Set();
 async function refreshSharedConsumedRayChains(){
  try{
-  const response=await fetch("/api/ray-chain-state",{cache:"no-store"});
+  const client=await loadClient();
+  const {data:{session}}=await client.auth.getSession();
+  if(!session?.access_token)return;
+  const response=await fetch("/api/ray-chain-state",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const payload=await response.json();
   if(payload.ok&&Array.isArray(payload.consumed))sharedConsumedRayChainKeys=new Set(payload.consumed.map(x=>x.key).filter(Boolean));
@@ -1940,8 +1943,8 @@ setInterval(() => { loadTickers(); }, 30000);
     busy=true;const label=btn.textContent;btn.disabled=true;btn.textContent='Connecting securely…';
     const reset=()=>{busy=false;btn.disabled=false;btn.textContent=label;};
     try{
-      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-      const client=window.alphaSupabaseClient || window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL');
+      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0');
+      const client=window.alphaSupabaseClient || window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage}});
       const {data:{session}}=await client.auth.getSession();
       if(!session?.access_token) throw new Error('पहले Learn With Alpha में login करें, फिर Alpha Strategy खरीदें।');
       await loadScript('https://checkout.razorpay.com/v1/checkout.js');
@@ -1985,7 +1988,7 @@ setInterval(() => { loadTickers(); }, 30000);
 (function(){
  const trigger=document.getElementById('alphaStrategyLogin'),overlay=document.getElementById('alphaStrategyAuth'),close=document.getElementById('alphaStrategyAuthClose'),form=document.getElementById('alphaStrategyAuthForm'),message=document.getElementById('alphaStrategyAuthMessage'),submit=document.getElementById('alphaStrategyAuthSubmit'),nameWrap=document.getElementById('alphaStrategyNameWrap'),title=document.getElementById('alphaStrategyAuthTitle');
  let clientPromise=null,mode='login',busy=false;
- function loadClient(){if(clientPromise)return clientPromise;clientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient){resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL'));return;}const existing=document.querySelector('script[data-alpha-supabase-auth]');if(existing){existing.addEventListener('load',()=>window.supabase?.createClient?resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL')):reject(new Error('Supabase login library did not load.')),{once:true});existing.addEventListener('error',()=>reject(new Error('Supabase login library did not load.')),{once:true});return;}const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.dataset.alphaSupabaseAuth='1';s.onload=()=>window.supabase?.createClient?resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL')):reject(new Error('Supabase login library did not initialize.'));s.onerror=()=>reject(new Error('Supabase login library did not load.'));document.head.appendChild(s);});return clientPromise;}
+ function loadClient(){if(clientPromise)return clientPromise;clientPromise=new Promise((resolve,reject)=>{if(window.supabase?.createClient){resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage}}));return;}const existing=document.querySelector('script[data-alpha-supabase-auth]');if(existing){existing.addEventListener('load',()=>window.supabase?.createClient?resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage}})):reject(new Error('Supabase login library did not load.')),{once:true});existing.addEventListener('error',()=>reject(new Error('Supabase login library did not load.')),{once:true});return;}const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';s.dataset.alphaSupabaseAuth='1';s.onload=()=>window.supabase?.createClient?resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage}})):reject(new Error('Supabase login library did not initialize.'));s.onerror=()=>reject(new Error('Supabase login library did not load.'));document.head.appendChild(s);});return clientPromise;}
  function setMode(next){mode=next;nameWrap.hidden=mode!=='signup';document.querySelectorAll('[data-alpha-auth-mode]').forEach(b=>b.classList.toggle('active',b.dataset.alphaAuthMode===mode));title.textContent=mode==='signup'?'Create your account.':'Welcome back.';submit.textContent=mode==='signup'?'Create account ↗':'Log in ↗';document.getElementById('alphaStrategyPassword').autocomplete=mode==='signup'?'new-password':'current-password';message.textContent='';}
  function open(){overlay.classList.add('open');document.body.style.overflow='hidden';setMode('login');}
  function shut(){overlay.classList.remove('open');document.body.style.overflow='';}

@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 const Razorpay = require('razorpay');
 
 const json = (res, status, body) => res.status(status).json(body);
@@ -23,7 +23,11 @@ async function dbRequest(url, secret, path, options = {}) {
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
   if (!requireSameOrigin(req,res)) return;
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
+  let rate;
+  try { rate = await enforceRateLimit(req, 'create-order', 6, 60); }
+  catch (_) { return json(res, 503, { error: 'Security rate-limit service is temporarily unavailable.' }); }
+  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return json(res, 429, { error: 'Request limit reached. Please wait and try again.' }); }
+
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -66,12 +70,12 @@ module.exports = async (req, res) => {
       })
     });
     if (!save.ok) {
-      console.error('Could not persist pending payment record:', await save.text());
+      console.error('Pending payment record could not be persisted; upstream status:', save.status);
       return json(res, 503, { error: 'Payment order was created but could not be safely recorded. Do not pay; contact support.' });
     }
     return json(res, 200, { keyId, orderId: order.id, amount: order.amount, currency: order.currency, course: course.title });
   } catch (error) {
-    console.error('Create order failed:', error.message);
+    console.error('Create order failed.');
     return json(res, 502, { error: 'Could not create a secure payment order. Please try again later.' });
   }
 };

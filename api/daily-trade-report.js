@@ -1,4 +1,4 @@
-const {safeFetch}=require('../lib/security');
+const {safeFetch,enforceRateLimit,requireAAL2IfMFAEnrolled}=require('../lib/security');
 const json=(res,status,body)=>res.status(status).json(body);
 const OWNER_EMAIL="rajdiwakar89746@gmail.com";
 const IST_OFFSET=330*60*1000;
@@ -23,6 +23,10 @@ module.exports=async function dailyTradeReport(req,res){
     if(!identity.ok)return json(res,401,{ok:false,error:"Sign in required"});
     const user=await identity.json();
     if(String(user.email||"").toLowerCase()!==OWNER_EMAIL)return json(res,403,{ok:false,error:"Owner access only"});
+    if(!(await requireAAL2IfMFAEnrolled(token,base,publishable)))return json(res,403,{ok:false,error:"Complete the MFA challenge to access owner reports."});
+    const rate=await enforceRateLimit(req,"daily-trade-report",30,60);
+    if(!rate.allowed){res.setHeader("Retry-After",String(rate.retryAfterSeconds));return json(res,429,{ok:false,error:"Request limit reached. Please wait and try again"});}
+
     const headers={apikey:secret,...(secret.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+secret})};
     const response=await safeFetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&strategy_version=eq.alpha_original&order=signal_time.desc&limit=2000",{headers});
     if(!response.ok)throw new Error("Could not read signal history");
@@ -37,7 +41,7 @@ module.exports=async function dailyTradeReport(req,res){
     const live=rows.filter(r=>["posted","target_1_hit"].includes(r.status)).length;
     return json(res,200,{ok:true,timezone:"Asia/Kolkata",window_start:new Date(start).toISOString(),window_end:new Date(end).toISOString(),generated_at:new Date(now).toISOString(),total_trades:issued.length,tp1_hits:t1.length,tp2_hits:t2.length,sl_hits:sl.length,live_trades:live});
   }catch(error){
-    console.error("Alpha daily trade report:",error.message);
+    console.error("Alpha daily trade report failed.");
     return json(res,500,{ok:false,error:"Could not generate daily trade report"});
   }
 };
