@@ -1,4 +1,4 @@
-const {safeFetch,enforceRateLimit}=require('../lib/security');
+const {safeFetch,enforceRateLimit,requireAAL2IfMFAEnrolled}=require('../lib/security');
 const json=(res,status,body)=>res.status(status).json(body);
 const OWNER_EMAIL="rajdiwakar89746@gmail.com";
 const IST_OFFSET=330*60*1000;
@@ -23,6 +23,7 @@ module.exports=async function dailyTradeReport(req,res){
     if(!identity.ok)return json(res,401,{ok:false,error:"Sign in required"});
     const user=await identity.json();
     if(String(user.email||"").toLowerCase()!==OWNER_EMAIL)return json(res,403,{ok:false,error:"Owner access only"});
+    if(!(await requireAAL2IfMFAEnrolled(token,base,publishable)))return json(res,403,{ok:false,error:"Complete the MFA challenge to access owner reports."});
     const rate=await enforceRateLimit(req,"daily-trade-report",30,60);
     if(!rate.allowed){res.setHeader("Retry-After",String(rate.retryAfterSeconds));return json(res,429,{ok:false,error:"Request limit reached. Please wait and try again"});}
 
