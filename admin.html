@@ -21,7 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 </head>
 <body>
-<header class="top"><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:min(1440px,calc(100% - 32px))"><a class="brand" href="/">LEARN WITH <span>ALPHA</span> · ADMIN</a><div class="top-right"><a class="pill" href="/">View website ↗</a><button id="logoutTop" class="btn hidden">Sign out</button></div></div></header>
+<header class="top"><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:min(1440px,calc(100% - 32px))"><a class="brand" href="/">LEARN WITH <span>ALPHA</span> · ADMIN</a><div class="top-right"><a class="pill" href="/security.html">Account Security</a><a class="pill" href="/">View website ↗</a><button id="logoutTop" class="btn hidden">Sign out</button></div></div></header>
 <section id="loginView" class="login-wrap"><form id="loginForm" class="login">
 <div class="eyebrow">PRIVATE OWNER ACCESS</div><h1>Admin Console</h1><p>Sign in with the existing owner account. Admin access is also enforced by Supabase Row Level Security; this page does not create or grant administrator privileges.</p>
 <div class="field"><label for="email">Owner email</label><input id="email" type="email" autocomplete="username" required placeholder="Owner email"></div>
@@ -127,11 +127,28 @@
     if(event==='PASSWORD_RECOVERY'){showRecovery();}
     else if(event==='SIGNED_IN'&&session?.user&&window.location.hash.includes('type=recovery')){showRecovery();}
   });
+  async function ensureOwnerMfa(){
+    const {data,error}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(error)throw error;
+    if(data.nextLevel==='aal2'&&data.currentLevel!=='aal2'){
+      const {data:factors,error:factorError}=await client.auth.mfa.listFactors();
+      if(factorError)throw factorError;
+      const factor=(factors.totp||[]).find(item=>item.status==='verified');
+      if(!factor)throw new Error('Set up owner MFA first at /security.html.');
+      const challenge=await client.auth.mfa.challenge({factorId:factor.id});
+      if(challenge.error)throw challenge.error;
+      const code=window.prompt('Enter the 6-digit code from your authenticator app to open the owner console.');
+      if(!code)throw new Error('MFA verification is required to continue.');
+      const verify=await client.auth.mfa.verify({factorId:factor.id,challengeId:challenge.data.id,code:String(code).trim()});
+      if(verify.error)throw verify.error;
+    }
+  }
   async function verifySession(){
     if(recoveryMode)return;
     const {data,error}=await client.auth.getUser();
     if(error||!data.user){showLogin();return}
     if((data.user.email||'').toLowerCase()!==OWNER_EMAIL){await client.auth.signOut();showLogin('This account is not authorized for the owner console.');return}
+    try{await ensureOwnerMfa()}catch(error){showLogin(error.message||'MFA verification required.');return}
     showApp(data.user);
   }
   $('loginForm').addEventListener('submit',async e=>{
@@ -139,6 +156,7 @@
     try{const email=$('email').value.trim().toLowerCase(),password=$('password').value;
       const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
       if((data.user?.email||'').toLowerCase()!==OWNER_EMAIL){await client.auth.signOut();throw new Error('This account is not authorized for the owner console.')}
+      await ensureOwnerMfa();
       showApp(data.user);
     }catch(err){msg('loginMessage',err.message||'Sign-in failed.')}
     finally{btn.disabled=false;btn.textContent='Secure sign in'}
