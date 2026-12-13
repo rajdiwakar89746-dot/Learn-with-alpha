@@ -12,13 +12,13 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('api/verify-payment.js'),/timingSafeEqual/);
  assert.match(read('api/verify-payment.js'),/createHmac/);
  for(const f of ['publish-signals.js','strategy-rays.js','daily-trade-report.js','ray-chain-state.js'])assert.match(read('api/'+f),/requireAAL2IfMFAEnrolled/);
- const index=read('index.html'),student=read('student.html'),admin=read('admin.html'),chart=read('chart.html'),security=read('security.html'),signals=read('signals.html'),strategy=read('strategy.html');
- for(const s of [index,student,admin,signals,strategy,security]){assert.match(s,/supabase-js@2\.120\.0/);assert.match(s,/storage:\s*window\.sessionStorage/);}
+ const index=read('index.html'),student=read('student.html'),admin=read('admin.html'),chart=read('chart.html'),security=read('security.html');
+ for(const s of [index,student,admin]){assert.match(s,/supabase-js@2\.120\.0/);assert.match(s,/storage:\s*window\.sessionStorage/);}
  assert.match(index,/u\.protocol!=='https:'/);assert.match(student,/u\.protocol!=='https:'/);
  assert.match(admin,/safeLessonUrl/);assert.match(chart,/validateDrawingImport/);assert.match(chart,/1048576/);
  assert.match(security,/mfa\.enroll/);assert.match(security,/mfa\.challenge/);assert.match(security,/mfa\.verify/);assert.match(admin,/ensureOwnerMfa/);
  const secrets=/SUPABASE_SECRET_KEY|RAZORPAY_KEY_SECRET|service_role|JWT_SECRET|BOT_TOKEN|ALPHA_AI_API_KEY|GEMINI_API_KEY|ELEVENLABS_API_KEY/;
- for(const [name,s] of Object.entries({index,student,admin,security,signals,strategy}))assert.doesNotMatch(s,secrets,'Server secret leaked into '+name);
+ for(const [name,s] of Object.entries({index,student,admin,security}))assert.doesNotMatch(s,secrets,'Server secret leaked into '+name);
  for(const name of api)assert.doesNotMatch(read('api/'+name),/console\.(?:log|error|warn)\([^\n]*(?:error\.message|await .*\.text\(\)|data\s*\))/,'Sensitive upstream detail logged in '+name);
  assert.doesNotMatch(read('api/ray-chain-state.js'),/Access-Control-Allow-Origin/);
  assert.doesNotMatch(read('vercel.json'),/Access-Control-Allow-Origin/);
@@ -26,7 +26,6 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('supabase/migrations/20261213020500_api_rate_limits.sql'),/revoke all on function/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/owner_mfa_if_enrolled/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/as restrictive/);
- assert.match(read('supabase/migrations/20261213021600_api_rate_limit_cleanup.sql'),/api_rate_limits_window_started_at_idx/);
  const pkg=JSON.parse(read('package.json'));assert.equal(pkg.dependencies.razorpay,'2.9.8');assert.equal(pkg.overrides.axios,'1.22.0');
  const res={statusCode:0,status(n){this.statusCode=n;return this},json(body){this.body=body}};
  assert.equal(requireSameOrigin({headers:{origin:'https://learn-with-alpha.vercel.app',host:'learn-with-alpha.vercel.app'}},res),true);

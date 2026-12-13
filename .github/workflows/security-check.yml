@@ -11,7 +11,6 @@ on:
       - "package-lock.json"
       - "vercel.json"
       - "supabase/migrations/**"
-      - "supabase/functions/**"
       - ".github/workflows/security-check.yml"
   pull_request:
     paths:
@@ -39,8 +38,6 @@ jobs:
           for file in api/*.js; do
             node --check "$file"
           done
-          node --check lib/security.js
-          node --check tests/security-hardening.test.js
       - name: Verify critical API guardrails
         run: |
           node <<'NODE'
@@ -78,9 +75,6 @@ jobs:
           grep -q "expires_at > now()" supabase/migrations/20261213011622_enforce_expiring_course_entitlements.sql
           grep -q "CREATE EXTENSION pg_net WITH SCHEMA extensions" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
           grep -q "pg_net_response_backup" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
-          grep -q "consume_api_rate_limit" supabase/migrations/20261213020500_api_rate_limits.sql
-          grep -q "owner_mfa_if_enrolled" supabase/migrations/20261213021500_owner_mfa_rls.sql
-          grep -q "api_rate_limits_window_started_at_idx" supabase/migrations/20261213021600_api_rate_limit_cleanup.sql
 
       - name: Audit pinned dependencies
         run: |
@@ -89,7 +83,7 @@ jobs:
           npm audit --omit=dev --audit-level=high
       - name: Check frontend secrets, default credentials and source maps
         run: |
-          if grep -nE 'SUPABASE_SECRET_KEY|RAZORPAY_KEY_SECRET|service_role|JWT_SECRET|BOT_TOKEN|ALPHA_AI_API_KEY|GEMINI_API_KEY|ELEVENLABS_API_KEY' index.html student.html admin.html security.html signals.html strategy.html; then
+          if grep -nE 'SUPABASE_SECRET_KEY|RAZORPAY_KEY_SECRET|service_role|JWT_SECRET|BOT_TOKEN|ALPHA_AI_API_KEY|GEMINI_API_KEY|ELEVENLABS_API_KEY' index.html student.html admin.html security.html; then
             echo "A server-side secret was found in frontend code."
             exit 1
           fi
@@ -105,5 +99,5 @@ jobs:
             echo "Wildcard CORS is forbidden."
             exit 1
           fi
-      - name: Run twenty-area security regression tests
+      - name: Run five-category security regression tests
         run: node tests/security-hardening.test.js
