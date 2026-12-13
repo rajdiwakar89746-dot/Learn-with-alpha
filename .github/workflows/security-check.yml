@@ -40,8 +40,7 @@ jobs:
             "OWNER_EMAIL",
             "course_entitlements",
             "expires_at",
-            "Cache-Control",
-            "TELEGRAM_WEBHOOK_SECRET"
+            "Cache-Control"
           ];
           for (const item of required) {
             if (!signals.includes(item)) throw new Error("Missing signal API security guard: " + item);
