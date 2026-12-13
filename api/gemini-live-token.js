@@ -1,3 +1,4 @@
+const {safeFetch,requireSameOrigin}=require('./_security');
 // Gemini Live API ephemeral-token endpoint.
 // The long-lived Gemini key stays on the server; only a short-lived token reaches the browser.
 const json = (res, status, body) => res.status(status).json(body);
@@ -11,7 +12,8 @@ async function getUser(token, url, anonKey) {
 }
 
 module.exports = async function geminiLiveToken(req, res) {
- const {safeFetch,requireSameOrigin}=require('./_security');if(!requireSameOrigin(req,res))return;
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
+  if (!requireSameOrigin(req,res)) return;
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return json(res, 405, { error: 'Method not allowed' });
