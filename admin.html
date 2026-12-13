@@ -18,7 +18,7 @@
 @media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
 @media(max-width:560px){.wrap{width:calc(100% - 22px)}.top{height:62px}.login-wrap{min-height:calc(100vh - 62px);padding:12px}.login{padding:23px 18px}.heading h1{font-size:27px}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:23px}.panel{padding:13px}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.app{padding-top:14px}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 </head>
 <body>
 <header class="top"><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;width:min(1440px,calc(100% - 32px))"><a class="brand" href="/">LEARN WITH <span>ALPHA</span> · ADMIN</a><div class="top-right"><a class="pill" href="/">View website ↗</a><button id="logoutTop" class="btn hidden">Sign out</button></div></div></header>
@@ -83,7 +83,7 @@
   const SUPABASE_KEY='sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL';
   const OWNER_EMAIL='rajdiwakar89746@gmail.com';
   const $=id=>document.getElementById(id);
-  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.sessionStorage}});
   let courses=[];
   let toastTimer;
   let recoveryMode=window.location.hash.includes('type=recovery');
