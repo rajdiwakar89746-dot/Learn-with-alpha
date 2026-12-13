@@ -25,7 +25,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('supabase/migrations/20261213020500_api_rate_limits.sql'),/consume_api_rate_limit/);
  assert.match(read('supabase/migrations/20261213020500_api_rate_limits.sql'),/revoke all on function/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/owner_mfa_if_enrolled/);
- assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/as restrictive/);
+ assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/as restrictive/);\n assert.match(read('supabase/migrations/20261213021600_api_rate_limit_cleanup.sql'),/api_rate_limits_window_started_at_idx/);
  const pkg=JSON.parse(read('package.json'));assert.equal(pkg.dependencies.razorpay,'2.9.8');assert.equal(pkg.overrides.axios,'1.22.0');
  const res={statusCode:0,status(n){this.statusCode=n;return this},json(body){this.body=body}};
  assert.equal(requireSameOrigin({headers:{origin:'https://learn-with-alpha.vercel.app',host:'learn-with-alpha.vercel.app'}},res),true);
