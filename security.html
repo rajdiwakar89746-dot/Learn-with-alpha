@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="same-origin">
+<title>Account Security | Learn With Alpha</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#080d0b;color:#f4f7f5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 0,#123c2e 0,transparent 42%),#080d0b}
+main{width:min(100%,560px);background:#111a16;border:1px solid #284438;border-radius:22px;padding:28px;box-shadow:0 24px 70px #0008}
+h1{font-size:26px;margin:0 0 8px}p{color:#aebdb5;line-height:1.6}.tag{color:#57d6a1;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+label{display:block;margin:14px 0 6px;color:#c6d2cb;font-size:13px}input{width:100%;padding:13px;border:1px solid #395448;border-radius:10px;background:#09110d;color:#fff;font:inherit}
+button,a.btn{display:inline-flex;justify-content:center;align-items:center;margin-top:14px;padding:13px 16px;border:0;border-radius:10px;background:#00a873;color:#03130d;font-weight:800;text-decoration:none;cursor:pointer}
+button.secondary,a.secondary{background:#24372e;color:#e5f2eb}.hidden{display:none!important}.message{min-height:24px;color:#f3c879;font-size:13px;margin-top:12px}.qr{display:block;max-width:240px;width:100%;margin:18px auto;background:white;padding:12px;border-radius:12px}.secret{word-break:break-all;background:#07100c;padding:12px;border-radius:10px;color:#a9e8cb;font-family:monospace}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}.status{padding:12px;border:1px solid #285e47;border-radius:10px;color:#8de2b9;background:#0b2017;margin:16px 0}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+</head>
+<body>
+<main>
+<div class="tag">Learn With Alpha · Security</div>
+<h1>Protect your owner account</h1>
+<p>Set up an authenticator app (TOTP) for the owner account. Once verified, owner-only admin access will require the second factor. Keep the setup secret private.</p>
+<section id="login">
+<label for="email">Owner email</label><input id="email" type="email" autocomplete="username" value="rajdiwakar89746@gmail.com">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+<button id="signIn">Secure sign in</button>
+</section>
+<section id="setup" class="hidden">
+<div id="state" class="status">Checking MFA status…</div>
+<button id="enroll">Set up authenticator</button>
+<div id="enrollBox" class="hidden">
+<p>Scan this QR code in your authenticator app. Keep the secret somewhere safe as a backup.</p>
+<img id="qr" class="qr" alt="Authenticator setup QR code">
+<div id="secret" class="secret"></div>
+<label for="code">6-digit authenticator code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
+<button id="verify">Verify and enable MFA</button>
+</div>
+<div class="row"><a class="btn secondary" href="/admin.html">Open admin</a><button id="logout" class="secondary">Sign out</button></div>
+</section>
+<div id="message" class="message" role="status"></div>
+</main>
+<script>
+(() => {
+ const URL="https://ipfovjhslrquheuyabsg.supabase.co";
+ const KEY="sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
+ const client=window.supabase.createClient(URL,KEY,{auth:{storage:window.sessionStorage}});
+ const $=id=>document.getElementById(id);let factorId=null;
+ const msg=t=>{$('message').textContent=t||''};
+ async function refresh(){
+  const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+  if(!session){$('login').classList.remove('hidden');$('setup').classList.add('hidden');return}
+  const {data:userData,error:userError}=await client.auth.getUser();if(userError)throw userError;
+  if((userData.user?.email||'').toLowerCase()!=='rajdiwakar89746@gmail.com'){await client.auth.signOut();throw new Error('Owner account only.')}
+  $('login').classList.add('hidden');$('setup').classList.remove('hidden');
+  const {data,error:factorError}=await client.auth.mfa.listFactors();if(factorError)throw factorError;
+  const verified=(data.totp||[]).filter(x=>x.status==='verified');
+  if(verified.length){$('state').textContent='MFA is enabled. Admin actions require an MFA-verified session.';$('enroll').classList.add('hidden')}
+  else{$('state').textContent='MFA is not enabled yet. Add an authenticator to protect the owner console.';$('enroll').classList.remove('hidden')}
+ }
+ $('signIn').onclick=async()=>{msg('');try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await refresh()}catch(e){msg(e.message||'Sign in failed')}}
+ $('enroll').onclick=async()=>{msg('');try{const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'Learn With Alpha Owner'});if(error)throw error;factorId=data.id;$('qr').src=data.totp.qr_code;$('secret').textContent='Backup secret: '+data.totp.secret;$('enrollBox').classList.remove('hidden');$('enroll').classList.add('hidden')}catch(e){msg(e.message||'Could not start MFA setup')}}
+ $('verify').onclick=async()=>{msg('');try{const code=$('code').value.trim();if(!/^\d{6,8}$/.test(code))throw new Error('Enter the current 6-digit authenticator code.');const challenge=await client.auth.mfa.challenge({factorId});if(challenge.error)throw challenge.error;const verified=await client.auth.mfa.verify({factorId,challengeId:challenge.data.id,code});if(verified.error)throw verified.error;await client.auth.refreshSession();$('state').textContent='MFA successfully enabled and verified.';$('enrollBox').classList.add('hidden');msg('MFA is active. Your owner admin session is now protected.')}catch(e){msg(e.message||'MFA verification failed')}}
+ $('logout').onclick=async()=>{await client.auth.signOut();location.reload()};
+ refresh().catch(e=>msg(e.message||'Could not load account security'));
+})();
+</script>
+</body></html>
