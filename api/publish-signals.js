@@ -106,6 +106,7 @@ module.exports = async function publishAlphaSignals(req, res) {
   const cronSecret = String(req.headers["x-cron-secret"] || "");
   const isAuthorizedCron = matchesSecret(cronSecret, process.env.CRON_SECRET || "");
   const isOwner = String(user?.email || "").toLowerCase() === OWNER_EMAIL;
+  if (isOwner && !isAuthorizedCron && !requireSameOrigin(req, res)) return;
   if (!isAuthorizedCron && !isOwner) {
     return json(res, user?.id ? 403 : 401, {
       ok: false,
