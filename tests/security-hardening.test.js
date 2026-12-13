@@ -1,17 +1,17 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {safeFetch,requireSameOrigin,enforceRateLimit,requireAAL2IfMFAEnrolled}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit,requireAAL2IfMFAEnrolled,getSupabaseUser}=require('../lib/security');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 (async()=>{
- const api=['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js','daily-trade-report.js','publish-signals.js','ray-chain-state.js'];
+ const api=['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js','daily-trade-report.js','publish-signals.js','ray-chain-state.js','ray-chain-state.js'];
  for(const f of api){const s=read('api/'+f);assert.doesNotMatch(s,/fetch\(\s*(?:req\.body|body\.|req\.query|new URL\(req)/,'No user-controlled outbound fetch: '+f)}
  for(const f of ['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js'])assert.match(read('api/'+f),/requireSameOrigin/,'CSRF guard missing: '+f);
- for(const f of ['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js','daily-trade-report.js','publish-signals.js'])assert.match(read('api/'+f),/enforceRateLimit/,'Distributed rate limit missing: '+f);
+ for(const f of ['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js','daily-trade-report.js','publish-signals.js','ray-chain-state.js'])assert.match(read('api/'+f),/enforceRateLimit/,'Distributed rate limit missing: '+f);
  assert.match(read('api/verify-payment.js'),/timingSafeEqual/,'Payment signature comparison must be constant-time');
  assert.match(read('api/verify-payment.js'),/createHmac/,'Payment signature must use HMAC');
  assert.match(read('api/publish-signals.js'),/requireAAL2IfMFAEnrolled/);
- assert.match(read('api/strategy-rays.js'),/requireAAL2IfMFAEnrolled/);
+ assert.match(read('api/strategy-rays.js'),/requireAAL2IfMFAEnrolled/);\n assert.match(read('api/ray-chain-state.js'),/getSupabaseUser/);\n assert.match(read('api/ray-chain-state.js'),/Owner access only/);\n assert.match(read('api/alpha-chat.js'),/getSupabaseUser/);\n assert.match(read('api/alpha-voice.js'),/getSupabaseUser/);
  assert.match(read('api/daily-trade-report.js'),/requireAAL2IfMFAEnrolled/);
  const index=read('index.html'),student=read('student.html'),admin=read('admin.html'),chart=read('chart.html'),security=read('security.html');
  for(const s of [index,student,admin]){assert.match(s,/supabase-js@2\.120\.0/);assert.match(s,/storage:\s*window\.sessionStorage/);}
