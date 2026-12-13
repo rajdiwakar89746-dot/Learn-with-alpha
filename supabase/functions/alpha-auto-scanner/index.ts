@@ -4,18 +4,6 @@ const VERSION = "alpha_current";
 const BASES = ["https://data-api.binance.vision", "https://api1.binance.com", "https://api2.binance.com", "https://api3.binance.com"];
 const sleep = (ms:number) => new Promise(resolve => setTimeout(resolve, ms));
 const json = (body:unknown,status=200) => new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
-async function rateLimitScan(req:Request,base:string,headers:Record<string,string>){
-  const forwarded=(req.headers.get("x-forwarded-for")||"").split(",").map(x=>x.trim()).filter(Boolean);
-  const ip=forwarded.length?forwarded[forwarded.length-1]:"unknown";
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("alpha-auto-scanner|"+ip));
-  const keyHash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
-  const response=await fetch(base+"/rest/v1/rpc/consume_api_rate_limit",{method:"POST",headers,body:JSON.stringify({p_key_hash:keyHash,p_limit:6,p_window_seconds:60}),signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error("Rate-limit service unavailable");
-  const row=(await response.json())?.[0];
-  if(!row||typeof row.allowed!=="boolean")throw new Error("Invalid rate-limit response");
-  return {allowed:row.allowed,retryAfter:Number(row.retry_after_seconds)||60};
-}
-
 async function binance(path:string):Promise<any>{
   let last:unknown;
   for(const base of BASES){
@@ -89,7 +77,7 @@ function autoRayChain(m:any[],w:any[],d:any[],side:"long"|"short"){
     return lines;
   };
   const monthly=connect(m),weekly=connect(w),daily=connect(d);
-  return daily.length?{monthly,weekly,daily}:null;
+  return monthly.length&&weekly.length&&daily.length?{monthly,weekly,daily}:null;
 }
 function chartImageUrl(candles:any[],levels:{label:string;value:number}[],title:string){
   const rows=candles.slice(-60),labels=rows.map((c:any)=>new Date(c.t).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"}));
@@ -103,7 +91,7 @@ function chartImageUrl(candles:any[],levels:{label:string;value:number}[],title:
 function structureSignal(a:any[]){
   const highs=pivots(a,"high"),lows=pivots(a,"low");
   if(!highs.length||!lows.length)return {side:null,label:"No BOS/CHoCH"};
-  const start=Math.max(1,a.length-48),events:any[]=[];
+  const start=Math.max(1,a.length-24),events:any[]=[];
   for(let i=start;i<a.length;i++){
     const ph=highs.filter((p:any)=>p.i<i).slice(-1)[0],pl=lows.filter((p:any)=>p.i<i).slice(-1)[0];
     if(ph&&a[i-1].c<=ph.price&&a[i].c>ph.price){const prior=direction(a.slice(0,i));events.push({side:"LONG",label:prior==="down"?"Bullish CHoCH":"Bullish BOS",index:i});}
@@ -118,32 +106,30 @@ function ema200(arr:any[]){
   const price=arr[arr.length-1].c,position=price>value?"ABOVE":price<value?"BELOW":"AT";
   return {value,price,position,bias:position==="ABOVE"?"BULLISH":position==="BELOW"?"BEARISH":"NEUTRAL"};
 }
-function scoreSignal(s:any){return (s.rayCount||0)*3+(s.gapPoints!==undefined?Math.max(0,3-s.gapPoints/Math.max(s.entry,1)*100):0)+(s.structure&&s.structure.includes("CHoCH")?2:1)+(s.ema?.["1H"]?.position==="ABOVE"||s.ema?.["1H"]?.position==="BELOW"?2:0)+(s.ema?.["15M"]?.position==="ABOVE"||s.ema?.["15M"]?.position==="BELOW"?1:0);}
 function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:any[]){
-  const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),h4d=direction(h4),hd=direction(m15),last=m5[m5.length-1];
+  const md=direction(m),wd=direction(w),dd=direction(d),h1d=direction(h1),hd=direction(m15),last=m5[m5.length-1];
   const pattern=candleContext(m15);
-  const bias=h1d!=="neutral"?h1d:h4d;
-  const side=bias==="up"?"long":bias==="down"?"short":null,blockers:string[]=[];
+  const side=h1d==="up"?"long":h1d==="down"?"short":null,blockers:string[]=[];
   // Connect every consecutive confirmed swing point on each timeframe.
   // Bullish uses Swing Low → next Swing Low; bearish uses Swing High → next Swing High.
   // Existing 5-candle pivot/BRS point detection is unchanged.
   const rayChains={bullish:autoRayChain(m,w,d,"long"),bearish:autoRayChain(m,w,d,"short")};
   const chain=side?rayChains[side==="long"?"bullish":"bearish"]:null,rays=chain||{monthly:[],weekly:[],daily:[]};
   if(!side)blockers.push("1H direction neutral; no trade");
-  
+  if(!chain)blockers.push("Fresh automatic BRS swing-point Ray chain is not confirmed");
   const mt=rayRetest(m,rays.monthly,side||"long",3),wt=rayRetest(w,rays.weekly,side||"long",4),dt=rayRetest(d,rays.daily,side||"long",6),rayCount=[mt,wt,dt].filter(Boolean).length;
-  
-  
+  if(!dt)blockers.push("Daily Ray retest is mandatory");
+  if(!mt&&!wt)blockers.push("Monthly or Weekly Ray retest confluence is required");
   const activeDailyRay=rays.daily.filter((r:any)=>r.t2<=last.t).sort((a:any,b:any)=>b.t2-a.t2)[0]||null;
-  const h4Pivots=side==="long"?pivots(h4,"low"):pivots(h4,"high");
-  const fallbackLevel=h4Pivots.slice(-1)[0]?.price;
-  const line=activeDailyRay?rayAt(activeDailyRay,last.t):fallbackLevel,gap=Math.abs(last.c-line);
-  if(!Number.isFinite(line)||gap/Math.max(last.c,1)*100>1.5)blockers.push("Price is more than 1.5% from Daily Ray / 4H swing level");
+  const line=activeDailyRay?rayAt(activeDailyRay,last.t):NaN,gap=Math.abs(last.c-line);
+  if(!Number.isFinite(line)||gap>500)blockers.push("Price is more than 500 points from Daily Ray");
   const zone=side?wickZone(m15,side==="long"?"low":"high",line):null;
-  if(!zone||zone.count<1)blockers.push("15M liquidity wick is not confirmed");
-  if(zone&&Math.abs(zone.price-line)/Math.max(line,1)>0.015)blockers.push("Liquidity cluster is more than 1.5% from reference level");
-  const q=m15.slice(-3),confirm=side==="long"?q.filter((c:any)=>c.c>c.o).length>=1&&q[2].c>q[0].o:side==="short"?q.filter((c:any)=>c.c<c.o).length>=1&&q[2].c<q[0].o:false;
-  if(!confirm)blockers.push("15M directional candle close confirmation missing");
+  if(!zone||zone.count<2)blockers.push("At least two similar 15M liquidity wicks are required");
+  if(zone&&Math.abs(zone.price-line)>300)blockers.push("Liquidity cluster is more than 300 points from Daily Ray");
+  // The written rule also retains the 1.2% maximum liquidity-to-Ray distance.
+  if(zone&&line>0&&Math.abs(zone.price-line)/line>0.012)blockers.push("Liquidity cluster is more than 1.2% from Daily Ray");
+  const q=m15.slice(-3),confirm=side==="long"?q.filter((c:any)=>c.c>c.o).length>=2&&q[2].c>q[0].o:side==="short"?q.filter((c:any)=>c.c<c.o).length>=2&&q[2].c<q[0].o:false;
+  if(!confirm)blockers.push("15M needs 2 of last 3 completed candles to confirm");
   const candle15=m15[m15.length-1],candle5=m5[m5.length-1];
   const confirms=(c:any)=>!!c&&(side==="long"?c.c>c.o:side==="short"?c.c<c.o:false);
   // Prefer the faster 5M trigger; if it is not confirmed, allow a confirmed 15M close.
@@ -152,9 +138,16 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:an
   if(!entryCandle)blockers.push("Neither 15M nor 5M entry candle has closed in the 1H direction");
   const entryBars=entryTF==="5M"?m5:m15,hi=pivots(entryBars,"high"),lo=pivots(entryBars,"low");
   const ema={ "5M":ema200(m5),"15M":ema200(m15),"1H":ema200(h1),"4H":ema200(h4) };
+  const emaFrames:any[]=[["5M",m5],["15M",m15],["1H",h1],["4H",h4]];
+  for(const [tf,bars] of emaFrames){
+    const e=ema[tf];
+    if(e.value===null){blockers.push("Not enough completed "+tf+" candles for EMA 200");continue;}
+    if(side==="long"&&e.position!=="ABOVE")blockers.push(tf+" EMA 200 filter failed: LONG requires price above EMA 200");
+    if(side==="short"&&e.position!=="BELOW")blockers.push(tf+" EMA 200 filter failed: SHORT requires price below EMA 200");
+  }
   // 15M named candlestick-pattern gate removed; 15M directional close confirmation remains.
   const structure=structureSignal(m15);
-  if(structure.side!==String(side||"").toUpperCase()&&!(structure.side===null&&confirm))blockers.push("15M BOS/CHoCH or directional close confirmation missing");
+  if(structure.side!==String(side||"").toUpperCase())blockers.push("15M recent 24-candle BOS/CHoCH confirmation missing");
   if(blockers.length)return {status:"WAIT",md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,reason:blockers,pattern:pattern.label};
   const stop=side==="long"?Math.min(zone.price,...lo.slice(-2).map((p:any)=>p.price))-line*.001:Math.max(zone.price,...hi.slice(-2).map((p:any)=>p.price))+line*.001;
   const entry=entryCandle.c,risk=Math.abs(entry-stop);
@@ -165,25 +158,28 @@ function evaluateAlpha(m:any[],w:any[],d:any[],h1:any[],h4:any[],m15:any[],m5:an
   const t2ok=side==="long"?next>=t2raw:next<=t2raw;
   return {status:side==="long"?"LONG":"SHORT",entry,stop,t1,t2:t2ok?t2raw:null,md,wd,dd,h1d,hd,rayCount,rays,rayChains,ema,gapPoints:gap,pattern:pattern.label,signalTime:entryCandle.t+(entryTF==="15M"?15:5)*60*1000-1,entryTF,setupTF:"15M",structure:structure.label};
 }
+async function telegram(token:string,method:string,payload:Record<string,unknown>){
+  const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+  const d:any=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.description||"Telegram sendMessage failed");return d.result;
+}
 Deno.serve(async(req:Request)=>{
   if(req.method!=="POST")return json({ok:false,error:"POST required"},405);
   const started=Date.now(),supabaseUrl=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,""),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",bot=Deno.env.get("BOT_TOKEN")||"",chat=Deno.env.get("PRIVATE_CHANNEL_ID")||"";
-  if(!supabaseUrl||!serviceKey)return json({ok:false,error:"Supabase configuration missing"},503);
+  if(!supabaseUrl||!serviceKey||!bot||!chat)return json({ok:false,error:"Configuration missing"},503);
   const headers={apikey:serviceKey,Authorization:"Bearer "+serviceKey,"Content-Type":"application/json"};
-  let scanLimit:{allowed:boolean;retryAfter:number};
-  try{scanLimit=await rateLimitScan(req,supabaseUrl,headers);}catch(_){return json({ok:false,error:"Security rate-limit service unavailable"},503);}
-  if(!scanLimit.allowed)return new Response(JSON.stringify({ok:false,error:"Rate limit reached"}),{status:429,headers:{"Content-Type":"application/json","Retry-After":String(scanLimit.retryAfter)}});
   const scanKey=req.headers.get("x-scan-key")||"";
   if(!scanKey)return json({ok:false,error:"Unauthorized"},401);
   const auth=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_monitor_secret_matches",{method:"POST",headers,body:JSON.stringify({candidate:scanKey}),signal:AbortSignal.timeout(10000)});
   if(!auth.ok||await auth.json()!==true)return json({ok:false,error:"Unauthorized"},401);
   try{
-    const payload:any=await req.json().catch(()=>({})),shards=1,shard=0,dryRun=payload.dry_run===true;
+    const chatLookup=await fetch(supabaseUrl+"/rest/v1/rpc/alpha_get_report_chat_id",{method:"POST",headers,body:"{}",signal:AbortSignal.timeout(10000)});
+    const personalChat=chatLookup.ok?String(await chatLookup.json()||""):"";
+    const payload:any=await req.json().catch(()=>({})),shards=Math.max(1,Math.min(4,Number(payload.shards)||4)),shard=Math.max(0,Math.min(shards-1,Number(payload.shard)||0)),dryRun=payload.dry_run===true;
     const info:any=await binance("/api/v3/exchangeInfo");
-    const fixedCryptoPairs=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT"];
+    const fixedCryptoPairs=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","BNBUSDT"];
     const coins=fixedCryptoPairs.map(symbol=>info.symbols.find((p:any)=>p.symbol===symbol&&p.status==="TRADING"&&p.quoteAsset==="USDT"&&p.isSpotTradingAllowed===true)).filter(Boolean);
-    if(coins.length!==4)throw new Error("Required four-pair crypto universe unavailable: "+fixedCryptoPairs.filter(symbol=>!coins.some((p:any)=>p.symbol===symbol)).join(", "));
-    const work=coins;
+    if(coins.length!==5)throw new Error("Required five-pair crypto universe unavailable: "+fixedCryptoPairs.filter(symbol=>!coins.some((p:any)=>p.symbol===symbol)).join(", "));
+    const work=coins.filter((_:any,i:number)=>i%shards===shard);
     let cursor=0,scanned=0,errors=0,skipped=0,posted=0,duplicates=0,failed=0;
     const found:any[]=[],samples:string[]=[];
     async function worker(){
@@ -203,31 +199,10 @@ Deno.serve(async(req:Request)=>{
         scanned++;await sleep(250);
       }
     }
-    await Promise.all(Array.from({length:4},()=>worker()));
-    found.sort((a,b)=>scoreSignal(b)-scoreSignal(a));
-    const selected=found.slice(0,1);
+    await Promise.all(Array.from({length:2},()=>worker()));
+    found.sort((a,b)=>a.signalTime-b.signalTime);
     if(!dryRun){
-      // Persist every scan, including WAIT/no-setup scans, so website history has a complete timeline.
-      const runResponse=await fetch(supabaseUrl+"/rest/v1/alpha_market_scan_runs",{method:"POST",headers:{...headers,Prefer:"return=representation"},body:JSON.stringify({
-        market:"crypto",provider:"Binance Spot klines",universe_size:coins.length,selected_symbols:coins.map((c:any)=>c.symbol),
-        scanned,total_symbols:coins.length,setups:selected.length,errors,skipped,strategy_version:VERSION,
-        notes:{scanner:"alpha-auto-scanner",version:VERSION,telegram:"disabled",candidate_count:found.length}
-      })});
-      if(!runResponse.ok)throw new Error("Scan history insert failed HTTP "+runResponse.status+": "+(await runResponse.text()));
-      const runRows=await runResponse.json();
-      const scanRunId=runRows?.[0]?.id;
-      if(!scanRunId)throw new Error("Scan history insert returned no run id");
-      for(const signal of selected){
-        const historyResponse=await fetch(supabaseUrl+"/rest/v1/alpha_market_scan_candidates",{method:"POST",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({
-          market:"crypto",symbol:signal.symbol,direction:signal.status,entry_timeframe:signal.entryTF,signal_time:signal.signalTime,
-          entry:signal.entry,stop_loss:signal.stop,target_1:signal.t1,target_2:signal.t2,status:"website_only",
-          strategy_version:VERSION,scan_run_id:scanRunId,
-          details:{setup_timeframe:signal.setupTF,structure:signal.structure,pattern:signal.pattern,ray_count:signal.rayCount,
-            gap_points:signal.gapPoints,ema:signal.ema,ray_chains:signal.rayChains,entry_timeframe:signal.entryTF,source:"alpha-auto-scanner"}
-        })});
-        if(!historyResponse.ok)throw new Error("Signal history insert failed HTTP "+historyResponse.status+": "+(await historyResponse.text()));
-      }
-      for(const signal of selected){
+      for(const signal of found){
         const key=[signal.symbol,signal.entryTF,signal.status,signal.signalTime].join("|");
         try{
           const inserted=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?on_conflict=signal_key",{method:"POST",headers:{...headers,Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({
@@ -236,13 +211,29 @@ Deno.serve(async(req:Request)=>{
           })});
           if(!inserted.ok)throw new Error("Signal insert HTTP "+inserted.status);
           const rows=await inserted.json();if(!rows.length){duplicates++;continue;}
-          // Telegram delivery has been removed. Keep the new signal as a pending website/database record.
+          const label=signal.status==="LONG"?"🟢 LONG / BUY":"🔴 SHORT / SELL";
+          const caption="⚡ <b>LEARN WITH ALPHA · ALPHA CURRENT STRATEGY</b>\n\n<b>"+signal.symbol.replace(/USDT$/,"")+"/USDT</b> · "+label+
+            "\n<b>Entry:</b> "+signal.entry+" · <b>SL:</b> "+signal.stop+
+            "\n<b>TP1 (1:2):</b> "+signal.t1+" · <b>TP2 (1:5):</b> "+(signal.t2==null?"Not confirmed":signal.t2)+
+            "\n<b>Entry TF:</b> "+signal.entryTF+" · <b>Setup:</b> 15M · <b>Bias:</b> 1H "+signal.h1d+
+            "\n<b>Ray:</b> Monthly → Weekly → Daily · <b>Structure:</b> "+signal.structure+
+            "\n<b>EMA 200:</b> 5M/15M/1H/4H confirmed · <b>Pattern:</b> "+signal.pattern+
+            "\n\n<i>Chart levels are shown in the attached photo. Manage risk responsibly.</i>";
+          const photo=chartImageUrl(m5,[{label:"ENTRY",value:signal.entry},{label:"SL",value:signal.stop},{label:"TP1",value:signal.t1},...(signal.t2==null?[]:[{label:"TP2",value:signal.t2}])],signal.symbol.replace(/USDT$/,"")+"/USDT · ALPHA CURRENT STRATEGY");
+          const sent=await telegram(bot,"sendPhoto",{chat_id:chat,photo,caption,parse_mode:"HTML"});
+          let personalSentAt:string|null=null,personalError:string|null=null;
+          if(personalChat){try{await telegram(bot,"sendPhoto",{chat_id:personalChat,photo,caption,parse_mode:"HTML"});personalSentAt=new Date().toISOString();}catch(e){personalError=String(e);}}
+          else{personalError="Personal Telegram chat is not configured";}
+          const patch=await fetch(supabaseUrl+"/rest/v1/alpha_telegram_signals?id=eq."+rows[0].id,{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({status:"posted",telegram_message_id:sent.message_id,telegram_message_type:"photo",personal_telegram_sent_at:personalSentAt,personal_telegram_error:personalError,last_checked_at:new Date().toISOString()})});
+          if(!patch.ok)throw new Error("Signal posted but database confirmation failed");
+          posted++;
+          await sleep(500);
         }catch(e){failed++;if(samples.length<8)samples.push("Publish "+signal.symbol+": "+String(e));}
       }
-      const metric=await fetch(supabaseUrl+"/rest/v1/alpha_scanner_report_metrics",{method:"POST",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({shard,shards,scanned,total_symbols:coins.length,setups:selected.length,posted,duplicates,failed,strategy_version:VERSION})});
+      const metric=await fetch(supabaseUrl+"/rest/v1/alpha_scanner_report_metrics",{method:"POST",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({shard,shards,scanned,total_symbols:coins.length,setups:found.length,posted,duplicates,failed,strategy_version:VERSION})});
       if(!metric.ok)console.error("Alpha scanner metrics insert failed",metric.status);
     }
-    const result={ok:failed===0,version:VERSION,ruleSet:"1H-or-4H-bias / 15M-liquidity-wick / 15M-structure-or-close / 5M-or-15M-entry / swing-SL / RR-1:2+",shard,shards,scanned,total:coins.length,setups:selected.length,posted,duplicates,skipped,errors,failed,dryRun,samples,durationMs:Date.now()-started};
+    const result={ok:failed===0,version:VERSION,ruleSet:"Monthly-Weekly-Daily-Ray / 1H-bias / EMA200-5M-15M-1H-4H / 15M-setup / 15M-or-5M-entry",shard,shards,scanned,total:coins.length,setups:found.length,posted,duplicates,skipped,errors,failed,dryRun,samples,durationMs:Date.now()-started};
     console.log("alpha-auto-scanner",JSON.stringify(result));return json(result,failed?207:200);
   }catch(e){console.error("alpha-auto-scanner failed",String(e));return json({ok:false,error:String(e),durationMs:Date.now()-started},500);}
 });
