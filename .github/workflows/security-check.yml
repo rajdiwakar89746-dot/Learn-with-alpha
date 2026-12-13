@@ -48,16 +48,12 @@ jobs:
           if (ray.includes("Access-Control-Allow-Origin")) {
             throw new Error("Ray state endpoint must not enable permissive CORS");
           }
-          if (!webhook.includes("process.env.TELEGRAM_WEBHOOK_SECRET") ||
-              !payment.includes("process.env.TELEGRAM_WEBHOOK_SECRET") ||
-              !webhook.includes("timingSafeEqual") ||
-              !payment.includes("secret_token: webhookSecret")) {
-            throw new Error("Telegram webhook must use an independent, constant-time checked secret");
+          if (!webhook.includes("disabled: true") || webhook.includes("api.telegram.org") ||
+              payment.includes("api.telegram.org") || payment.includes("setWebhook") ||
+              payment.includes("createChatInviteLink")) {
+            throw new Error("Telegram integration must remain fully disabled");
           }
-          if (webhook.includes("botToken.split(':')[1]") || payment.includes("botToken.split(':')[1]")) {
-            throw new Error("Telegram webhook secret must never be derived from the bot token");
-          }
-          console.log("Security guardrails found.");
+          console.log("Security guardrails found; Telegram integration is disabled.");
           NODE
       - name: Verify database hardening migrations
         run: |
