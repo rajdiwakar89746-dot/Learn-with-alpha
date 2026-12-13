@@ -1,7 +1,6 @@
 // Alpha AI chart explanation powered by OpenAI Responses API.
 // The API key remains server-side in Vercel Environment Variables.
-const recentRequests = new Map();
-const {safeFetch,requireSameOrigin}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 module.exports = async function alphaChat(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -11,18 +10,10 @@ module.exports = async function alphaChat(req, res) {
 
   if(!requireSameOrigin(req,res))return;
 
-  // Lightweight per-instance abuse guard; use a distributed limiter for strict global enforcement.
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
-  const now = Date.now();
-  const bucket = recentRequests.get(ip) || { start: now, count: 0 };
-  if (now - bucket.start > 60_000) { bucket.start = now; bucket.count = 0; }
-  bucket.count += 1;
-  recentRequests.set(ip, bucket);
-  if (bucket.count > 12) return res.status(429).json({ error: 'Alpha AI request limit reached. Please wait a minute.' });
-  if (recentRequests.size > 500) {
-    for (const [key, value] of recentRequests) if (now - value.start > 120_000) recentRequests.delete(key);
-  }
-
+  let rate;
+  try { rate = await enforceRateLimit(req, 'alpha-chat', 12, 60); }
+  catch (_) { return json(res, 503, { error: 'Security rate-limit service is temporarily unavailable.' }); }
+  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return json(res, 429, { error: 'Request limit reached. Please wait and try again.' }); }
   const apiKey = process.env.ALPHA_AI_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
     return res.status(503).json({ error: 'OpenAI is not configured. Add ALPHA_AI_API_KEY in Vercel.' });
