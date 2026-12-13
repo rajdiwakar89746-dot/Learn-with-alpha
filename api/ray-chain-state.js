@@ -1,6 +1,5 @@
 module.exports = async function rayChainState(req,res){
   res.setHeader('Cache-Control','no-store, max-age=0');
-  res.setHeader('Access-Control-Allow-Origin','*');
   if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({ok:false,error:'Method not allowed'});}
   const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
   const secret=process.env.SUPABASE_SECRET_KEY||'';

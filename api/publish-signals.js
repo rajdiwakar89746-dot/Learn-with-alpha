@@ -1,22 +1,94 @@
+const crypto = require("crypto");
 const json = (res, status, body) => res.status(status).json(body);
+const OWNER_EMAIL = "rajdiwakar89746@gmail.com";
+
+function serviceHeaders(serviceKey) {
+  return {
+    apikey: serviceKey,
+    ...(serviceKey.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + serviceKey })
+  };
+}
+
+async function getUser(token, base, anonKey) {
+  const response = await fetch(base + "/auth/v1/user", {
+    headers: { apikey: anonKey, Authorization: "Bearer " + token }
+  });
+  if (!response.ok) return null;
+  return response.json();
+}
+
+function matchesSecret(candidate, expected) {
+  if (!candidate || !expected) return false;
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 module.exports = async function publishAlphaSignals(req, res) {
-  if (req.method === "GET") {
-    const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
-    const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
-    const anonKey = process.env.SUPABASE_ANON_KEY || "";
-    const auth = String(req.headers.authorization || "");
-    if (!base || !serviceKey || !anonKey) return json(res, 503, { ok: false, error: "Service configuration missing" });
-    if (!auth.startsWith("Bearer ")) return json(res, 401, { ok: false, error: "Login required" });
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("Vary", "Authorization");
+
+  const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
+  const anonKey = process.env.SUPABASE_ANON_KEY || "";
+  if (!base || !serviceKey || !anonKey) {
+    return json(res, 503, { ok: false, error: "Service configuration missing" });
+  }
+
+  const auth = String(req.headers.authorization || "");
+  let user = null;
+  if (auth.startsWith("Bearer ")) {
     try {
-      const verified = await fetch(base + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: auth } });
-      if (!verified.ok) return json(res, 401, { ok: false, error: "Session expired" });
-      const headers = {
-        apikey: serviceKey,
-        ...(serviceKey.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + serviceKey })
-      };
+      user = await getUser(auth.slice(7), base, anonKey);
+    } catch (_) {
+      user = null;
+    }
+  }
+
+  if (req.method === "GET") {
+    if (!user?.id) return json(res, 401, { ok: false, error: "Login required" });
+
+    try {
+      const isOwner = String(user.email || "").toLowerCase() === OWNER_EMAIL;
+      if (!isOwner) {
+        const headers = serviceHeaders(serviceKey);
+        const courseQuery = new URLSearchParams({
+          select: "id",
+          slug: "eq.alpha-strategy",
+          limit: "1"
+        });
+        const courseResponse = await fetch(base + "/rest/v1/courses?" + courseQuery, { headers });
+        if (!courseResponse.ok) throw new Error("Could not verify the signal subscription.");
+        const courses = await courseResponse.json();
+        const courseId = courses[0]?.id;
+        if (!courseId) return json(res, 403, { ok: false, error: "Active Alpha Strategy access is required." });
+
+        const entitlementQuery = new URLSearchParams({
+          select: "id",
+          user_id: "eq." + user.id,
+          course_id: "eq." + courseId,
+          status: "eq.active",
+          or: "(expires_at.is.null,expires_at.gt." + new Date().toISOString() + ")",
+          limit: "1"
+        });
+        const entitlementResponse = await fetch(base + "/rest/v1/course_entitlements?" + entitlementQuery, { headers });
+        if (!entitlementResponse.ok) throw new Error("Could not verify the signal subscription.");
+        const entitlements = await entitlementResponse.json();
+        if (!entitlements.length) {
+          return json(res, 403, { ok: false, error: "Active Alpha Strategy access is required." });
+        }
+      }
+
       const fields = "id,market,symbol,direction,entry_timeframe,signal_time,entry,stop_loss,target_1,target_2,status,strategy_version,telegram_sent_at,target_1_hit_at,target_2_hit_at,stop_loss_hit_at,created_at";
-      const response = await fetch(base + "/rest/v1/alpha_market_scan_candidates?select=" + fields + "&strategy_version=eq.alpha_current&order=signal_time.desc&limit=100", { headers });
+      const query = new URLSearchParams({
+        select: fields,
+        strategy_version: "eq.alpha_current",
+        order: "signal_time.desc",
+        limit: "100"
+      });
+      const response = await fetch(base + "/rest/v1/alpha_market_scan_candidates?" + query, {
+        headers: serviceHeaders(serviceKey)
+      });
       if (!response.ok) throw new Error("Signal store query failed");
       return json(res, 200, { ok: true, signals: await response.json() });
     } catch (error) {
@@ -24,16 +96,20 @@ module.exports = async function publishAlphaSignals(req, res) {
       return json(res, 502, { ok: false, error: "Signals are temporarily unavailable" });
     }
   }
+
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return json(res, 405, { ok: false, error: "POST required" });
+    res.setHeader("Allow", "GET, POST");
+    return json(res, 405, { ok: false, error: "Method not allowed" });
   }
 
-  const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-  const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
-  const anonKey = process.env.SUPABASE_ANON_KEY || "";
-  if (!base || !serviceKey || !anonKey) {
-    return json(res, 503, { ok: false, error: "Supabase configuration missing" });
+  const cronSecret = String(req.headers["x-cron-secret"] || "");
+  const isAuthorizedCron = matchesSecret(cronSecret, process.env.CRON_SECRET || "");
+  const isOwner = String(user?.email || "").toLowerCase() === OWNER_EMAIL;
+  if (!isAuthorizedCron && !isOwner) {
+    return json(res, user?.id ? 403 : 401, {
+      ok: false,
+      error: user?.id ? "Administrator access required" : "Valid administrator login or cron authorization required"
+    });
   }
 
   const replayPersonal = req.body?.replay_personal === true;
@@ -56,16 +132,15 @@ module.exports = async function publishAlphaSignals(req, res) {
     return json(res, 200, { ok: true, posted: 0, duplicates: 0, invalid: candidates.length });
   }
 
-  const serviceHeaders = {
-    apikey: serviceKey,
-    ...(serviceKey.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + serviceKey }),
+  const headers = {
+    ...serviceHeaders(serviceKey),
     "Content-Type": "application/json"
   };
 
   try {
     const keyResponse = await fetch(base + "/rest/v1/rpc/alpha_get_scan_key", {
       method: "POST",
-      headers: serviceHeaders,
+      headers,
       body: "{}"
     });
     if (!keyResponse.ok) throw new Error("Could not authorize the Alpha scanner");
@@ -80,7 +155,9 @@ module.exports = async function publishAlphaSignals(req, res) {
         "Content-Type": "application/json",
         "x-scan-key": scanKey
       },
-      body: JSON.stringify(replayPersonal ? { trigger: "website", replay_personal: true } : { trigger: "website", candidates: verifiedCandidates })
+      body: JSON.stringify(replayPersonal
+        ? { trigger: "website", replay_personal: true }
+        : { trigger: "website", candidates: verifiedCandidates })
     });
     const result = await scanResponse.json().catch(() => ({}));
     if (!scanResponse.ok || !result.ok) {
