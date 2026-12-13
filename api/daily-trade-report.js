@@ -28,7 +28,7 @@ module.exports=async function dailyTradeReport(req,res){
     if(!rate.allowed){res.setHeader("Retry-After",String(rate.retryAfterSeconds));return json(res,429,{ok:false,error:"Request limit reached. Please wait and try again"});}
 
     const headers={apikey:secret,...(secret.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+secret})};
-    const response=await safeFetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&strategy_version=eq.alpha_original&order=signal_time.desc&limit=2000",{headers});
+    const response=await safeFetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&strategy_version=eq.alpha_current&order=signal_time.desc&limit=2000",{headers});
     if(!response.ok)throw new Error("Could not read signal history");
     const rows=await response.json();
     const now=Date.now(),{start,end}=latestClosedSession(now);
