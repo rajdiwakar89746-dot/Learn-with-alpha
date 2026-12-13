@@ -1,6 +1,6 @@
 // Alpha AI voice endpoint — ElevenLabs Adam multilingual TTS.
 // The ElevenLabs API key is read only on the server and is never sent to the browser.
-const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit,getSupabaseUser}=require('../lib/security');
 module.exports = async function alphaVoice(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -14,6 +14,11 @@ module.exports = async function alphaVoice(req, res) {
   try { rate = await enforceRateLimit(req, 'alpha-voice', 20, 60); }
   catch (_) { return res.status(503).json({ error: 'Security rate-limit service is temporarily unavailable.' }); }
   if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return res.status(429).json({ error: 'Request limit reached. Please wait and try again.' }); }
+  const bearer=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+  if(!bearer)return res.status(401).json({error:'Sign in required.'});
+  let user;
+  try{user=await getSupabaseUser(bearer)}catch(_){return res.status(503).json({error:'Authentication service unavailable.'})}
+  if(!user)return res.status(401).json({error:'Sign in required.'});
   const apiKey = process.env.Alpha_voice_api || process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'ElevenLabs is not configured. Add Alpha_voice_api in Vercel.' });
 
