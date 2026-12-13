@@ -158,7 +158,7 @@ header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:
 .stat small{color:var(--muted);font-size:12px;display:block}
 .stat b{font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--muted);margin-top:14px}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.chartbox{height:300px}}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.chartbox{height:440px}}
 
 /* Binance scan results */
 .scan-results{margin-top:18px;padding:15px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.045)}
@@ -467,7 +467,7 @@ table{min-width:640px}
   <div class="wrap nav">
     <a class="logo" href="#top" aria-label="Learn with Alpha home"><span class="coin3d sm" style="--s:34px" data-coin3d></span><span data-brand="name">Learn with Alpha</span></a>
     <nav class="links" aria-label="Main">
-      <a href="#live">Live chart</a><a href="#strategy">Alpha Strategy</a><a href="#inaction">In action</a><a href="#radar">News map</a><a href="#markets">Markets</a><a href="#pricing">Pricing</a>
+      <a href="#live">Live chart</a><a href="#strategy">Alpha Current Strategy</a><a href="#inaction">In action</a><a href="#radar">News map</a><a href="#markets">Markets</a><a href="#pricing">Pricing</a>
     </nav>
     <div class="nav-r">
       <button class="alpha-auth-trigger" id="alphaStrategyLogin" type="button" aria-label="Log in to Learn With Alpha" title="Log in to Learn With Alpha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg><span class="alpha-auth-label">Log in</span></button>
@@ -496,8 +496,8 @@ table{min-width:640px}
   <div class="hero-r">
   <p class="hint hint-top">Drag the coin to spin it 360°</p>
   <div class="coin-stage"><div class="coin3d xxl" data-coin3d data-drag></div></div>
-  <div class="verdict" id="alphaVerdict" data-analysis-ready="false" aria-label="Alpha Strategy analysis result">
-    <div class="v-top"><span id="vPair">BTC/USDT · Liquidity sweep → candle close → EMA 34</span><span>Alpha Strategy</span></div>
+  <div class="verdict" id="alphaVerdict" data-analysis-ready="false" aria-label="Alpha Current Strategy analysis result">
+    <div class="v-top"><span id="vPair">BTC/USDT · Liquidity sweep → candle close → EMA 34</span><span>Alpha Current Strategy</span></div>
     <div class="v-call" id="vCall">WAIT</div>
     <div class="v-sub" id="vSub">Analyze BTC, ETH, SOL, XRP and BNB using flexible 15M/5M liquidity sweeps, candle confirmation and EMA 34.</div>
     <div class="v-levels">
@@ -510,7 +510,7 @@ table{min-width:640px}
     <button class="btn primary" id="startAnalyzing" type="button">Start Analyzing</button>
     <div class="position-tool" id="positionTool" hidden>
       <div class="position-tool-head">
-        <div><h2>Long / Short Position</h2><p id="positionStatus">Waiting for Alpha Strategy analysis</p></div>
+        <div><h2>Long / Short Position</h2><p id="positionStatus">Waiting for Alpha Current Strategy analysis</p></div>
         <div class="position-switch">
           <button type="button" id="longPosition" class="active long">Long Position</button>
           <button type="button" id="shortPosition">Short Position</button>
@@ -573,7 +573,7 @@ table{min-width:640px}
 <!-- STRATEGY (EDIT THIS IN THE CONFIG AT THE BOTTOM) -->
 <section id="strategy" class="strategy"><div class="wrap">
   <div class="strategy-brand"><span class="strategy-mark">α</span><span>LEARN WITH ALPHA · ALPHA STRATEGY ENGINE</span><strong>100% FREE</strong></div>
-  <h2 id="stTitle">Alpha Strategy Engine</h2>
+  <h2 id="stTitle">Alpha Current Strategy Engine</h2>
   <p class="lead" id="stSummary"></p>
   <p class="strategy-free-note">The complete strategy framework is free to learn. No payment or subscription is required to read these rules.</p>
   <div class="s-grid">
@@ -600,7 +600,7 @@ table{min-width:640px}
       <div class="ph-chat" id="chatMsgs"></div>
     </div>
   </div>
-  <p class="note" style="text-align:center;margin-top:34px">Demo only. This dashboard uses a simple 20/50 moving-average illustration and is not an automated implementation of the Alpha Strategy Engine.</p>
+  <p class="note" style="text-align:center;margin-top:34px">Demo only. This dashboard uses a simple 20/50 moving-average illustration and is not an automated implementation of the Alpha Current Strategy Engine.</p>
 </div></section>
 
 <!-- NEWS MAP -->
@@ -706,7 +706,7 @@ table{min-width:640px}
 <footer><div class="wrap">
   <div class="f-grid">
     <div><div class="logo f-logo"><span class="coin3d sm" style="--s:34px" data-coin3d></span><span data-brand="name">Learn with Alpha</span></div><p style="margin-top:10px;max-width:30ch">Market analysis with clear risk.</p></div>
-    <div><h3>Explore</h3><a href="#live">Live chart</a><a href="#strategy">Alpha Strategy</a><a href="#inaction">In action</a><a href="#radar">News map</a></div>
+    <div><h3>Explore</h3><a href="#live">Live chart</a><a href="#strategy">Alpha Current Strategy</a><a href="#inaction">In action</a><a href="#radar">News map</a></div>
     <div><h3>Company</h3><a href="#pricing">Pricing</a><a href="#" data-link="email">Contact</a><a href="#" data-link="telegram">Telegram</a></div>
     <div><h3>Legal</h3><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Refund policy</a></div>
   </div>
@@ -771,7 +771,7 @@ const PROOF = [
 ];
 
 const PLANS = [
-  { name: "Alpha Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Strategy analysis framework", "Monthly, Weekly, Daily, 1H direction, 15M setup and 15M or 5M entry", "Entry, stop-loss and target planning tools", "₹299 · 1 month of private Telegram signal access"], cta: "Get Full Access · ₹299" }
+  { name: "Alpha Current Strategy", price: "₹299", per: "one month access", rec: true, blurb: ["Alpha Current Strategy analysis framework", "Monthly, Weekly, Daily, 1H direction, 15M setup and 15M or 5M entry", "Entry, stop-loss and target planning tools", "₹299 · 1 month of private Telegram signal access"], cta: "Get Full Access · ₹299" }
 ];
 
 const ABOUT = {
@@ -867,7 +867,7 @@ async function load(){
   try{
     candles=await fetchCandles(tf,160);
     $("#sPrice").textContent="$"+px(candles[candles.length-1].c);
-    $("#sTrend").textContent="Run Alpha Strategy"; $("#sAtr").textContent="–";
+    $("#sTrend").textContent="Run Alpha Current Strategy"; $("#sAtr").textContent="–";
     $("#sRange").textContent=px(Math.min(...candles.map(c=>c.l)))+" – "+px(Math.max(...candles.map(c=>c.h)));
   }catch(e){
     candles=[];
@@ -1167,7 +1167,7 @@ function updatePositionPanel(){
     $("#positionRiskAmount").textContent=money(riskCash);
     $("#positionQuantity").textContent=qty.toLocaleString("en-US",{maximumFractionDigits:8});
     $("#positionNotional").textContent=money(notional);
-    $("#positionMessage").textContent=(sameSignal?"Confirmed Alpha Strategy setup. ":"Manual "+positionSide+" plan. ")+"Estimated position size is based on "+riskPct+"% account risk and the Entry-to-Stop distance. Fees, slippage, funding and contract rules are excluded; actual loss may differ.";
+    $("#positionMessage").textContent=(sameSignal?"Confirmed Alpha Current Strategy setup. ":"Manual "+positionSide+" plan. ")+"Estimated position size is based on "+riskPct+"% account risk and the Entry-to-Stop distance. Fees, slippage, funding and contract rules are excluded; actual loss may differ.";
   }else{
     $("#positionRiskAmount").textContent="Enter balance";
     $("#positionQuantity").textContent="–"; $("#positionNotional").textContent="–";
@@ -1177,9 +1177,9 @@ function updatePositionPanel(){
 function applyAnalysisToPosition(result){
   if(result&&(result.status==="LONG"||result.status==="SHORT")){
     positionSide=result.status; $("#positionEntry").value=String(result.e); $("#positionStop").value=String(result.stop);
-    $("#positionStatus").textContent="Alpha Strategy result: "+result.status+" · "+coin+"/USDT";
+    $("#positionStatus").textContent="Alpha Current Strategy result: "+result.status+" · "+coin+"/USDT";
   }else{
-    $("#positionStatus").textContent=result&&result.status==="WAIT"?"Alpha Strategy: WAIT — no position prefilled":"No completed strategy result";
+    $("#positionStatus").textContent=result&&result.status==="WAIT"?"Alpha Current Strategy: WAIT — no position prefilled":"No completed strategy result";
     $("#positionEntry").value=""; $("#positionStop").value="";
   }
   $("#longPosition").classList.toggle("active",positionSide==="LONG"); $("#longPosition").classList.toggle("long",positionSide==="LONG");
@@ -1188,9 +1188,9 @@ function applyAnalysisToPosition(result){
 }
 function updateStrategyDashboard(result){
   const row=$("#dashRows");
-  if(!result||result.status==="WAIT"){row.innerHTML='<div class="dash-row" style="display:block">WAIT · No confirmed Alpha Strategy setup</div>'; $("#dashNote").textContent="Alpha Strategy · "+coin; return;}
+  if(!result||result.status==="WAIT"){row.innerHTML='<div class="dash-row" style="display:block">WAIT · No confirmed Alpha Current Strategy setup</div>'; $("#dashNote").textContent="Alpha Current Strategy · "+coin; return;}
   row.innerHTML='<div class="dash-row"><b>'+coin+'</b><span>Liquidity sweep + EMA 34 confirmed</span><span class="pill-v '+(result.long?"long":"short")+'">'+result.status+'</span><span>'+px(result.e)+'</span><span class="hm">'+px(result.stop)+'</span><span class="hm">'+px(result.t1)+' / '+(result.t2?px(result.t2):"—")+'</span></div>';
-  $("#dashNote").textContent="Alpha Strategy · "+coin+" · "+(result.entryTF||"5M");
+  $("#dashNote").textContent="Alpha Current Strategy · "+coin+" · "+(result.entryTF||"5M");
 }
 $("#longPosition").addEventListener("click",()=>setPositionSide("LONG"));
 $("#shortPosition").addEventListener("click",()=>setPositionSide("SHORT"));
@@ -1239,7 +1239,7 @@ function renderDevices(){
   updateStrategyDashboard(A);
   $("#chatMsgs").innerHTML = '<div>Alpha Current Strategy checks nearby buy-side/sell-side liquidity, accepts a completed 15M or 5M sweep, confirms candle direction and EMA 34 on 5M, then checks stop-loss and minimum 1:2 reward. No trend, BOS or CHoCH filter.</div>';
 }
-/* ---------- Alpha Strategy result state ---------- */
+/* ---------- Alpha Current Strategy result state ---------- */
 let A = null;
 function draw(){
  const cv=$("#alphaChart");if(!cv)return;const box=cv.getBoundingClientRect();if(!box.width||!box.height)return;
@@ -1946,15 +1946,15 @@ setInterval(() => { loadTickers(); }, 30000);
       await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0');
       const client=window.alphaSupabaseClient || window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage}});
       const {data:{session}}=await client.auth.getSession();
-      if(!session?.access_token) throw new Error('पहले Learn With Alpha में login करें, फिर Alpha Strategy खरीदें।');
+      if(!session?.access_token) throw new Error('पहले Learn With Alpha में login करें, फिर Alpha Current Strategy खरीदें।');
       await loadScript('https://checkout.razorpay.com/v1/checkout.js');
-      const orderRes=await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({course:'Alpha Strategy'})});
+      const orderRes=await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({course:'Alpha Current Strategy'})});
       const order=await orderRes.json();if(!orderRes.ok)throw new Error(order.error||'Payment order नहीं बन पाया।');
-      const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Learn With Alpha',description:'Alpha Strategy · 1 month Telegram access',order_id:order.orderId,theme:{color:'#b6ff3b'},handler:async response=>{
+      const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Learn With Alpha',description:'Alpha Current Strategy · 1 month Telegram access',order_id:order.orderId,theme:{color:'#b6ff3b'},handler:async response=>{
         try{
-          const vr=await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({...response,course:'Alpha Strategy'})});
+          const vr=await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({...response,course:'Alpha Current Strategy'})});
           const result=await vr.json();if(!vr.ok||!result.verified)throw new Error(result.error||'Payment verification pending.');
-          alert('Payment successful! Alpha Strategy access activated.');window.location.href='/student.html';
+          alert('Payment successful! Alpha Current Strategy access activated.');window.location.href='/student.html';
         }catch(err){alert(err.message||'Payment verification pending. Please contact support.');}finally{reset();}
       },modal:{ondismiss:reset}});
       checkout.on('payment.failed',r=>{alert(r.error?.description||'Payment was not completed.');reset();});checkout.open();
