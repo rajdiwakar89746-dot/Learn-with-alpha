@@ -1,8 +1,1 @@
-{
-  "crons": [
-    {
-      "path": "/api/telegram-expiry",
-      "schedule": "5 0 * * *"
-    }
-  ]
-}
+{}
