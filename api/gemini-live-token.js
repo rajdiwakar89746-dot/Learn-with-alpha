@@ -64,13 +64,13 @@ module.exports = async function geminiLiveToken(req, res) {
 
     const data = await tokenResponse.json().catch(() => ({}));
     if (!tokenResponse.ok || !data.name) {
-      console.error('Gemini token provisioning failed:', tokenResponse.status, data);
+      console.error('Gemini token provisioning failed; upstream status:', tokenResponse.status);
       return json(res, 502, { error: data?.error?.message || 'Google voice service could not issue a session token.' });
     }
     res.setHeader('Cache-Control', 'no-store, max-age=0');
     return json(res, 200, { token: data.name, expiresAt: data.expireTime || expires, model: 'gemini-3.8-live' });
   } catch (err) {
-    console.error('Gemini Live token endpoint error:', err);
+    console.error('Gemini Live token endpoint failed.');
     return json(res, 500, { error: 'Could not start Alpha AI Voice. Please try again.' });
   }
 };
