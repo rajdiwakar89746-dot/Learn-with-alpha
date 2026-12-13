@@ -93,7 +93,7 @@ module.exports = async function publishAlphaSignals(req, res) {
       if (!response.ok) throw new Error("Signal store query failed");
       return json(res, 200, { ok: true, signals: await response.json() });
     } catch (error) {
-      console.error("Alpha signals read failed:", error.message);
+      console.error("Alpha signals read failed.");
       return json(res, 502, { ok: false, error: "Signals are temporarily unavailable" });
     }
   }
@@ -189,7 +189,7 @@ module.exports = async function publishAlphaSignals(req, res) {
       invalid: Number(result.failed || 0) + Number(result.errors || 0)
     });
   } catch (error) {
-    console.error("Alpha Strategy publisher bridge failed:", error.message);
+    console.error("Alpha Current Strategy publisher bridge failed.");
     return json(res, 502, { ok: false, error: "Alpha Strategy publisher unavailable" });
   }
 };
