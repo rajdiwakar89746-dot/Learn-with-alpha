@@ -25,11 +25,11 @@ main{padding:34px 0 70px}.eyebrow{color:var(--green);font-size:11px;font-weight:
 <div id="view" class="loading">Loading your courses…</div>
 </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
 const SUPABASE_URL="https://ipfovjhslrquheuyabsg.supabase.co";
 const SUPABASE_KEY="sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.sessionStorage}});
 const view=document.getElementById('view');
 let user=null,courses=[],entitlements=[],progress=[],videos=[],payments=[],tab='courses',activeCourse=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
