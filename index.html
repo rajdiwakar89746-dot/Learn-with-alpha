@@ -500,9 +500,9 @@
   window.alphaGetSupabaseClient = async () => {
     if (window.alphaSupabaseClient) return window.alphaSupabaseClient;
     if (!window.alphaSupabasePromise) {
-      window.alphaSupabasePromise = window.alphaLoadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").then(() => {
+      window.alphaSupabasePromise = window.alphaLoadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0").then(() => {
         if (!window.supabase) throw new Error("Supabase library did not initialize.");
-        const client = window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co", "sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL");
+        const client = window.supabase.createClient("https://ipfovjhslrquheuyabsg.supabase.co", "sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL", { auth: { storage: window.sessionStorage } });
         window.alphaSupabaseClient = client; return client;
       }).catch(error => { window.alphaSupabasePromise = null; throw error; });
     }
