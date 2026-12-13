@@ -28,7 +28,7 @@ module.exports = async function publishAlphaSignals(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("Vary", "Authorization");
 
-  const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const serviceKey = process.env.SUPABASE_SECRET_KEY || "";
   const anonKey = process.env.SUPABASE_ANON_KEY || "";
   if (!base || !serviceKey || !anonKey) {
