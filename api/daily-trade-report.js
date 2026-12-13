@@ -17,7 +17,8 @@ module.exports=async function dailyTradeReport(req,res){
   const publishable="sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL";
   const auth=String(req.headers.authorization||"");
   const token=auth.replace(/^Bearer\s+/i,"");
-  if(!base||!secret||!publishable||!token)return json(res,503,{ok:false,error:"Report service is not configured"});
+  if(!token)return json(res,401,{ok:false,error:"Sign in required"});
+  if(!base||!secret||!publishable)return json(res,503,{ok:false,error:"Report service is not configured"});
   try{
     const identity=await safeFetch(base+"/auth/v1/user",{headers:{apikey:publishable,Authorization:"Bearer "+token}});
     if(!identity.ok)return json(res,401,{ok:false,error:"Sign in required"});
