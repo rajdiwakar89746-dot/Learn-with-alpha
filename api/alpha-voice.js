@@ -48,7 +48,6 @@ module.exports = async function alphaVoice(req, res) {
             ? 'ElevenLabs voice quota or rate limit reached.'
             : 'ElevenLabs could not generate speech.',
         providerStatus: upstream.status,
-        detail: detail.slice(0, 300)
       });
     }
 
