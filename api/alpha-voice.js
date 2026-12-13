@@ -12,8 +12,8 @@ module.exports = async function alphaVoice(req, res) {
   if(!requireSameOrigin(req,res))return;
   let rate;
   try { rate = await enforceRateLimit(req, 'alpha-voice', 20, 60); }
-  catch (_) { return json(res, 503, { error: 'Security rate-limit service is temporarily unavailable.' }); }
-  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return json(res, 429, { error: 'Request limit reached. Please wait and try again.' }); }
+  catch (_) { return res.status(503).json({ error: 'Security rate-limit service is temporarily unavailable.' }); }
+  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return res.status(429).json({ error: 'Request limit reached. Please wait and try again.' }); }
   const apiKey = process.env.Alpha_voice_api || process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'ElevenLabs is not configured. Add Alpha_voice_api in Vercel.' });
 
