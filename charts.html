@@ -295,7 +295,7 @@ const X=i=>(i-v.left)*v.bw,I=x=>x/v.bw+v.left,LF=p=>LG?Math.log(Math.max(p,1e-9)
 const ts=i=>new Date(D[0].t+Math.round(i)*step),dt=i=>step<864e5?ts(i).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):ts(i).toLocaleDateString('en-GB',step>=26e8?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'});
 const dtl=i=>ts(i).toLocaleString('en-GB',Object.assign({weekday:'short',day:'numeric',month:'short',year:'2-digit'},step<864e5?{hour:'2-digit',minute:'2-digit'}:{}));
 const nice=r=>{const e=Math.pow(10,Math.floor(Math.log10(r))),f=r/e;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*e};
-const far=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[a[0]+dx/l*8000,a[1]+dy/l*8000]};
+const far=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,reach=Math.max(8000,Math.hypot(W,H)*2+2*Math.max(Math.hypot(a[0],a[1]),Math.hypot(b[0],b[1])));return[a[0]+dx/l*reach,a[1]+dy/l*reach]};
 const req=()=>{qf||(qf=requestAnimationFrame(()=>{qf=0;draw()}))};
 function glide(to){if(GL){GL.to=to;return}GL={to};let lt=performance.now();const f=t=>{if(!GL)return;if(drag||zt){GL=null;return}const dt=Math.min(50,t-lt);lt=t;const k=1-Math.pow(.84,dt/16.7);v.left+=(GL.to-v.left)*k;if(Math.abs(GL.to-v.left)<.003){v.left=GL.to;GL=null;req();return}req();requestAnimationFrame(f)};requestAnimationFrame(f)}
 function anCandle(){const L=D[N-1];if(!L||ct=='ha'||ct=='renko'||ct=='kagi'){AD=null;AN=null;return}
