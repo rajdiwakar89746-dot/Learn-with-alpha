@@ -1,0 +1,1 @@
+Deno.serve(() => new Response(JSON.stringify({ok:false,disabled:true,error:"Telegram integration has been permanently disabled."}),{status:410,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}}));
