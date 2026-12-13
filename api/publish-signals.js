@@ -1,4 +1,4 @@
-const {safeFetch}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 const crypto = require("crypto");
 const json = (res, status, body) => res.status(status).json(body);
 const OWNER_EMAIL = "rajdiwakar89746@gmail.com";
@@ -113,6 +113,11 @@ module.exports = async function publishAlphaSignals(req, res) {
       error: user?.id ? "Administrator access required" : "Valid administrator login or cron authorization required"
     });
   }
+
+  let rate;
+  try { rate = await enforceRateLimit(req, "publish-signals", isAuthorizedCron ? 120 : 30, 60); }
+  catch (_) { return json(res, 503, { ok: false, error: "Security rate-limit service is temporarily unavailable" }); }
+  if (!rate.allowed) { res.setHeader("Retry-After", String(rate.retryAfterSeconds)); return json(res, 429, { ok: false, error: "Request limit reached" }); }
 
   const replayPersonal = req.body?.replay_personal === true;
   const candidates = Array.isArray(req.body?.signals) ? req.body.signals : [];
