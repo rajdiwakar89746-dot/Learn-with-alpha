@@ -3,7 +3,7 @@
 const json = (res, status, body) => res.status(status).json(body);
 
 async function getUser(token, url, anonKey) {
-  const r = await fetch(url + '/auth/v1/user', {
+  const r = await safeFetch(url + '/auth/v1/user', {
     headers: { apikey: anonKey, Authorization: 'Bearer ' + token }
   });
   if (!r.ok) return null;
@@ -11,6 +11,7 @@ async function getUser(token, url, anonKey) {
 }
 
 module.exports = async function geminiLiveToken(req, res) {
+ const {safeFetch,requireSameOrigin}=require('./_security');if(!requireSameOrigin(req,res))return;
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return json(res, 405, { error: 'Method not allowed' });
@@ -34,7 +35,7 @@ module.exports = async function geminiLiveToken(req, res) {
     const startsBy = new Date(now + 60 * 1000).toISOString();
     const systemText = 'You are Sheru Bhai, the friendly Hindi-speaking voice assistant for Learn With Alpha. Speak naturally and clearly in Hindi or the language the student uses. Explain chart concepts, market structure, candles, indicators and visible chart data in an educational way. Never give buy/sell recommendations, trade entries, targets or personalized financial advice. You may explain what is visible in the chart, but never tell the student what trade to take. Keep answers concise and conversational.';
 
-    const tokenResponse = await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens', {
+    const tokenResponse = await safeFetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens', {
       method: 'POST',
       headers: { 'x-goog-api-key': geminiApiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
