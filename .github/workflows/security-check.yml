@@ -32,19 +32,28 @@ jobs:
           const fs = require("node:fs");
           const signals = fs.readFileSync("api/publish-signals.js", "utf8");
           const ray = fs.readFileSync("api/ray-chain-state.js", "utf8");
+          const webhook = fs.readFileSync("api/telegram-webhook.js", "utf8");
+          const payment = fs.readFileSync("api/verify-payment.js", "utf8");
           const required = [
             "timingSafeEqual",
             "CRON_SECRET",
             "OWNER_EMAIL",
             "course_entitlements",
             "expires_at",
-            "Cache-Control"
+            "Cache-Control",
+            "TELEGRAM_WEBHOOK_SECRET"
           ];
           for (const item of required) {
             if (!signals.includes(item)) throw new Error("Missing signal API security guard: " + item);
           }
           if (ray.includes("Access-Control-Allow-Origin")) {
             throw new Error("Ray state endpoint must not enable permissive CORS");
+          }
+          if (!webhook.includes("timingSafeEqual") || !payment.includes("secret_token: webhookSecret")) {
+            throw new Error("Telegram webhook must use an independent, constant-time checked secret");
+          }
+          if (webhook.includes("botToken.split(':')[1]") || payment.includes("botToken.split(':')[1]")) {
+            throw new Error("Telegram webhook secret must never be derived from the bot token");
           }
           console.log("Security guardrails found.");
           NODE
