@@ -1,3 +1,4 @@
+const {safeFetch}=require('./_security');
 const json=(res,status,body)=>res.status(status).json(body);
 const OWNER_EMAIL="rajdiwakar89746@gmail.com";
 const IST_OFFSET=330*60*1000;
@@ -18,12 +19,12 @@ module.exports=async function dailyTradeReport(req,res){
   const token=auth.replace(/^Bearer\s+/i,"");
   if(!base||!secret||!publishable||!token)return json(res,503,{ok:false,error:"Report service is not configured"});
   try{
-    const identity=await fetch(base+"/auth/v1/user",{headers:{apikey:publishable,Authorization:"Bearer "+token}});
+    const identity=await safeFetch(base+"/auth/v1/user",{headers:{apikey:publishable,Authorization:"Bearer "+token}});
     if(!identity.ok)return json(res,401,{ok:false,error:"Sign in required"});
     const user=await identity.json();
     if(String(user.email||"").toLowerCase()!==OWNER_EMAIL)return json(res,403,{ok:false,error:"Owner access only"});
     const headers={apikey:secret,...(secret.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+secret})};
-    const response=await fetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&strategy_version=eq.alpha_original&order=signal_time.desc&limit=2000",{headers});
+    const response=await safeFetch(base+"/rest/v1/alpha_telegram_signals?select=id,symbol,direction,timeframe,signal_time,status,target_1_hit_at,target_2_hit_at,stop_loss_hit_at&strategy_version=eq.alpha_original&order=signal_time.desc&limit=2000",{headers});
     if(!response.ok)throw new Error("Could not read signal history");
     const rows=await response.json();
     const now=Date.now(),{start,end}=latestClosedSession(now);
