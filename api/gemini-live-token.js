@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 // Gemini Live API ephemeral-token endpoint.
 // The long-lived Gemini key stays on the server; only a short-lived token reaches the browser.
 const json = (res, status, body) => res.status(status).json(body);
@@ -14,10 +14,11 @@ async function getUser(token, url, anonKey) {
 module.exports = async function geminiLiveToken(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
   if (!requireSameOrigin(req,res)) return;
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return json(res, 405, { error: 'Method not allowed' });
-  }
+  let rate;
+  try { rate = await enforceRateLimit(req, 'gemini-live-token', 6, 60); }
+  catch (_) { return json(res, 503, { error: 'Security rate-limit service is temporarily unavailable.' }); }
+  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return json(res, 429, { error: 'Request limit reached. Please wait and try again.' }); }
+
 
   const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
