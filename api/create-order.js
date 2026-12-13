@@ -1,13 +1,14 @@
+const {safeFetch,requireSameOrigin}=require('./_security');
 const Razorpay = require('razorpay');
 
 const json = (res, status, body) => res.status(status).json(body);
 async function getUser(token, url, anonKey) {
-  const r = await fetch(url + '/auth/v1/user', { headers: { apikey: anonKey, Authorization: 'Bearer ' + token } });
+  const r = await safeFetch(url + '/auth/v1/user', { headers: { apikey: anonKey, Authorization: 'Bearer ' + token } });
   if (!r.ok) return null;
   return r.json();
 }
 async function dbRequest(url, secret, path, options = {}) {
-  return fetch(url + '/rest/v1/' + path, {
+  return safeFetch(url + '/rest/v1/' + path, {
     ...options,
     headers: {
       // Legacy service_role JWTs need Authorization as well as apikey.
@@ -20,6 +21,8 @@ async function dbRequest(url, secret, path, options = {}) {
   });
 }
 module.exports = async (req, res) => {
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
+  if (!requireSameOrigin(req,res)) return;
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY;

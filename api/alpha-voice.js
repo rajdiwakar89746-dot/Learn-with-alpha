@@ -1,6 +1,7 @@
 // Alpha AI voice endpoint — ElevenLabs Adam multilingual TTS.
 // The ElevenLabs API key is read only on the server and is never sent to the browser.
 const recentRequests = new Map();
+const {safeFetch,requireSameOrigin}=require('./_security');
 module.exports = async function alphaVoice(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -10,15 +11,7 @@ module.exports = async function alphaVoice(req, res) {
   }
 
   // Best-effort same-origin guard for browser requests.
-  const origin = req.headers.origin;
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  if (origin && host) {
-    try {
-      if (new URL(origin).host !== host) return res.status(403).json({ error: 'Cross-origin request blocked.' });
-    } catch (_) {
-      return res.status(403).json({ error: 'Invalid request origin.' });
-    }
-  }
+  if(!requireSameOrigin(req,res))return;
 
   // Lightweight per-instance abuse guard; do not rely on it as a distributed rate limiter.
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
@@ -40,7 +33,7 @@ module.exports = async function alphaVoice(req, res) {
   if (text.length > 2500) return res.status(413).json({ error: 'Text is too long. Keep voice responses under 2500 characters.' });
 
   try {
-    const upstream = await fetch('https://api.elevenlabs.io/v1/text-to-speech/pNInz6obpgDQGcFmaJgB?output_format=mp3_22050_32', {
+    const upstream = await safeFetch('https://api.elevenlabs.io/v1/text-to-speech/pNInz6obpgDQGcFmaJgB?output_format=mp3_22050_32', {
       method: 'POST',
       headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
       body: JSON.stringify({

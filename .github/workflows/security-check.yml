@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "api/**"
+      - "*.html"
+      - "tests/**"
       - "supabase/migrations/**"
       - ".github/workflows/security-check.yml"
   pull_request:
@@ -23,7 +25,7 @@ jobs:
           node-version: "22"
       - name: Check API JavaScript syntax
         run: |
-          for file in api/publish-signals.js api/ray-chain-state.js api/create-order.js api/verify-payment.js api/telegram-webhook.js api/telegram-expiry.js; do
+          for file in api/*.js; do
             node --check "$file"
           done
       - name: Verify critical API guardrails
@@ -63,3 +65,6 @@ jobs:
           grep -q "expires_at > now()" supabase/migrations/20261213011622_enforce_expiring_course_entitlements.sql
           grep -q "CREATE EXTENSION pg_net WITH SCHEMA extensions" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
           grep -q "pg_net_response_backup" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
+
+      - name: Run five-category security regression tests
+        run: node tests/security-hardening.test.js

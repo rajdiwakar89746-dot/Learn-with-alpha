@@ -1,3 +1,4 @@
+const {safeFetch}=require('./_security');
 const crypto = require("crypto");
 const json = (res, status, body) => res.status(status).json(body);
 const OWNER_EMAIL = "rajdiwakar89746@gmail.com";
@@ -10,7 +11,7 @@ function serviceHeaders(serviceKey) {
 }
 
 async function getUser(token, base, anonKey) {
-  const response = await fetch(base + "/auth/v1/user", {
+  const response = await safeFetch(base + "/auth/v1/user", {
     headers: { apikey: anonKey, Authorization: "Bearer " + token }
   });
   if (!response.ok) return null;
@@ -57,7 +58,7 @@ module.exports = async function publishAlphaSignals(req, res) {
           slug: "eq.alpha-strategy",
           limit: "1"
         });
-        const courseResponse = await fetch(base + "/rest/v1/courses?" + courseQuery, { headers });
+        const courseResponse = await safeFetch(base + "/rest/v1/courses?" + courseQuery, { headers });
         if (!courseResponse.ok) throw new Error("Could not verify the signal subscription.");
         const courses = await courseResponse.json();
         const courseId = courses[0]?.id;
@@ -71,7 +72,7 @@ module.exports = async function publishAlphaSignals(req, res) {
           or: "(expires_at.is.null,expires_at.gt." + new Date().toISOString() + ")",
           limit: "1"
         });
-        const entitlementResponse = await fetch(base + "/rest/v1/course_entitlements?" + entitlementQuery, { headers });
+        const entitlementResponse = await safeFetch(base + "/rest/v1/course_entitlements?" + entitlementQuery, { headers });
         if (!entitlementResponse.ok) throw new Error("Could not verify the signal subscription.");
         const entitlements = await entitlementResponse.json();
         if (!entitlements.length) {
@@ -86,7 +87,7 @@ module.exports = async function publishAlphaSignals(req, res) {
         order: "signal_time.desc",
         limit: "100"
       });
-      const response = await fetch(base + "/rest/v1/alpha_market_scan_candidates?" + query, {
+      const response = await safeFetch(base + "/rest/v1/alpha_market_scan_candidates?" + query, {
         headers: serviceHeaders(serviceKey)
       });
       if (!response.ok) throw new Error("Signal store query failed");
@@ -105,6 +106,7 @@ module.exports = async function publishAlphaSignals(req, res) {
   const cronSecret = String(req.headers["x-cron-secret"] || "");
   const isAuthorizedCron = matchesSecret(cronSecret, process.env.CRON_SECRET || "");
   const isOwner = String(user?.email || "").toLowerCase() === OWNER_EMAIL;
+  if (isOwner && !isAuthorizedCron && !requireSameOrigin(req, res)) return;
   if (!isAuthorizedCron && !isOwner) {
     return json(res, user?.id ? 403 : 401, {
       ok: false,
@@ -138,7 +140,7 @@ module.exports = async function publishAlphaSignals(req, res) {
   };
 
   try {
-    const keyResponse = await fetch(base + "/rest/v1/rpc/alpha_get_scan_key", {
+    const keyResponse = await safeFetch(base + "/rest/v1/rpc/alpha_get_scan_key", {
       method: "POST",
       headers,
       body: "{}"
@@ -147,7 +149,7 @@ module.exports = async function publishAlphaSignals(req, res) {
     const scanKey = String(await keyResponse.json() || "");
     if (!scanKey) throw new Error("Alpha scanner key is not configured");
 
-    const scanResponse = await fetch(base + "/functions/v1/alpha-auto-scanner", {
+    const scanResponse = await safeFetch(base + "/functions/v1/alpha-auto-scanner", {
       method: "POST",
       headers: {
         apikey: anonKey,

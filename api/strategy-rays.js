@@ -1,3 +1,4 @@
+const {safeFetch,requireSameOrigin}=require('./_security');
 // Shared manual Ray configuration. Public reads are limited to the active Ray JSON;
 // writes require a valid Supabase session belonging to the site owner.
 const SUPABASE_URL="https://ipfovjhslrquheuyabsg.supabase.co";
@@ -6,7 +7,7 @@ function send(res,status,body){return res.status(status).json(body);}
 async function db(path,init={}) {
  const key=process.env.SUPABASE_SECRET_KEY;
  if(!key)throw new Error("Supabase server key is not configured");
- const r=await fetch(SUPABASE_URL+"/rest/v1/"+path,{...init,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",...(init.headers||{})}});
+ const r=await safeFetch(SUPABASE_URL+"/rest/v1/"+path,{...init,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",...(init.headers||{})}});
  const body=await r.json().catch(()=>null);
  if(!r.ok)throw new Error(body?.message||"Supabase request failed ("+r.status+")");
  return body;
@@ -18,10 +19,11 @@ module.exports=async function handler(req,res){
   catch(e){return send(res,500,{ok:false,error:e.message});}
  }
  if(req.method!=="PUT")return send(res,405,{ok:false,error:"Method not allowed"});
+ if(!requireSameOrigin(req,res))return;
  try{
   const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!token)return send(res,401,{ok:false,error:"Login required"});
-  const who=await fetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:process.env.SUPABASE_SECRET_KEY,Authorization:"Bearer "+token}});
+  const who=await safeFetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:process.env.SUPABASE_SECRET_KEY,Authorization:"Bearer "+token}});
   const user=await who.json().catch(()=>null);
   if(!who.ok||user?.email?.toLowerCase()!==OWNER_EMAIL)return send(res,403,{ok:false,error:"Owner access required"});
   const c=req.body;

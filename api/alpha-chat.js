@@ -1,6 +1,7 @@
 // Alpha AI chart explanation powered by OpenAI Responses API.
 // The API key remains server-side in Vercel Environment Variables.
 const recentRequests = new Map();
+const {safeFetch,requireSameOrigin}=require('./_security');
 module.exports = async function alphaChat(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -8,15 +9,7 @@ module.exports = async function alphaChat(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const origin = req.headers.origin;
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  if (origin && host) {
-    try {
-      if (new URL(origin).host !== host) return res.status(403).json({ error: 'Cross-origin request blocked.' });
-    } catch (_) {
-      return res.status(403).json({ error: 'Invalid request origin.' });
-    }
-  }
+  if(!requireSameOrigin(req,res))return;
 
   // Lightweight per-instance abuse guard; use a distributed limiter for strict global enforcement.
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
@@ -45,7 +38,7 @@ module.exports = async function alphaChat(req, res) {
     const serialized = JSON.stringify(context);
     if (serialized.length > 12000) return res.status(413).json({ error: 'Chart context is too large.' });
     const safeContext = serialized;
-    const upstream = await fetch('https://api.openai.com/v1/responses', {
+    const upstream = await safeFetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + apiKey,
