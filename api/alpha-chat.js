@@ -56,7 +56,7 @@ module.exports = async function alphaChat(req, res) {
 
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const message = data?.error?.message || 'OpenAI request failed.';
+      const message = 'Alpha AI provider request failed.';
       return res.status(upstream.status === 429 ? 429 : 502).json({ error: message });
     }
 
