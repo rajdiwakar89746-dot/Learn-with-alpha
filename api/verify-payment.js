@@ -128,14 +128,17 @@ module.exports = async function verifyPayment(req, res) {
     if (isAlphaStrategy) {
       const botToken = process.env.BOT_TOKEN || '';
       const channelId = process.env.PRIVATE_CHANNEL_ID || '';
-      if (botToken && channelId) {
+      const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET || '';
+      if (botToken && channelId && webhookSecret) {
         try {
-          const secretToken = botToken.includes(':') ? botToken.split(':')[1] : botToken;
+          if (!/^[A-Za-z0-9_-]{1,256}$/.test(webhookSecret)) {
+            throw new Error('Telegram webhook secret must use only letters, numbers, underscores, or hyphens.');
+          }
           const webhook = await fetch('https://api.telegram.org/bot' + botToken + '/setWebhook', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               url: 'https://learn-with-alpha.vercel.app/api/telegram-webhook',
-              secret_token: secretToken,
+              secret_token: webhookSecret,
               allowed_updates: ['chat_member']
             })
           });
@@ -181,7 +184,7 @@ module.exports = async function verifyPayment(req, res) {
           telegramMessage = 'Payment is verified, but Telegram access could not be created automatically. Please contact support with your payment ID.';
         }
       } else {
-        telegramMessage = 'Payment is verified. Telegram bot settings are missing on the server.';
+        telegramMessage = 'Payment is verified. Telegram bot, channel, or independent webhook secret is missing on the server.';
       }
     }
     return json(res, 200, {
