@@ -114,6 +114,16 @@ module.exports = async function publishAlphaSignals(req, res) {
     });
   }
 
+  if (isOwner && !isAuthorizedCron) {
+    try {
+      if (!(await requireAAL2IfMFAEnrolled(auth.slice(7), base, anonKey))) {
+        return json(res, 403, { ok: false, error: "Complete the MFA challenge to publish signals." });
+      }
+    } catch (_) {
+      return json(res, 503, { ok: false, error: "Could not verify MFA status." });
+    }
+  }
+
   let rate;
   try { rate = await enforceRateLimit(req, "publish-signals", isAuthorizedCron ? 120 : 30, 60); }
   catch (_) { return json(res, 503, { ok: false, error: "Security rate-limit service is temporarily unavailable" }); }
