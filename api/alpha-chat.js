@@ -1,6 +1,6 @@
 // Alpha AI chart explanation powered by OpenAI Responses API.
 // The API key remains server-side in Vercel Environment Variables.
-const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit,getSupabaseUser}=require('../lib/security');
 module.exports = async function alphaChat(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -14,6 +14,11 @@ module.exports = async function alphaChat(req, res) {
   try { rate = await enforceRateLimit(req, 'alpha-chat', 12, 60); }
   catch (_) { return res.status(503).json({ error: 'Security rate-limit service is temporarily unavailable.' }); }
   if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return res.status(429).json({ error: 'Request limit reached. Please wait and try again.' }); }
+  const bearer=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+  if(!bearer)return res.status(401).json({error:'Sign in required.'});
+  let user;
+  try{user=await getSupabaseUser(bearer)}catch(_){return res.status(503).json({error:'Authentication service unavailable.'})}
+  if(!user)return res.status(401).json({error:'Sign in required.'});
   const apiKey = process.env.ALPHA_AI_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
     return res.status(503).json({ error: 'OpenAI is not configured. Add ALPHA_AI_API_KEY in Vercel.' });
