@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin}=require('./_security');
+const {safeFetch,requireSameOrigin}=require('../lib/security');
 // Gemini Live API ephemeral-token endpoint.
 // The long-lived Gemini key stays on the server; only a short-lived token reaches the browser.
 const json = (res, status, body) => res.status(status).json(body);
