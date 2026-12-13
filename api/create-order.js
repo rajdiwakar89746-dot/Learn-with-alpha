@@ -1,3 +1,4 @@
+const {safeFetch,requireSameOrigin}=require('./_security');
 const Razorpay = require('razorpay');
 
 const json = (res, status, body) => res.status(status).json(body);
@@ -20,7 +21,8 @@ async function dbRequest(url, secret, path, options = {}) {
   });
 }
 module.exports = async (req, res) => {
- const {safeFetch,requireSameOrigin}=require('./_security');if(!requireSameOrigin(req,res))return;
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
+  if (!requireSameOrigin(req,res)) return;
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY;
