@@ -48,7 +48,10 @@ jobs:
           if (ray.includes("Access-Control-Allow-Origin")) {
             throw new Error("Ray state endpoint must not enable permissive CORS");
           }
-          if (!webhook.includes("timingSafeEqual") || !payment.includes("secret_token: webhookSecret")) {
+          if (!webhook.includes("process.env.TELEGRAM_WEBHOOK_SECRET") ||
+              !payment.includes("process.env.TELEGRAM_WEBHOOK_SECRET") ||
+              !webhook.includes("timingSafeEqual") ||
+              !payment.includes("secret_token: webhookSecret")) {
             throw new Error("Telegram webhook must use an independent, constant-time checked secret");
           }
           if (webhook.includes("botToken.split(':')[1]") || payment.includes("botToken.split(':')[1]")) {
@@ -60,3 +63,5 @@ jobs:
         run: |
           grep -q "revoke all privileges" supabase/migrations/20261213011609_tighten_public_table_grants.sql
           grep -q "expires_at > now()" supabase/migrations/20261213011622_enforce_expiring_course_entitlements.sql
+          grep -q "CREATE EXTENSION pg_net WITH SCHEMA extensions" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
+          grep -q "pg_net_response_backup" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
