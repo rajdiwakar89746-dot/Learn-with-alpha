@@ -27,6 +27,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/owner_mfa_if_enrolled/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/as restrictive/);
  const report=read('api/daily-trade-report.js');
+ assert.ok(report.indexOf('if(!token)return json(res,401') < report.indexOf('if(!base||!secret||!publishable)'));
  assert.ok(report.includes("strategy_version=eq.alpha_current"));
  assert.ok(!report.includes("strategy_version=eq.alpha_original"));
  const pkg=JSON.parse(read('package.json'));assert.equal(pkg.dependencies.razorpay,'2.9.8');assert.equal(pkg.overrides.axios,'1.22.0');
