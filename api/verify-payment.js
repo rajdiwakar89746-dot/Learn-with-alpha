@@ -126,7 +126,7 @@ module.exports = async function verifyPayment(req, res) {
       body: JSON.stringify(entitlementPayload)
     });
     if (!grant.ok) {
-      console.error('Entitlement grant failed:', await grant.text());
+      console.error('Entitlement grant failed; upstream status:', grant.status);
       return json(res, 503, { verified: false, error: 'Payment was captured, but course activation is delayed. Contact support with your order ID.' });
     }
 
@@ -138,7 +138,7 @@ module.exports = async function verifyPayment(req, res) {
       message: isAlphaStrategy ? 'Payment captured. Alpha Strategy access is active for 30 days.' : 'Payment captured and course access activated.'
     });
   } catch (error) {
-    console.error('Payment verification failed:', error.message);
+    console.error('Payment verification failed.');
     return json(res, 502, { verified: false, error: 'Could not finish secure payment verification. Please do not pay again; contact support if money was deducted.' });
   }
 };
