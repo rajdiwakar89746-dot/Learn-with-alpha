@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {safeFetch,requireSameOrigin}=require('../api/_security');
+const {safeFetch,requireSameOrigin}=require('../lib/security');
 (async()=>{
  const api=['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js','daily-trade-report.js','publish-signals.js','ray-chain-state.js'];
  for(const f of api){const s=fs.readFileSync(path.join(__dirname,'../api',f),'utf8');assert.doesNotMatch(s,/fetch\(\s*(?:req\.body|body\.|req\.query|new URL\(req)/,'No user-controlled outbound fetch: '+f)}
