@@ -1,3 +1,4 @@
+const {safeFetch,requireSameOrigin}=require('./_security');
 const crypto = require('crypto');
 
 const json = (res, status, body) => res.status(status).json(body);
@@ -31,7 +32,8 @@ async function getUser(token, url, anonKey) {
   return r.json();
 }
 module.exports = async function verifyPayment(req, res) {
- const {safeFetch,requireSameOrigin}=require('./_security');if(!requireSameOrigin(req,res))return;
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { verified: false, error: 'Method not allowed' }); }
+  if (!requireSameOrigin(req,res)) return;
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { verified: false, error: 'Method not allowed' }); }
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY;
