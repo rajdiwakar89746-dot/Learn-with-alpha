@@ -7,11 +7,20 @@ on:
       - "*.html"
       - "tests/**"
       - "lib/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vercel.json"
       - "supabase/migrations/**"
       - ".github/workflows/security-check.yml"
   pull_request:
     paths:
       - "api/**"
+      - "*.html"
+      - "tests/**"
+      - "lib/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vercel.json"
       - "supabase/migrations/**"
       - ".github/workflows/security-check.yml"
   workflow_dispatch:
@@ -67,5 +76,28 @@ jobs:
           grep -q "CREATE EXTENSION pg_net WITH SCHEMA extensions" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
           grep -q "pg_net_response_backup" supabase/migrations/20261213012205_relocate_pg_net_extension_registration.sql
 
+      - name: Audit pinned dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
+          npm audit --omit=dev --audit-level=high
+      - name: Check frontend secrets, default credentials and source maps
+        run: |
+          if grep -nE 'SUPABASE_SECRET_KEY|RAZORPAY_KEY_SECRET|service_role|JWT_SECRET|BOT_TOKEN|ALPHA_AI_API_KEY|GEMINI_API_KEY|ELEVENLABS_API_KEY' index.html student.html admin.html security.html; then
+            echo "A server-side secret was found in frontend code."
+            exit 1
+          fi
+          if grep -niE 'admin123|password123|changeme|default_password|test12345' index.html student.html admin.html security.html; then
+            echo "A default credential pattern was found."
+            exit 1
+          fi
+          if git ls-files '*.map' | grep -q .; then
+            echo "Source map files must not be published."
+            exit 1
+          fi
+          if grep -RInE 'Access-Control-Allow-Origin[[:space:]]*:[[:space:]]*\*' api; then
+            echo "Wildcard CORS is forbidden."
+            exit 1
+          fi
       - name: Run five-category security regression tests
         run: node tests/security-hardening.test.js
