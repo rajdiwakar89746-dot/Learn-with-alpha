@@ -1,10 +1,15 @@
+const crypto = require('crypto');
 const json = (res, status, body) => res.status(status).json(body);
 module.exports = async function telegramWebhook(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { ok: false }); }
   const botToken = process.env.BOT_TOKEN || '';
   const channelId = process.env.PRIVATE_CHANNEL_ID || '';
-  const secretToken = botToken.includes(':') ? botToken.split(':')[1] : botToken;
-  if (!botToken || !channelId || req.headers['x-telegram-bot-api-secret-token'] !== secretToken) {
+  const secretToken = process.env.TELEGRAM_WEBHOOK_SECRET || '';
+  const suppliedToken = Buffer.from(String(req.headers['x-telegram-bot-api-secret-token'] || ''));
+  const expectedToken = Buffer.from(secretToken);
+  const secretMatches = suppliedToken.length === expectedToken.length &&
+    expectedToken.length > 0 && crypto.timingSafeEqual(suppliedToken, expectedToken);
+  if (!botToken || !channelId || !secretMatches) {
     return json(res, 401, { ok: false });
   }
   const update = req.body || {};
