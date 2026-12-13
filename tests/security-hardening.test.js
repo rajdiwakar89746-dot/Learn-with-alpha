@@ -13,7 +13,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('api/verify-payment.js'),/createHmac/);
  for(const f of ['publish-signals.js','strategy-rays.js','daily-trade-report.js','ray-chain-state.js'])assert.match(read('api/'+f),/requireAAL2IfMFAEnrolled/);
  const index=read('index.html'),student=read('student.html'),admin=read('admin.html'),chart=read('chart.html'),security=read('security.html'),signals=read('signals.html'),strategy=read('strategy.html');
- for(const s of [index,student,admin]){assert.match(s,/supabase-js@2\.120\.0/);assert.match(s,/storage:\s*window\.sessionStorage/);}
+ for(const s of [index,student,admin,signals,strategy,security]){assert.match(s,/supabase-js@2\.120\.0/);assert.match(s,/storage:\s*window\.sessionStorage/);}
  assert.match(index,/u\.protocol!=='https:'/);assert.match(student,/u\.protocol!=='https:'/);
  assert.match(admin,/safeLessonUrl/);assert.match(chart,/validateDrawingImport/);assert.match(chart,/1048576/);
  assert.match(security,/mfa\.enroll/);assert.match(security,/mfa\.challenge/);assert.match(security,/mfa\.verify/);assert.match(admin,/ensureOwnerMfa/);
