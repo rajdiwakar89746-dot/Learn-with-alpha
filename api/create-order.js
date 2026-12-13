@@ -70,12 +70,12 @@ module.exports = async (req, res) => {
       })
     });
     if (!save.ok) {
-      console.error('Could not persist pending payment record:', await save.text());
+      console.error('Pending payment record could not be persisted; upstream status:', save.status);
       return json(res, 503, { error: 'Payment order was created but could not be safely recorded. Do not pay; contact support.' });
     }
     return json(res, 200, { keyId, orderId: order.id, amount: order.amount, currency: order.currency, course: course.title });
   } catch (error) {
-    console.error('Create order failed:', error.message);
+    console.error('Create order failed.');
     return json(res, 502, { error: 'Could not create a secure payment order. Please try again later.' });
   }
 };
