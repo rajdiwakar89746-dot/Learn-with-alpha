@@ -23,7 +23,7 @@ jobs:
           node-version: "22"
       - name: Check API JavaScript syntax
         run: |
-          for file in api/publish-signals.js api/ray-chain-state.js api/create-order.js api/verify-payment.js api/telegram-webhook.js; do
+          for file in api/publish-signals.js api/ray-chain-state.js api/create-order.js api/verify-payment.js api/telegram-webhook.js api/telegram-expiry.js; do
             node --check "$file"
           done
       - name: Verify critical API guardrails
@@ -34,6 +34,7 @@ jobs:
           const ray = fs.readFileSync("api/ray-chain-state.js", "utf8");
           const webhook = fs.readFileSync("api/telegram-webhook.js", "utf8");
           const payment = fs.readFileSync("api/verify-payment.js", "utf8");
+          const expiry = fs.readFileSync("api/telegram-expiry.js", "utf8");
           const required = [
             "timingSafeEqual",
             "CRON_SECRET",
@@ -50,7 +51,8 @@ jobs:
           }
           if (!webhook.includes("disabled: true") || webhook.includes("api.telegram.org") ||
               payment.includes("api.telegram.org") || payment.includes("setWebhook") ||
-              payment.includes("createChatInviteLink")) {
+              payment.includes("createChatInviteLink") || !expiry.includes("disabled: true") ||
+              expiry.includes("api.telegram.org")) {
             throw new Error("Telegram integration must remain fully disabled");
           }
           console.log("Security guardrails found; Telegram integration is disabled.");
