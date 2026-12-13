@@ -43,5 +43,5 @@ module.exports=async function handler(req,res){
   const stored={symbols,updatedAt:new Date().toISOString()};
   await db("site_settings?on_conflict=setting_key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({setting_key:"alpha_ray_config",setting_value:stored})});
   return send(res,200,{ok:true,config});
- }catch(e){return send(res,500,{ok:false,error:e.message});}
+ }catch(_){return send(res,500,{ok:false,error:"Could not save Ray configuration"});}
 };
