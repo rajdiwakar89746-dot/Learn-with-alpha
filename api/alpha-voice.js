@@ -1,7 +1,7 @@
 // Alpha AI voice endpoint — ElevenLabs Adam multilingual TTS.
 // The ElevenLabs API key is read only on the server and is never sent to the browser.
 const recentRequests = new Map();
-const {safeFetch,requireSameOrigin}=require('./_security');
+const {safeFetch,requireSameOrigin}=require('../lib/security');
 module.exports = async function alphaVoice(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');

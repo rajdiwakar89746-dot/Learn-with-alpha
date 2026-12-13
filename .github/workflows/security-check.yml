@@ -6,6 +6,7 @@ on:
       - "api/**"
       - "*.html"
       - "tests/**"
+      - "lib/**"
       - "supabase/migrations/**"
       - ".github/workflows/security-check.yml"
   pull_request:

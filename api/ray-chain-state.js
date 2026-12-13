@@ -1,4 +1,4 @@
-const {safeFetch}=require('./_security');
+const {safeFetch}=require('../lib/security');
 module.exports = async function rayChainState(req,res){
   res.setHeader('Cache-Control','no-store, max-age=0');
   if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({ok:false,error:'Method not allowed'});}

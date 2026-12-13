@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin}=require('./_security');
+const {safeFetch,requireSameOrigin}=require('../lib/security');
 const crypto = require('crypto');
 
 const json = (res, status, body) => res.status(status).json(body);

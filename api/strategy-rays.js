@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin}=require('./_security');
+const {safeFetch,requireSameOrigin}=require('../lib/security');
 // Shared manual Ray configuration. Public reads are limited to the active Ray JSON;
 // writes require a valid Supabase session belonging to the site owner.
 const SUPABASE_URL="https://ipfovjhslrquheuyabsg.supabase.co";

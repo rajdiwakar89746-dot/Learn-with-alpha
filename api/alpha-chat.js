@@ -1,7 +1,7 @@
 // Alpha AI chart explanation powered by OpenAI Responses API.
 // The API key remains server-side in Vercel Environment Variables.
 const recentRequests = new Map();
-const {safeFetch,requireSameOrigin}=require('./_security');
+const {safeFetch,requireSameOrigin}=require('../lib/security');
 module.exports = async function alphaChat(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {

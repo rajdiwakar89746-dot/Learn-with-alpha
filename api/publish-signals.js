@@ -1,4 +1,4 @@
-const {safeFetch}=require('./_security');
+const {safeFetch}=require('../lib/security');
 const crypto = require("crypto");
 const json = (res, status, body) => res.status(status).json(body);
 const OWNER_EMAIL = "rajdiwakar89746@gmail.com";
