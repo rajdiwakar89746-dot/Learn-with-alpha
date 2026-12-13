@@ -79,8 +79,8 @@ jobs:
           grep -q "consume_api_rate_limit" supabase/migrations/20261213020500_api_rate_limits.sql
           grep -q "owner_mfa_if_enrolled" supabase/migrations/20261213021500_owner_mfa_rls.sql
           grep -q "api_rate_limits_window_started_at_idx" supabase/migrations/20261213021600_api_rate_limit_cleanup.sql
-          for file in supabase/functions/alpha-telegram-report/index.ts supabase/functions/alpha-target-monitor/index.ts supabase/functions/alpha-global-target-monitor/target-monitor.ts; do
-            grep -q "disabled:true" "$file"
+          for file in supabase/functions/alpha-telegram-report/index.ts supabase/functions/alpha-target-monitor/index.ts supabase/functions/alpha-global-target-monitor/target-monitor.ts supabase/functions/alpha-telegram-register-check/index.ts; do
+            grep -Eq "disabled:[[:space:]]*true" "$file"
             grep -q "status:410" "$file"
           done
 
