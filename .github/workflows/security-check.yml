@@ -89,7 +89,7 @@ jobs:
           npm audit --omit=dev --audit-level=high
       - name: Check frontend secrets, default credentials and source maps
         run: |
-          if grep -nE 'SUPABASE_SECRET_KEY|RAZORPAY_KEY_SECRET|service_role|JWT_SECRET|BOT_TOKEN|ALPHA_AI_API_KEY|GEMINI_API_KEY|ELEVENLABS_API_KEY' index.html student.html admin.html security.html; then
+          if grep -nE 'SUPABASE_SECRET_KEY|RAZORPAY_KEY_SECRET|service_role|JWT_SECRET|BOT_TOKEN|ALPHA_AI_API_KEY|GEMINI_API_KEY|ELEVENLABS_API_KEY' index.html student.html admin.html security.html signals.html strategy.html; then
             echo "A server-side secret was found in frontend code."
             exit 1
           fi
