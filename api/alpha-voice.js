@@ -1,7 +1,6 @@
 // Alpha AI voice endpoint — ElevenLabs Adam multilingual TTS.
 // The ElevenLabs API key is read only on the server and is never sent to the browser.
-const recentRequests = new Map();
-const {safeFetch,requireSameOrigin}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 module.exports = async function alphaVoice(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -10,21 +9,11 @@ module.exports = async function alphaVoice(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Best-effort same-origin guard for browser requests.
   if(!requireSameOrigin(req,res))return;
-
-  // Lightweight per-instance abuse guard; do not rely on it as a distributed rate limiter.
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
-  const now = Date.now();
-  const bucket = recentRequests.get(ip) || { start: now, count: 0 };
-  if (now - bucket.start > 60_000) { bucket.start = now; bucket.count = 0; }
-  bucket.count += 1;
-  recentRequests.set(ip, bucket);
-  if (bucket.count > 20) return res.status(429).json({ error: 'Voice request limit reached. Please wait a minute.' });
-  if (recentRequests.size > 500) {
-    for (const [key, value] of recentRequests) if (now - value.start > 120_000) recentRequests.delete(key);
-  }
-
+  let rate;
+  try { rate = await enforceRateLimit(req, 'alpha-voice', 20, 60); }
+  catch (_) { return json(res, 503, { error: 'Security rate-limit service is temporarily unavailable.' }); }
+  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfterSeconds)); return json(res, 429, { error: 'Request limit reached. Please wait and try again.' }); }
   const apiKey = process.env.Alpha_voice_api || process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'ElevenLabs is not configured. Add Alpha_voice_api in Vercel.' });
 
