@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#070b09"><title>Influencer Sales Report | Learn With Alpha</title>
+<style>
+:root{color-scheme:dark;--bg:#070b09;--panel:#101912;--line:#ffffff18;--green:#b6ff3b;--muted:#a2afa4;--white:#f4f8f2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#b6ff3b12,transparent 42%),var(--bg);color:var(--white);font:14px Inter,system-ui,Arial,sans-serif}.wrap{width:min(1100px,calc(100% - 28px));margin:auto}header{border-bottom:1px solid var(--line);padding:18px 0}.brand{font-weight:950;letter-spacing:-.04em}.brand span{color:var(--green)}main{padding:28px 0 50px}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--green);font-weight:900}.head{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:20px}.head h1{font-size:32px;letter-spacing:-.05em;margin:8px 0}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{border:1px solid var(--line);background:linear-gradient(145deg,#101912,#0a100c);border-radius:14px;padding:18px}.card small{color:var(--muted);font-size:10px}.card strong{display:block;font-size:25px;color:var(--green);margin-top:8px}.section{margin-top:15px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:620px;font-size:12px}th,td{text-align:left;padding:12px;border-bottom:1px solid #ffffff10}th{color:#a9b7aa;font-size:10px;background:#111b14}tr:last-child td{border:0}.tag{color:var(--green);background:#b6ff3b13;border-radius:99px;padding:4px 8px;font-size:10px}.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}.error{color:#ff9b9b}.btn{background:var(--green);color:#081006;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.head h1{font-size:26px}.card{padding:14px}.card strong{font-size:21px}}
+</style></head><body>
+<header><div class="wrap brand">LEARN WITH <span>ALPHA</span> · PARTNER REPORT</div></header>
+<main class="wrap"><div id="loading" class="empty">Loading your private sales report…</div><div id="content" hidden>
+<div class="head"><div><div class="eyebrow">INFLUENCER PERFORMANCE</div><h1 id="name">Your report</h1><p class="muted">Referral code: <b id="code"></b> · Commission rate: <b id="rate"></b></p></div><button class="btn" id="refresh">Refresh report</button></div>
+<div class="stats"><div class="card"><small>Successful sales</small><strong id="sales">0</strong></div><div class="card"><small>Course revenue</small><strong id="revenue">₹0</strong></div><div class="card"><small>Commission pending</small><strong id="pending">₹0</strong></div><div class="card"><small>Commission paid</small><strong id="paid">₹0</strong></div></div>
+<section class="card section"><div class="head"><div><h2 style="margin:0 0 5px;font-size:16px">Sales history</h2><span class="muted">Only captured course payments attributed to your referral code.</span></div><span class="tag">Private report</span></div><div id="table" class="empty">No sales recorded yet.</div></section>
+</div><div id="error" class="empty error" hidden></div></main>
+<script>
+(()=>{'use strict';
+const token=new URLSearchParams(location.search).get('token')||'';
+const $=id=>document.getElementById(id);
+const money=p=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(p||0)/100);
+const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(){
+ $('loading').hidden=false;$('error').hidden=true;$('content').hidden=true;
+ if(!/^[A-Za-z0-9_-]{40,64}$/.test(token))throw new Error('This report link is invalid. Ask the Learn With Alpha admin for a new link.');
+ const response=await fetch('/api/create-order?report='+encodeURIComponent(token),{cache:'no-store'});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load report.');
+ $('name').textContent=data.partner.name;$('code').textContent=data.partner.code;$('rate').textContent=data.partner.commission_rate+'%';
+ $('sales').textContent=data.total_sales;$('revenue').textContent=money(data.total_revenue_paise);$('pending').textContent=money(data.pending_commission_paise);$('paid').textContent=money(data.paid_commission_paise);
+ $('table').innerHTML=data.sales.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Course</th><th>Sale amount</th><th>Commission</th><th>Status</th></tr></thead><tbody>'+data.sales.map(x=>'<tr><td>'+date(x.created_at)+'</td><td>'+esc(x.course)+'</td><td>'+money(x.amount_paise)+'</td><td>'+money(x.commission_paise)+'</td><td><span class="tag">'+esc(x.status)+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No successful sales have been attributed yet.</div>';
+ $('loading').hidden=true;$('content').hidden=false;
+}
+$('refresh').onclick=()=>load().catch(e=>{ $('loading').hidden=true;$('error').hidden=false;$('error').textContent=e.message||'Could not load report.'});
+load().catch(e=>{ $('loading').hidden=true;$('error').hidden=false;$('error').textContent=e.message||'Could not load report.'});
+})();
+</script></body></html>
