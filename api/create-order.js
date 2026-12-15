@@ -1,5 +1,6 @@
 const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
 const Razorpay = require('razorpay');
+const crypto = require('crypto');
 
 const json = (res, status, body) => res.status(status).json(body);
 async function getUser(token, url, anonKey) {
@@ -53,8 +54,59 @@ async function handleReferralClick(req, res) {
     return redirectHome();
   } catch (_) { return redirectHome(); }
 }
+async function handleReferralReport(req, res) {
+  const token = String(req.query?.report || '');
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return json(res, 404, { error: 'Report link is invalid or expired.' });
+  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !secret) return json(res, 503, { error: 'Report service is unavailable.' });
+  try {
+    const rate = await enforceRateLimit(req, 'referral-report', 30, 60);
+    if (!rate.allowed) return json(res, 429, { error: 'Too many requests. Try again shortly.' });
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const found = await dbRequest(url, secret,
+      'referral_partners?select=id,name,code,commission_rate&report_token_hash=eq.' + tokenHash);
+    if (!found.ok) return json(res, 503, { error: 'Could not load report.' });
+    const partner = (await found.json())[0];
+    if (!partner) return json(res, 404, { error: 'Report link is invalid or has been replaced.' });
+    const rowsResponse = await dbRequest(url, secret,
+      'referral_conversions?select=course_id,amount_paise,commission_rate,commission_paise,status,created_at&partner_id=eq.' + partner.id + '&order=created_at.desc&limit=500');
+    if (!rowsResponse.ok) return json(res, 503, { error: 'Could not load sales report.' });
+    const rows = await rowsResponse.json();
+    const courseIds = [...new Set(rows.map(x => x.course_id))];
+    let courseMap = {};
+    if (courseIds.length) {
+      const coursesResponse = await dbRequest(url, secret,
+        'courses?select=id,title&id=in.(' + courseIds.map(encodeURIComponent).join(',') + ')');
+      if (coursesResponse.ok) courseMap = Object.fromEntries((await coursesResponse.json()).map(x => [x.id, x.title]));
+    }
+    const sales = rows.map(x => ({
+      course: courseMap[x.course_id] || 'Course',
+      amount_paise: x.amount_paise,
+      commission_paise: x.commission_paise,
+      commission_rate: x.commission_rate,
+      status: x.status,
+      created_at: x.created_at
+    }));
+    const totalCommission = sales.reduce((n,x) => n + Number(x.commission_paise || 0), 0);
+    const paidCommission = sales.filter(x => x.status === 'paid').reduce((n,x) => n + Number(x.commission_paise || 0), 0);
+    res.setHeader('Cache-Control', 'no-store');
+    return json(res, 200, {
+      partner: { name: partner.name, code: partner.code, commission_rate: partner.commission_rate },
+      total_sales: sales.length,
+      total_revenue_paise: sales.reduce((n,x) => n + Number(x.amount_paise || 0), 0),
+      total_commission_paise: totalCommission,
+      paid_commission_paise: paidCommission,
+      pending_commission_paise: totalCommission - paidCommission,
+      sales
+    });
+  } catch (_) {
+    return json(res, 503, { error: 'Could not load report right now.' });
+  }
+}
 module.exports = async (req, res) => {
   if (req.method === 'GET' && req.query?.ref) return handleReferralClick(req, res);
+  if (req.method === 'GET' && req.query?.report) return handleReferralReport(req, res);
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST, GET'); return json(res, 405, { error: 'Method not allowed' }); }
   if (!requireSameOrigin(req,res)) return;
   let rate;
