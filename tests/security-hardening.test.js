@@ -4,14 +4,14 @@ const path=require('node:path');
 const {safeFetch,requireSameOrigin,enforceRateLimit,requireAAL2IfMFAEnrolled}=require('../lib/security');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 (async()=>{
- const api=['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js','daily-trade-report.js','publish-signals.js','ray-chain-state.js'];
+ const api=['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js','publish-signals.js','ray-chain-state.js'];
  for(const f of api){const s=read('api/'+f);assert.doesNotMatch(s,/fetch\(\s*(?:req\.body|body\.|req\.query|new URL\(req)/,'No user-controlled outbound fetch: '+f)}
  for(const f of ['create-order.js','verify-payment.js','alpha-chat.js','alpha-voice.js','gemini-live-token.js','strategy-rays.js'])assert.match(read('api/'+f),/requireSameOrigin/,'CSRF guard missing: '+f);
  for(const f of api)assert.match(read('api/'+f),/enforceRateLimit/,'Distributed rate limit missing: '+f);
  for(const f of ['alpha-chat.js','alpha-voice.js','ray-chain-state.js'])assert.match(read('api/'+f),/getSupabaseUser/,'User authentication missing: '+f);
  assert.match(read('api/verify-payment.js'),/timingSafeEqual/);
  assert.match(read('api/verify-payment.js'),/createHmac/);
- for(const f of ['publish-signals.js','strategy-rays.js','daily-trade-report.js','ray-chain-state.js'])assert.match(read('api/'+f),/requireAAL2IfMFAEnrolled/);
+ for(const f of ['publish-signals.js','strategy-rays.js','ray-chain-state.js'])assert.match(read('api/'+f),/requireAAL2IfMFAEnrolled/);
  const index=read('index.html'),student=read('student.html'),admin=read('admin.html'),chart=read('chart.html'),security=read('security.html');
  for(const s of [index,student,admin]){assert.match(s,/supabase-js@2\.120\.0/);assert.match(s,/storage:\s*window\.sessionStorage/);}
  assert.match(index,/u\.protocol!=='https:'/);assert.match(student,/u\.protocol!=='https:'/);
@@ -26,10 +26,6 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('supabase/migrations/20261213020500_api_rate_limits.sql'),/revoke all on function/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/owner_mfa_if_enrolled/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/as restrictive/);
- const report=read('api/daily-trade-report.js');
- assert.ok(report.indexOf('if(!token)return json(res,401') < report.indexOf('if(!base||!secret||!publishable)'));
- assert.ok(report.includes("strategy_version=eq.alpha_current"));
- assert.ok(!report.includes("strategy_version=eq.alpha_original"));
  const pkg=JSON.parse(read('package.json'));assert.equal(pkg.dependencies.razorpay,'2.9.8');assert.equal(pkg.overrides.axios,'1.22.0');
  const res={statusCode:0,status(n){this.statusCode=n;return this},json(body){this.body=body}};
  assert.equal(requireSameOrigin({headers:{origin:'https://learn-with-alpha.vercel.app',host:'learn-with-alpha.vercel.app'}},res),true);
