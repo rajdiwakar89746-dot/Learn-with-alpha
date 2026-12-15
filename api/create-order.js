@@ -22,11 +22,40 @@ async function dbRequest(url, secret, path, options = {}) {
 }
 function getReferralCookie(req) {
   const raw = String(req.headers.cookie || '');
-  const match = raw.match(/(?:^|;\\s*)lwa_ref=([A-Z0-9_-]{4,32})(?:;|$)/);
+  const match = raw.match(/(?:^|;\s*)lwa_ref=([A-Z0-9_-]{4,32})(?:;|$)/);
   return match ? match[1] : null;
 }
+async function handleReferralClick(req, res) {
+  const code = String(req.query?.ref || '').trim().toUpperCase();
+  const redirectHome = () => { res.statusCode = 302; res.setHeader('Location', '/'); return res.end(); };
+  if (!/^[A-Z0-9_-]{4,32}$/.test(code)) return redirectHome();
+  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !secret) return redirectHome();
+  try {
+    const rate = await enforceRateLimit(req, 'referral-click', 120, 60);
+    if (!rate.allowed) return redirectHome();
+    const found = await dbRequest(url, secret,
+      'referral_partners?select=id,code&code=eq.' + encodeURIComponent(code) + '&is_active=eq.true');
+    if (!found.ok) return redirectHome();
+    const partner = (await found.json())[0];
+    if (!partner) return redirectHome();
+    const click = await dbRequest(url, secret, 'referral_clicks', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        partner_id: partner.id, code: partner.code,
+        referrer: String(req.headers.referer || '').slice(0, 500) || null,
+        user_agent: String(req.headers['user-agent'] || '').slice(0, 300) || null
+      })
+    });
+    if (!click.ok) return redirectHome();
+    res.setHeader('Set-Cookie', 'lwa_ref=' + encodeURIComponent(partner.code) + '; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax');
+    return redirectHome();
+  } catch (_) { return redirectHome(); }
+}
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
+  if (req.method === 'GET' && req.query?.ref) return handleReferralClick(req, res);
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST, GET'); return json(res, 405, { error: 'Method not allowed' }); }
   if (!requireSameOrigin(req,res)) return;
   let rate;
   try { rate = await enforceRateLimit(req, 'create-order', 6, 60); }
