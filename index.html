@@ -450,7 +450,7 @@
       <button class="auth-link" id="forgotPasswordLink" type="button">Forgot password?</button>
       <div class="field" id="authOtpWrap" hidden><label for="authOtp">6-digit email OTP</label><input id="authOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code"><button class="auth-link" id="resendOtp" type="button">Resend OTP</button></div>
       <div id="newPasswordWrap" hidden><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="12" autocomplete="new-password" placeholder="Create a strong password"><div id="newPasswordStrength" class="password-strength">Use 12+ characters with uppercase, lowercase, a number and a symbol.</div></div><div class="field"><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" minlength="12" autocomplete="new-password" placeholder="Re-enter new password"></div></div>
-      <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button><p class="auth-message" id="authMessage" role="status"></p></form>
+      <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button><button class="auth-link" id="backToLogin" type="button" hidden>← Back to Login</button><p class="auth-message" id="authMessage" role="status"></p></form>
     </div>
   </div>
   <div class="account-panel" id="accountPanel" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
@@ -746,6 +746,7 @@
       const account = document.getElementById("accountPanel");
       const emailInput = document.getElementById("authEmail");
       const forgotLink = document.getElementById("forgotPasswordLink");
+      const backToLogin = document.getElementById("backToLogin");
       const resend = document.getElementById("resendOtp");
       const newPassword = document.getElementById("newPassword");
       const confirmNewPassword = document.getElementById("confirmNewPassword");
@@ -767,16 +768,17 @@
         emailWrap.hidden = false; passwordWrap.hidden = false; otpWrap.hidden = true; newPasswordWrap.hidden = true;
         password.required = true; emailInput.required = true; otpInput.required = false; newPassword.required = false; confirmNewPassword.required = false; password.autocomplete = mode === "signup" ? "new-password" : "current-password";
         forgotLink.hidden = mode !== "login";
+        backToLogin.hidden = true;
         document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode));
         submit.hidden = false; submit.textContent = mode === "signup" ? "Continue to email OTP ↗" : "Log in ↗";
         document.getElementById("authTitle").textContent = mode === "signup" ? "Join the Alpha community." : "Welcome back.";
         message.textContent = ""; password.value = ""; paintStrength(password, passwordStrength);
       }
       function showOtp(purpose) {
-        otpPurpose = purpose; stage = "otp"; emailInput.required = false; password.required = false; otpInput.required = true; newPassword.required = false; confirmNewPassword.required = false; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = false; newPasswordWrap.hidden = true; forgotLink.hidden = true; submit.hidden = false; submit.textContent = "Verify OTP ↗"; otpInput.value = ""; otpInput.required = true; message.textContent = "We sent a 6-digit code to " + emailInput.value.trim() + ". Enter it below.";
+        otpPurpose = purpose; stage = "otp"; emailInput.required = false; password.required = false; otpInput.required = true; newPassword.required = false; confirmNewPassword.required = false; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = false; newPasswordWrap.hidden = true; forgotLink.hidden = true; backToLogin.hidden = false; submit.hidden = false; submit.textContent = "Verify OTP ↗"; otpInput.value = ""; otpInput.required = true; message.textContent = "We sent a 6-digit code to " + emailInput.value.trim() + ". Enter it below.";
       }
       function showRecoveryPassword() {
-        stage = "new-password"; emailInput.required = false; password.required = false; otpInput.required = false; newPassword.required = true; confirmNewPassword.required = true; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = true; newPasswordWrap.hidden = false; forgotLink.hidden = true; submit.hidden = false; submit.textContent = "Update password ↗"; message.textContent = "OTP verified. Set your new strong password.";
+        stage = "new-password"; emailInput.required = false; password.required = false; otpInput.required = false; newPassword.required = true; confirmNewPassword.required = true; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = true; newPasswordWrap.hidden = false; forgotLink.hidden = true; backToLogin.hidden = false; submit.hidden = false; submit.textContent = "Update password ↗"; message.textContent = "OTP verified. Set your new strong password.";
       }
       function openAuth(next) { showMode(next || "login"); modal.classList.add("open"); document.body.style.overflow = "hidden"; }
       function closeAuth() { modal.classList.remove("open"); document.body.style.overflow = ""; }
@@ -787,9 +789,10 @@
       document.querySelectorAll("[data-auth-close]").forEach(b => b.addEventListener("click", closeAuth));
       document.querySelector("[data-account-close]").addEventListener("click", () => { account.classList.remove("open"); document.body.style.overflow = ""; });
       modal.addEventListener("click", e => { if (e.target === modal) closeAuth(); });
+      backToLogin.addEventListener("click", () => showMode("login"));
       forgotLink.addEventListener("click", async () => {
         const email = emailInput.value.trim();
-        if (!/^\\S+@\\S+\\.\\S+$/.test(email)) { message.textContent = "Enter your account email first."; return; }
+        if (!/^\S+@\S+\.\S+$/.test(email)) { message.textContent = "Enter your account email first."; return; }
         forgotLink.disabled = true;
         try { const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/" }); if (error) throw error; showOtp("recovery"); message.textContent = "Password reset code sent to " + email + ". Enter the 6-digit OTP."; }
         catch (err) { message.textContent = err.message || "Could not send recovery OTP."; }
