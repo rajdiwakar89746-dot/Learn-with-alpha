@@ -751,7 +751,7 @@
       const confirmNewPassword = document.getElementById("confirmNewPassword");
       const passwordStrength = document.getElementById("passwordStrength");
       const newPasswordStrength = document.getElementById("newPasswordStrength");
-      const strongPassword = value => value.length >= 12 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value) && !/^(.)\\1+$/.test(value) && !/123456|password|qwerty|abcd/i.test(value);
+      const strongPassword = value => value.length >= 12 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value) && !/^(.)\1+$/.test(value) && !/123456|password|qwerty|abcd/i.test(value);
       function paintStrength(input, output) {
         const value = input.value || "";
         const checks = [value.length >= 12, /[A-Z]/.test(value), /[a-z]/.test(value), /[0-9]/.test(value), /[^A-Za-z0-9]/.test(value)];
@@ -822,13 +822,13 @@
             showSuccess("Welcome back!", "Your trading learning space is opening."); await showAccount(data.user);
           } else if (stage === "otp" && otpPurpose === "signup") {
             const token = otpInput.value.trim();
-            if (!/^\\d{6}$/.test(token)) throw new Error("Enter the 6-digit OTP from your email.");
+            if (!/^\d{6}$/.test(token)) throw new Error("Enter the 6-digit OTP from your email.");
             const { data, error } = await client.auth.verifyOtp({ email, token, type: "signup" });
             if (error) throw error;
             showSuccess("Email verified!", "Your Learn With Alpha account is ready."); await showAccount(data.user);
           } else if (stage === "otp" && otpPurpose === "recovery") {
             const token = otpInput.value.trim();
-            if (!/^\\d{6}$/.test(token)) throw new Error("Enter the 6-digit OTP from your email.");
+            if (!/^\d{6}$/.test(token)) throw new Error("Enter the 6-digit OTP from your email.");
             const { error } = await client.auth.verifyOtp({ email, token, type: "recovery" });
             if (error) throw error;
             showRecoveryPassword();
