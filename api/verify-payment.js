@@ -130,6 +130,37 @@ module.exports = async function verifyPayment(req, res) {
       return json(res, 503, { verified: false, error: 'Payment was captured, but course activation is delayed. Contact support with your order ID.' });
     }
 
+    if (pending.referral_code) {
+      const partnerResponse = await dbRequest(url, secretKey,
+        'referral_partners?select=id,code,commission_rate&code=eq.' + encodeURIComponent(pending.referral_code) + '&is_active=eq.true');
+      if (!partnerResponse.ok) throw new Error('Could not validate referral attribution.');
+      const partners = await partnerResponse.json();
+      const partner = partners[0];
+      if (partner) {
+        const rate = Number(partner.commission_rate);
+        const commissionPaise = Math.round(Number(confirmedPayment.amount) * rate / 100);
+        const conversion = await dbRequest(url, secretKey, 'referral_conversions?on_conflict=provider_payment_id', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+          body: JSON.stringify({
+            partner_id: partner.id,
+            course_payment_id: pending.id,
+            provider_payment_id: paymentId,
+            user_id: user.id,
+            course_id: pending.course_id,
+            amount_paise: Number(confirmedPayment.amount),
+            commission_rate: rate,
+            commission_paise: commissionPaise,
+            status: 'pending'
+          })
+        });
+        if (!conversion.ok) {
+          console.error('Referral conversion could not be recorded; upstream status:', conversion.status);
+          return json(res, 503, { verified: false, error: 'Payment is captured and course access is active, but referral attribution is pending. Retry verification or contact support with your order ID.' });
+        }
+      }
+    }
+
     const telegramInviteUrl = null;
     const telegramMessage = isAlphaStrategy ? 'Telegram access is disabled.' : null;
     return json(res, 200, {
