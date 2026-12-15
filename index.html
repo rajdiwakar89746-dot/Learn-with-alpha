@@ -444,9 +444,15 @@
       <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button>
       <button type="button" id="forgotPasswordBtn" class="auth-forgot" style="display:block;margin:12px auto 0;background:none;border:0;color:var(--green);text-decoration:underline;cursor:pointer;font:inherit">Forgot password?</button>
       <div id="passwordRecoveryPanel" hidden style="margin-top:16px">
-        <p class="sub" id="passwordRecoveryHelp">We’ll email you a secure password-reset link.</p>
-        <label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
-        <button type="button" id="saveNewPassword" class="btn auth-submit" style="margin-top:10px">Set new password</button>
+        <p class="sub" id="passwordRecoveryHelp">We’ll email you a 6-digit password-reset code.</p>
+        <div id="recoveryOtpStep">
+          <label for="recoveryOtp">6-digit email OTP</label><input id="recoveryOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code">
+          <button type="button" id="verifyRecoveryOtp" class="btn auth-submit" style="margin-top:10px">Verify OTP</button>
+        </div>
+        <div id="recoveryPasswordStep" hidden>
+          <label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+          <button type="button" id="saveNewPassword" class="btn auth-submit" style="margin-top:10px">Set new password</button>
+        </div>
       </div>
       <p class="auth-message" id="authMessage" role="status"></p></form>
     </div>
@@ -749,24 +755,32 @@
       forgotButton.addEventListener("click", async () => {
         const email = document.getElementById("authEmail").value.trim();
         if (!email) { message.textContent = "Enter your email address first."; document.getElementById("authEmail").focus(); return; }
-        forgotButton.disabled = true; message.textContent = "Sending secure reset email…";
+        forgotButton.disabled = true; message.textContent = "Sending 6-digit reset OTP…";
         try {
-          const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/" });
+          const { error } = await client.auth.resetPasswordForEmail(email);
           if (error) throw error;
-          message.textContent = "If this email belongs to an account, a password-reset email has been sent. Check Inbox and Spam.";
-        } catch (err) { message.textContent = err.message || "Could not send reset email."; }
+          recoveryPanel.hidden = false;
+          document.getElementById("recoveryOtpStep").hidden = false;
+          document.getElementById("recoveryPasswordStep").hidden = true;
+          document.getElementById("passwordRecoveryHelp").textContent = "Enter the 6-digit code sent to your email.";
+          message.textContent = "If this email belongs to an account, a 6-digit reset code has been sent. Check Inbox and Spam.";
+        } catch (err) { message.textContent = err.message || "Could not send reset OTP."; }
         finally { forgotButton.disabled = false; }
       });
-      client.auth.onAuthStateChange((event) => {
-        if (event === "PASSWORD_RECOVERY") {
-          openAuth("login"); recoveryPanel.hidden = false; forgotButton.hidden = true;
-          document.querySelectorAll("[data-auth-tab]").forEach(b => b.hidden = true);
-          document.getElementById("authTitle").textContent = "Create a new password";
-          document.getElementById("authEmail").closest(".field").hidden = true;
-          password.closest(".field").hidden = true; password.required = false;
-          document.getElementById("authSubmit").hidden = true;
-          document.getElementById("passwordRecoveryHelp").textContent = "Your reset link is verified. Choose a new password below.";
-        }
+      document.getElementById("verifyRecoveryOtp").addEventListener("click", async () => {
+        const email = document.getElementById("authEmail").value.trim();
+        const token = document.getElementById("recoveryOtp").value.trim();
+        if (!/^\\d{6}$/.test(token)) { message.textContent = "Enter the 6-digit OTP."; return; }
+        const verify = document.getElementById("verifyRecoveryOtp"); verify.disabled = true; message.textContent = "Verifying OTP…";
+        try {
+          const { error } = await client.auth.verifyOtp({ email, token, type: "recovery" });
+          if (error) throw error;
+          document.getElementById("recoveryOtpStep").hidden = true;
+          document.getElementById("recoveryPasswordStep").hidden = false;
+          document.getElementById("passwordRecoveryHelp").textContent = "OTP verified. Create your new password.";
+          message.textContent = "Email OTP verified successfully.";
+        } catch (err) { message.textContent = err.message || "OTP verification failed."; }
+        finally { verify.disabled = false; }
       });
       document.getElementById("saveNewPassword").addEventListener("click", async () => {
         const nextPassword = document.getElementById("newPassword").value;
