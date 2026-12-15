@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#070b09">
+<title>Influencer Referrals | Learn With Alpha Admin</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{color-scheme:dark;--bg:#070b09;--panel:#101912;--line:rgba(182,255,59,.2);--green:#b6ff3b;--muted:#9eaaa1;--white:#f4f8f2;--amber:#f5c66b;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#b6ff3b12,transparent 42%),var(--bg);color:var(--white);font:14px Inter,system-ui,Arial,sans-serif}button,input{font:inherit}a{color:inherit;text-decoration:none}.wrap{width:min(1320px,calc(100% - 28px));margin:auto}
+header{border-bottom:1px solid var(--line);padding:17px 0}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:950;letter-spacing:-.04em}.brand span{color:var(--green)}.muted{color:var(--muted)}
+.btn{border:1px solid #ffffff20;background:#121b15;color:var(--white);border-radius:9px;padding:10px 13px;font-weight:750;font-size:12px;cursor:pointer}.primary{background:var(--green);border-color:var(--green);color:#081006}.danger{color:var(--red)}.hidden{display:none!important}
+.login-wrap{min-height:80vh;display:grid;place-items:center;padding:22px}.login,.panel,.stat{border:1px solid #ffffff16;background:linear-gradient(145deg,#101912,#0a100c);border-radius:15px;padding:20px}.login{width:min(430px,100%);padding:28px}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--green);font-weight:900}.login h1{font-size:28px;margin:12px 0 7px}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:11px;color:#c6d1c7;font-weight:750}.field input{width:100%;border:1px solid #ffffff24;background:#070d09;color:white;border-radius:9px;padding:12px}.message{font-size:12px;line-height:1.5;min-height:18px;margin-top:10px;color:var(--amber)}
+main{padding:26px 0 50px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:22px}.heading h1{font-size:32px;letter-spacing:-.05em;margin:7px 0}.heading p{font-size:12px;color:var(--muted);margin:0}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:18px 0}.stat small{font-size:10px;color:var(--muted)}.stat strong{display:block;color:var(--green);font-size:26px;margin-top:7px}.grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:14px}.panel h2{font-size:16px;margin:0 0 14px}.field input:focus{outline:1px solid var(--green)}.table-wrap{overflow:auto;border:1px solid #ffffff12;border-radius:10px}table{border-collapse:collapse;width:100%;min-width:720px;font-size:11px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #ffffff10;vertical-align:top}th{color:#a9b7aa;background:#111b14;font-size:10px}td{color:#e0e8df}tr:last-child td{border-bottom:0}.tag{display:inline-block;padding:4px 7px;border-radius:99px;background:#b6ff3b13;color:var(--green);font-size:10px}.off{background:#f5c66b12;color:var(--amber)}.empty{padding:20px;text-align:center;color:var(--muted);font-size:12px}.notice{border:1px solid #f5c66b44;background:#f5c66b0b;color:#e7cc91;padding:11px 13px;border-radius:10px;font-size:11px;line-height:1.6;margin:12px 0}.actions{display:flex;gap:6px;flex-wrap:wrap}.link{display:inline-block;max-width:280px;overflow-wrap:anywhere;color:var(--green)}.section{margin-top:16px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.wrap{width:calc(100% - 20px)}.login{padding:22px 17px}.panel,.stat{padding:14px}.heading h1{font-size:26px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="/admin.html">LEARN WITH <span>ALPHA</span> · REFERRALS</a><div class="actions"><a class="btn" href="/admin.html">Admin Console</a><button id="logout" class="btn hidden">Sign out</button></div></div></header>
+<section id="loginView" class="login-wrap"><form id="loginForm" class="login">
+<div class="eyebrow">PRIVATE OWNER ACCESS</div><h1>Influencer Referrals</h1><p class="muted">Sign in with the existing owner account. This dashboard is restricted to the site owner and protected by Supabase policies.</p>
+<div class="field"><label for="email">Owner email</label><input id="email" type="email" autocomplete="username" required></div>
+<div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+<button id="loginBtn" class="btn primary" style="width:100%">Secure sign in</button><div id="loginMessage" class="message" role="status"></div>
+</form></section>
+<main id="app" class="hidden"><div class="wrap">
+<div class="heading"><div><div class="eyebrow">OWNER ONLY · ATTRIBUTED CHECKOUTS</div><h1>Influencer Referral Dashboard</h1><p>Unique tracking links, click counts and commission from captured Razorpay payments.</p></div><button id="refresh" class="btn">↻ Refresh data</button></div>
+<div class="notice">Commission is fixed at 40% of the successfully captured course payment. Clicks are recorded through a redirect link. Attribution is stored for 30 days in a secure, HttpOnly cookie. No public website pages or design have been changed.</div>
+<div class="stats"><div class="stat"><small>Influencers</small><strong id="statPartners">—</strong></div><div class="stat"><small>Total clicks</small><strong id="statClicks">—</strong></div><div class="stat"><small>Successful sales</small><strong id="statSales">—</strong></div><div class="stat"><small>Commission due / paid</small><strong id="statCommission">—</strong></div></div>
+<div class="grid">
+<section class="panel"><h2>Add influencer</h2><form id="partnerForm">
+<div class="field"><label for="name">Influencer name</label><input id="name" maxlength="120" required placeholder="Name"></div>
+<div class="field"><label for="partnerEmail">Email (optional)</label><input id="partnerEmail" type="email" maxlength="254" placeholder="name@example.com"></div>
+<div class="field"><label for="code">Unique referral code</label><input id="code" maxlength="32" pattern="[A-Za-z0-9_-]{4,32}" required></div>
+<div class="muted" style="font-size:11px;margin:7px 0 13px">Commission rate: <b style="color:var(--green)">40%</b> on captured payments only.</div>
+<button id="createPartner" class="btn primary" type="submit">Create referral link</button><div id="formMessage" class="message"></div>
+</form></section>
+<section class="panel"><div class="section-head"><h2>Influencer links</h2><span class="tag">Admin managed</span></div><div id="partnerTable" class="empty">Loading…</div></section>
+</div>
+<section class="panel section"><div class="section-head"><h2>Attributed sales & commissions</h2><span class="muted" style="font-size:11px">Only captured Razorpay payments appear here.</span></div><div id="conversionTable" class="empty">Loading…</div></section>
+<section class="panel section"><div class="section-head"><h2>Recent link clicks</h2><span class="muted" style="font-size:11px">Latest 100</span></div><div id="clickTable" class="empty">Loading…</div></section>
+</div></main>
+<script>
+(()=>{'use strict';
+const URL='https://ipfovjhslrquheuyabsg.supabase.co',KEY='sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',OWNER='rajdiwakar89746@gmail.com';
+const db=window.supabase.createClient(URL,KEY,{auth:{storage:window.sessionStorage}});
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=p=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(p||0)/100);
+const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
+let partners=[],clicks=[],sales=[],courses=[];
+function message(id,s){$(id).textContent=s||''}
+function showLogin(s=''){$('app').classList.add('hidden');$('loginView').classList.remove('hidden');message('loginMessage',s)}
+function showApp(){$('loginView').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden')}
+async function ensureMfa(){
+ const {data,error}=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;
+ if(data.nextLevel==='aal2'&&data.currentLevel!=='aal2'){
+  const {data:factors,error:fe}=await db.auth.mfa.listFactors();if(fe)throw fe;
+  const factor=(factors.totp||[]).find(x=>x.status==='verified');if(!factor)throw new Error('Set up owner MFA first at /security.html.');
+  const ch=await db.auth.mfa.challenge({factorId:factor.id});if(ch.error)throw ch.error;
+  const code=window.prompt('Enter the 6-digit authenticator code.');if(!code)throw new Error('MFA verification is required.');
+  const vr=await db.auth.mfa.verify({factorId:factor.id,challengeId:ch.data.id,code:String(code).trim()});if(vr.error)throw vr.error;
+ }
+}
+async function verifySession(){const {data,error}=await db.auth.getUser();if(error||!data.user){showLogin();return}if((data.user.email||'').toLowerCase()!==OWNER){await db.auth.signOut();showLogin('This account is not authorized.');return}try{await ensureMfa();showApp();await load()}catch(e){showLogin(e.message||'MFA verification required.')}}
+$('loginForm').onsubmit=async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;message('loginMessage','');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('password').value});if(error)throw error;if((data.user?.email||'').toLowerCase()!==OWNER){await db.auth.signOut();throw new Error('This account is not authorized.')}await ensureMfa();showApp();await load()}catch(err){message('loginMessage',err.message||'Sign in failed.')}finally{b.disabled=false}};
+$('logout').onclick=async()=>{await db.auth.signOut();showLogin('Signed out.')};
+db.auth.onAuthStateChange((_event,session)=>{if(!session)showLogin()});
+function table(head,rows){return rows.length?'<div class="table-wrap"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<div class="empty">No records yet.</div>'}
+function makeCode(){const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const bytes=new Uint8Array(7);crypto.getRandomValues(bytes);return 'ALPHA'+Array.from(bytes,b=>alphabet[b%alphabet.length]).join('')}
+$('code').value=makeCode();$('code').addEventListener('focus',()=>{if(!$('code').value)$('code').value=makeCode()});
+$('partnerForm').onsubmit=async e=>{e.preventDefault();const b=$('createPartner');b.disabled=true;message('formMessage','');try{
+ const payload={name:$('name').value.trim(),email:$('partnerEmail').value.trim()||null,code:$('code').value.trim().toUpperCase(),commission_rate:40,is_active:true};
+ const {error}=await db.from('referral_partners').insert(payload);if(error)throw error;
+ $('partnerForm').reset();$('code').value=makeCode();message('formMessage','Influencer and referral link created.');await load();
+ }catch(err){message('formMessage',err.message||'Could not create influencer.')}finally{b.disabled=false}};
+function linkFor(code){return location.origin+'/api/referral-click?code='+encodeURIComponent(code)}
+async function load(){
+ const [p,c,s,course]=await Promise.all([
+  db.from('referral_partners').select('*').order('created_at',{ascending:false}).limit(500),
+  db.from('referral_clicks').select('id,partner_id,code,referrer,clicked_at').order('clicked_at',{ascending:false}).limit(100),
+  db.from('referral_conversions').select('id,partner_id,course_payment_id,provider_payment_id,user_id,course_id,amount_paise,commission_rate,commission_paise,status,created_at').order('created_at',{ascending:false}).limit(500),
+  db.from('courses').select('id,title').limit(100)
+ ]);
+ for(const x of [p,c,s,course])if(x.error)throw x.error;
+ partners=p.data||[];clicks=c.data||[];sales=s.data||[];courses=course.data||[];
+ render();
+}
+function render(){
+ const clickCounts={},salesCounts={},commission={};
+ clicks.forEach(x=>clickCounts[x.partner_id]=(clickCounts[x.partner_id]||0)+1);
+ sales.forEach(x=>{salesCounts[x.partner_id]=(salesCounts[x.partner_id]||0)+1;commission[x.partner_id]=(commission[x.partner_id]||0)+Number(x.commission_paise||0)});
+ $('statPartners').textContent=partners.length;$('statClicks').textContent=clicks.length;$('statSales').textContent=sales.length;
+ const due=sales.filter(x=>x.status!=='paid'&&x.status!=='void').reduce((a,x)=>a+Number(x.commission_paise||0),0),paid=sales.filter(x=>x.status==='paid').reduce((a,x)=>a+Number(x.commission_paise||0),0);
+ $('statCommission').textContent=money(due)+' / '+money(paid);
+ $('partnerTable').innerHTML=table(['Influencer','Code & link','Clicks','Sales','Commission','Status'],partners.map(p=>'<tr><td><b>'+esc(p.name)+'</b><br><span class="muted">'+esc(p.email||'No email')+'</span></td><td><b>'+esc(p.code)+'</b><br><a class="link" target="_blank" rel="noopener" href="'+esc(linkFor(p.code))+'">'+esc(linkFor(p.code))+'</a><br><button class="btn" data-copy="'+esc(p.code)+'">Copy link</button></td><td>'+((clickCounts[p.id]||0))+'</td><td>'+((salesCounts[p.id]||0))+'</td><td>'+money(commission[p.id]||0)+'</td><td><span class="tag '+(p.is_active?'':'off')+'">'+(p.is_active?'Active':'Paused')+'</span><br><button class="btn" data-toggle="'+p.id+'">'+(p.is_active?'Pause':'Activate')+'</button></td></tr>')));
+ $('partnerTable').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText(linkFor(b.dataset.copy));b.textContent='Copied';setTimeout(()=>b.textContent='Copy link',1200)});
+ $('partnerTable').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{const p=partners.find(x=>x.id===b.dataset.toggle);if(!p)return;const {error}=await db.from('referral_partners').update({is_active:!p.is_active,updated_at:new Date().toISOString()}).eq('id',p.id);if(error){alert(error.message);return}await load()});
+ const pmap=Object.fromEntries(partners.map(x=>[x.id,x.name])),cmap=Object.fromEntries(courses.map(x=>[x.id,x.title]));
+ $('conversionTable').innerHTML=table(['Date','Influencer','Course','Payment ID','Gross','Commission','Payout status'],sales.map(x=>'<tr><td>'+date(x.created_at)+'</td><td>'+esc(pmap[x.partner_id]||'Unknown')+'</td><td>'+esc(cmap[x.course_id]||x.course_id)+'</td><td>'+esc(x.provider_payment_id)+'</td><td>'+money(x.amount_paise)+'</td><td>'+money(x.commission_paise)+' <span class="muted">('+esc(x.commission_rate)+'%)</span></td><td><select data-status="'+x.id+'"><option value="pending" '+(x.status==='pending'?'selected':'')+'>Pending</option><option value="approved" '+(x.status==='approved'?'selected':'')+'>Approved</option><option value="paid" '+(x.status==='paid'?'selected':'')+'>Paid</option><option value="void" '+(x.status==='void'?'selected':'')+'>Void</option></select></td></tr>')));
+ $('conversionTable').querySelectorAll('[data-status]').forEach(sel=>sel.onchange=async()=>{const {error}=await db.from('referral_conversions').update({status:sel.value,updated_at:new Date().toISOString()}).eq('id',sel.dataset.status);if(error){alert(error.message);return}await load()});
+ $('clickTable').innerHTML=table(['Time','Influencer','Code','Referrer'],clicks.map(x=>'<tr><td>'+date(x.clicked_at)+'</td><td>'+esc(pmap[x.partner_id]||'Unknown')+'</td><td>'+esc(x.code)+'</td><td>'+esc(x.referrer||'Direct / unavailable')+'</td></tr>'));
+}
+$('refresh').onclick=()=>load().catch(e=>alert(e.message||'Could not refresh referral data.'));
+verifySession();
+})();
+</script>
+</body></html>
