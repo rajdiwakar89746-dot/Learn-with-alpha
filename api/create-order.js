@@ -20,6 +20,11 @@ async function dbRequest(url, secret, path, options = {}) {
     }
   });
 }
+function getReferralCookie(req) {
+  const raw = String(req.headers.cookie || '');
+  const match = raw.match(/(?:^|;\\s*)lwa_ref=([A-Z0-9_-]{4,32})(?:;|$)/);
+  return match ? match[1] : null;
+}
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Method not allowed' }); }
   if (!requireSameOrigin(req,res)) return;
@@ -49,6 +54,13 @@ module.exports = async (req, res) => {
     const course = matches[0];
     if (!course || !Number.isInteger(course.fee_inr) || course.fee_inr <= 0) return json(res, 400, { error: 'This course is not available for purchase.' });
 
+    let referralCode = getReferralCookie(req);
+    if (referralCode) {
+      const referralCheck = await dbRequest(url, secretKey,
+        'referral_partners?select=code&code=eq.' + encodeURIComponent(referralCode) + '&is_active=eq.true');
+      if (!referralCheck.ok || !(await referralCheck.json()).length) referralCode = null;
+    }
+
     const existing = await dbRequest(url, secretKey,
       'course_entitlements?select=id&user_id=eq.' + encodeURIComponent(user.id) + '&course_id=eq.' + encodeURIComponent(course.id) + '&status=eq.active&or=' + encodeURIComponent('(expires_at.is.null,expires_at.gt.' + new Date().toISOString() + ')'));
     if (!existing.ok) throw new Error('Could not check your course access.');
@@ -66,7 +78,8 @@ module.exports = async (req, res) => {
       body: JSON.stringify({
         user_id: user.id, course_id: course.id, amount_paise: order.amount,
         currency: order.currency, status: 'pending', provider: 'razorpay',
-        provider_order_id: order.id
+        provider_order_id: order.id,
+        ...(referralCode ? { referral_code: referralCode } : {})
       })
     });
     if (!save.ok) {
