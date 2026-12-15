@@ -765,7 +765,7 @@
       function showMode(next) {
         mode = next; stage = "credentials"; nameWrap.hidden = mode !== "signup";
         emailWrap.hidden = false; passwordWrap.hidden = false; otpWrap.hidden = true; newPasswordWrap.hidden = true;
-        password.required = true; password.autocomplete = mode === "signup" ? "new-password" : "current-password";
+        password.required = true; emailInput.required = true; otpInput.required = false; newPassword.required = false; confirmNewPassword.required = false; password.autocomplete = mode === "signup" ? "new-password" : "current-password";
         forgotLink.hidden = mode !== "login";
         document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode));
         submit.hidden = false; submit.textContent = mode === "signup" ? "Continue to email OTP ↗" : "Log in ↗";
