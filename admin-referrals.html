@@ -74,7 +74,7 @@ $('partnerForm').onsubmit=async e=>{e.preventDefault();const b=$('createPartner'
  const {error}=await db.from('referral_partners').insert(payload);if(error)throw error;
  $('partnerForm').reset();$('code').value=makeCode();message('formMessage','Influencer and referral link created.');await load();
  }catch(err){message('formMessage',err.message||'Could not create influencer.')}finally{b.disabled=false}};
-function linkFor(code){return location.origin+'/api/referral-click?code='+encodeURIComponent(code)}
+function linkFor(code){return location.origin+'/api/create-order?ref='+encodeURIComponent(code)}
 async function load(){
  const [p,c,s,course]=await Promise.all([
   db.from('referral_partners').select('*').order('created_at',{ascending:false}).limit(500),
