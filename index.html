@@ -773,10 +773,10 @@
         message.textContent = ""; password.value = ""; paintStrength(password, passwordStrength);
       }
       function showOtp(purpose) {
-        otpPurpose = purpose; stage = "otp"; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = false; newPasswordWrap.hidden = true; forgotLink.hidden = true; submit.hidden = false; submit.textContent = "Verify OTP ↗"; otpInput.value = ""; otpInput.required = true; message.textContent = "We sent a 6-digit code to " + emailInput.value.trim() + ". Enter it below.";
+        otpPurpose = purpose; stage = "otp"; emailInput.required = false; password.required = false; otpInput.required = true; newPassword.required = false; confirmNewPassword.required = false; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = false; newPasswordWrap.hidden = true; forgotLink.hidden = true; submit.hidden = false; submit.textContent = "Verify OTP ↗"; otpInput.value = ""; otpInput.required = true; message.textContent = "We sent a 6-digit code to " + emailInput.value.trim() + ". Enter it below.";
       }
       function showRecoveryPassword() {
-        stage = "new-password"; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = true; newPasswordWrap.hidden = false; forgotLink.hidden = true; submit.hidden = false; submit.textContent = "Update password ↗"; message.textContent = "OTP verified. Set your new strong password.";
+        stage = "new-password"; emailInput.required = false; password.required = false; otpInput.required = false; newPassword.required = true; confirmNewPassword.required = true; emailWrap.hidden = true; nameWrap.hidden = true; passwordWrap.hidden = true; otpWrap.hidden = true; newPasswordWrap.hidden = false; forgotLink.hidden = true; submit.hidden = false; submit.textContent = "Update password ↗"; message.textContent = "OTP verified. Set your new strong password.";
       }
       function openAuth(next) { showMode(next || "login"); modal.classList.add("open"); document.body.style.overflow = "hidden"; }
       function closeAuth() { modal.classList.remove("open"); document.body.style.overflow = ""; }
