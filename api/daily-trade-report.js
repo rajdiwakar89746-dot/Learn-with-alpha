@@ -42,7 +42,7 @@ module.exports=async function dailyTradeReport(req,res){
     const live=rows.filter(r=>["posted","target_1_hit"].includes(r.status)).length;
     return json(res,200,{ok:true,timezone:"Asia/Kolkata",window_start:new Date(start).toISOString(),window_end:new Date(end).toISOString(),generated_at:new Date(now).toISOString(),total_trades:issued.length,tp1_hits:t1.length,tp2_hits:t2.length,sl_hits:sl.length,live_trades:live});
   }catch(error){
-    console.error("Alpha daily trade report failed.");
+    console.error("Alpha daily trade report failed:", error?.message || String(error));
     return json(res,500,{ok:false,error:"Could not generate daily trade report"});
   }
 };
