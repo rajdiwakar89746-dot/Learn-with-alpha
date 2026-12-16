@@ -775,7 +775,7 @@
         const password = passwordInput.value;
         const name = document.getElementById("authName").value.trim();
         try {
-          if (!/^\\S+@\\S+\\.\\S+$/.test(email)) throw new Error("Enter a valid email address.");
+          if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.");
           if (password.length < 6) throw new Error("Password must be at least 6 characters.");
           if (mode === "signup") {
             if (!name) throw new Error("Please enter your full name.");
