@@ -753,7 +753,7 @@
       }
       forgotLink.addEventListener("click", async () => {
         const email = emailInput.value.trim();
-        if (!/^\\S+@\\S+\\.\\S+$/.test(email)) { message.textContent = "Enter your account email first."; return; }
+        if (!/^\S+@\S+\.\S+$/.test(email)) { message.textContent = "Enter your account email first."; return; }
         forgotLink.disabled = true;
         try {
           const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/" });
