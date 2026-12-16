@@ -449,6 +449,7 @@
       <form id="alphaAuthForm"><div class="field" id="authNameWrap" hidden><label for="authName">Full name</label><input id="authName" type="text" autocomplete="name" placeholder="Your name"></div>
       <div class="field" id="authEmailWrap"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
       <div class="field" id="authPasswordWrap"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"><small style="display:block;color:var(--muted);font-size:11px;margin-top:6px">Use an easy password with at least 6 characters.</small></div>
+      <button class="auth-link" id="forgotPasswordLink" type="button">Forgot password?</button>
       <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button><p class="auth-message" id="authMessage" role="status"></p></form>
     </div>
   </div>
@@ -739,15 +740,29 @@
       const submit = document.getElementById("authSubmit");
       const success = document.getElementById("authSuccess");
       const account = document.getElementById("accountPanel");
+      const forgotLink = document.getElementById("forgotPasswordLink");
       function showMode(next) {
         mode = next;
         nameWrap.hidden = mode !== "signup";
+        forgotLink.hidden = mode !== "login";
         passwordInput.autocomplete = mode === "signup" ? "new-password" : "current-password";
         submit.textContent = mode === "signup" ? "Create account ↗" : "Log in ↗";
         document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode));
         document.getElementById("authTitle").textContent = mode === "signup" ? "Join the Alpha community." : "Welcome back.";
         message.textContent = "";
       }
+      forgotLink.addEventListener("click", async () => {
+        const email = emailInput.value.trim();
+        if (!/^\\S+@\\S+\\.\\S+$/.test(email)) { message.textContent = "Enter your account email first."; return; }
+        forgotLink.disabled = true;
+        try {
+          const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/" });
+          if (error) throw error;
+          message.textContent = "Password recovery email sent. Check your inbox and follow the reset link.";
+        } catch (err) {
+          message.textContent = err.message || "Could not send recovery email. Please try again.";
+        } finally { forgotLink.disabled = false; }
+      });
       function showSuccess(title, detail) {
         document.getElementById("successTitle").textContent = title;
         const line = success.querySelector("p");
