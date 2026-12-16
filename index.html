@@ -448,7 +448,8 @@
       <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-tab="login">Log in</button><button class="auth-tab" type="button" data-auth-tab="signup">Sign up</button></div>
       <form id="alphaAuthForm"><div class="field" id="authNameWrap" hidden><label for="authName">Full name</label><input id="authName" type="text" autocomplete="name" placeholder="Your name"></div>
       <div class="field" id="authEmailWrap"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
-      <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button><button class="auth-link" id="backToLogin" type="button" hidden>← Back to Login</button><p class="auth-message" id="authMessage" role="status"></p></form>
+      <div class="field" id="authPasswordWrap"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"><small style="display:block;color:var(--muted);font-size:11px;margin-top:6px">Use an easy password with at least 6 characters.</small></div>
+      <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button><p class="auth-message" id="authMessage" role="status"></p></form>
     </div>
   </div>
   <div class="account-panel" id="accountPanel" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
@@ -724,29 +725,25 @@
       }
     });
 
-    // Passwordless email magic-link authentication.
+    // Password-based authentication: email confirmation on signup only; direct password login.
     (async () => {
       const modal = document.getElementById("authModal");
       if (!modal) return;
       const client = await window.alphaGetSupabaseClient();
-      let mode = "login", stage = "email";
+      let mode = "login";
       const form = document.getElementById("alphaAuthForm");
       const message = document.getElementById("authMessage");
       const nameWrap = document.getElementById("authNameWrap");
-      const emailWrap = document.getElementById("authEmailWrap");
       const emailInput = document.getElementById("authEmail");
+      const passwordInput = document.getElementById("authPassword");
       const submit = document.getElementById("authSubmit");
       const success = document.getElementById("authSuccess");
       const account = document.getElementById("accountPanel");
-      const backButton = document.getElementById("backToLogin");
       function showMode(next) {
-        mode = next; stage = "email";
+        mode = next;
         nameWrap.hidden = mode !== "signup";
-        emailWrap.hidden = false;
-        emailInput.required = true;
-        submit.hidden = false;
-        submit.textContent = mode === "signup" ? "Send confirmation link ↗" : "Send login link ↗";
-        backButton.hidden = true;
+        passwordInput.autocomplete = mode === "signup" ? "new-password" : "current-password";
+        submit.textContent = mode === "signup" ? "Create account ↗" : "Log in ↗";
         document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode));
         document.getElementById("authTitle").textContent = mode === "signup" ? "Join the Alpha community." : "Welcome back.";
         message.textContent = "";
@@ -760,25 +757,7 @@
         window.alphaSuccessTimer = setTimeout(() => success.classList.remove("show"), 2600);
       }
       window.alphaShowPaymentSuccess = () => showSuccess("Payment verified!", "Server verification complete. Thank you for learning with Alpha.");
-      async function showAccount(user) { modal.classList.remove("open"); document.body.style.overflow = ""; window.location.replace("/student.html"); }
-      async function sendMagicLink() {
-        const email = emailInput.value.trim();
-        const name = document.getElementById("authName").value.trim();
-        if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.");
-        if (mode === "signup" && !name) throw new Error("Please enter your full name.");
-        const options = {
-          shouldCreateUser: mode === "signup",
-          emailRedirectTo: window.location.origin + "/"
-        };
-        if (mode === "signup") options.data = { full_name: name };
-        const { error } = await client.auth.signInWithOtp({ email, options });
-        if (error) throw error;
-        stage = "sent";
-        nameWrap.hidden = true; emailWrap.hidden = true;
-        submit.hidden = false;
-        submit.textContent = "Resend email link ↗";
-        message.textContent = "A secure sign-in link has been sent to " + email + ". Open your inbox and click the link to enter Learn With Alpha. Check Spam too.";
-      }
+      async function showAccount() { modal.classList.remove("open"); document.body.style.overflow = ""; window.location.replace("/student.html"); }
       function openAuth(next) { showMode(next || "login"); modal.classList.add("open"); document.body.style.overflow = "hidden"; }
       function closeAuth() { modal.classList.remove("open"); document.body.style.overflow = ""; }
       document.querySelectorAll("[data-auth]").forEach(b => b.addEventListener("click", () => openAuth(b.dataset.auth)));
@@ -787,20 +766,35 @@
       const accountClose = document.querySelector("[data-account-close]");
       if (accountClose) accountClose.addEventListener("click", () => { account.classList.remove("open"); document.body.style.overflow = ""; });
       modal.addEventListener("click", e => { if (e.target === modal) closeAuth(); });
-      backButton.addEventListener("click", () => showMode("login"));
       form.addEventListener("submit", async e => {
         e.preventDefault();
         submit.disabled = true;
-        const originalText = submit.textContent;
-        submit.textContent = "Sending secure link...";
+        submit.textContent = mode === "signup" ? "Creating account..." : "Logging in...";
         message.textContent = "";
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        const name = document.getElementById("authName").value.trim();
         try {
-          await sendMagicLink();
+          if (!/^\\S+@\\S+\\.\\S+$/.test(email)) throw new Error("Enter a valid email address.");
+          if (password.length < 6) throw new Error("Password must be at least 6 characters.");
+          if (mode === "signup") {
+            if (!name) throw new Error("Please enter your full name.");
+            const { error } = await client.auth.signUp({
+              email, password,
+              options: { data: { full_name: name }, emailRedirectTo: window.location.origin + "/" }
+            });
+            if (error) throw error;
+            message.textContent = "Confirmation email sent. Open the email and confirm your account. Then log in with your email and password.";
+          } else {
+            const { error } = await client.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            await showAccount();
+          }
         } catch (err) {
-          message.textContent = err.message || "Could not send the email link. Please try again.";
+          message.textContent = err.message || "Authentication failed. Please try again.";
         } finally {
           submit.disabled = false;
-          if (stage !== "sent") submit.textContent = originalText;
+          submit.textContent = mode === "signup" ? "Create account ↗" : "Log in ↗";
         }
       });
       document.getElementById("alphaSignOut").addEventListener("click", async () => {
@@ -808,16 +802,14 @@
         if (error) { alert(error.message); return; }
         account.classList.remove("open"); document.body.style.overflow = ""; showSuccess("Signed out.");
       });
-      const authCallback = window.location.hash.includes("access_token=") || new URLSearchParams(window.location.search).has("code");
       client.auth.getSession().then(({ data }) => {
         if (data.session) {
-          const user = data.session.user;
-          if (authCallback) { showAccount(user); return; }
+          if (window.location.hash.includes("access_token=") || new URLSearchParams(window.location.search).has("code")) { showAccount(); return; }
           const link = document.createElement("button");
           link.className = "nav-round-icon account-icon"; link.type = "button";
           link.setAttribute("aria-label", "My Account"); link.title = "My Account";
           link.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.2 3.1-5 7-5s6.3 1.8 7 5"/></svg>';
-          link.addEventListener("click", () => showAccount(user));
+          link.addEventListener("click", () => showAccount());
           const actions = document.querySelector(".auth-actions");
           if (actions) { actions.prepend(link); document.querySelectorAll("[data-auth]").forEach(b => b.hidden = true); }
         }
