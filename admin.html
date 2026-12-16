@@ -221,7 +221,14 @@
     $('tradeLive').textContent=fmt(result.live_trades);
     $('tradeReportMessage').textContent='Report updated at '+new Date(result.generated_at).toLocaleString('en-IN',options)+'.';
   }
-  async function refreshAll(){try{await Promise.all([loadCourses(),loadBookings(),loadPayments()]);await loadEnquiries();await loadProgress();await loadDailyTradeReport();if($('lessonCourse').value)await loadLessons()}catch(err){notify('Some records could not load: '+(err.message||'permission or network issue'))}}
+  async function refreshAll(){
+    const jobs=[['Courses',loadCourses],['Bookings',loadBookings],['Payments',loadPayments],['Enquiries',loadEnquiries],['Progress',loadProgress]];
+    const failures=[];
+    await Promise.all(jobs.map(async([name,run])=>{try{await run()}catch(err){failures.push(name+': '+(err.message||'could not load'))}}));
+    try{await loadDailyTradeReport()}catch(err){msg('tradeReportMessage','Report unavailable: '+(err.message||'could not load'));failures.push('Daily trade report: '+(err.message||'could not load'))}
+    if($('lessonCourse').value){try{await loadLessons()}catch(err){failures.push('Lessons: '+(err.message||'could not load'))}}
+    if(failures.length)notify('Some sections need attention: '+failures.join(' · ').slice(0,260));
+  }
   $('refreshBtn').onclick=()=>refreshAll().then(()=>notify('Dashboard refreshed'));
   $('loadCourses').onclick=()=>loadCourses().catch(e=>notify(e.message));
   $('loadLessons').onclick=()=>loadLessons().catch(e=>notify(e.message));
