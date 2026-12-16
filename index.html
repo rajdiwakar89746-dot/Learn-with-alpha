@@ -152,12 +152,9 @@
     .auth-tab.active{background:#b6ff3b18;border-color:var(--green);color:var(--green)}
     .auth-card .field{margin-bottom:13px}.auth-submit{width:100%;margin-top:5px}
     .auth-message{font-size:12px;line-height:1.6;color:var(--green);min-height:18px;margin:12px 0 0}
-    .password-strength{font-size:12px;line-height:1.55;margin:8px 0;color:#e5bd68}
-    .password-strength[data-level="strong"]{color:var(--green)}
-    .password-strength[data-level="weak"]{color:#f08b8b}
-    .password-tips{font-size:11px;line-height:1.7;color:var(--muted);padding-left:18px;margin:6px 0 12px}
-    .auth-link{display:inline-block;border:0;background:none;color:var(--green);font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer;padding:8px 0}
+    .auth-hint{display:block;color:var(--muted);font-size:11px;margin-top:7px}
     #authOtp{letter-spacing:.35em;font-size:22px;text-align:center;font-weight:800}
+    .auth-link{display:inline-block;border:0;background:none;color:var(--green);font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer;padding:10px 0}
     .account-welcome{padding:18px;border:1px solid var(--line);border-radius:16px;background:#101a13;margin:18px 0}
     .account-course{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #ffffff14;font-size:13px}
     .account-course:last-child{border:0}.account-course span{color:var(--muted)}
@@ -446,10 +443,14 @@
       <div class="kicker">LEARN WITH ALPHA · STUDENT ACCESS</div><h3 id="authTitle">Welcome to Alpha.</h3>
       <p class="sub">Create your learning account or sign in to view your student area.</p>
       <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-tab="login">Log in</button><button class="auth-tab" type="button" data-auth-tab="signup">Sign up</button></div>
-      <form id="alphaAuthForm"><div class="field" id="authNameWrap" hidden><label for="authName">Full name</label><input id="authName" type="text" autocomplete="name" placeholder="Your name"></div>
-      <div class="field"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
-      <div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" minlength="12" autocomplete="current-password" required placeholder="Create a strong password"><div id="passwordStrength" class="password-strength" aria-live="polite">Use 12+ characters with uppercase, lowercase, a number and a symbol.</div><ul class="password-tips"><li>12 characters or more</li><li>Uppercase and lowercase letters</li><li>At least one number and one symbol</li><li>Avoid common words, names and sequences</li></ul></div>
-      <button class="btn auth-submit" id="authSubmit" type="submit">Log in ↗</button><p class="auth-message" id="authMessage" role="status"></p></form>
+      <form id="alphaAuthForm" novalidate>
+        <div class="field" id="authNameWrap" hidden><label for="authName">Full name</label><input id="authName" type="text" autocomplete="name" placeholder="Your full name"></div>
+        <div class="field" id="authPhoneWrap"><label for="authPhone">Mobile number</label><input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+91 98765 43210" maxlength="16"><small class="auth-hint">India numbers are accepted with or without +91.</small></div>
+        <div class="field" id="authOtpWrap" hidden><label for="authOtp">6-digit OTP</label><input id="authOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter OTP"></div>
+        <button class="btn auth-submit" id="authSubmit" type="submit">Send OTP ↗</button>
+        <button class="auth-link" id="authResend" type="button" hidden>Resend OTP</button>
+        <p class="auth-message" id="authMessage" role="status"></p>
+      </form>
     </div>
   </div>
   <div class="account-panel" id="accountPanel" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
@@ -725,37 +726,51 @@
       }
     });
 
-    // Password-based authentication: email confirmation on signup only; direct password login.
+    // Passwordless student authentication: mobile number + SMS OTP.
     (async () => {
       const modal = document.getElementById("authModal");
       if (!modal) return;
       const client = await window.alphaGetSupabaseClient();
       let mode = "login";
+      let otpSent = false;
+      let pendingPhone = "";
       const form = document.getElementById("alphaAuthForm");
       const message = document.getElementById("authMessage");
       const nameWrap = document.getElementById("authNameWrap");
-      const emailInput = document.getElementById("authEmail");
-      const passwordInput = document.getElementById("authPassword");
-      const passwordStrength = document.getElementById("passwordStrength");
-      const strongPassword = value => value.length >= 12 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value) && !/^(.)\1+$/.test(value) && !/123456|password|qwerty|abcd/i.test(value);
-      function paintPasswordStrength() {
-        const value = passwordInput.value || "";
-        if (!passwordStrength) return;
-        passwordStrength.dataset.level = !value ? "" : strongPassword(value) ? "strong" : "weak";
-        passwordStrength.textContent = !value ? "Use 12+ characters with uppercase, lowercase, a number and a symbol." : strongPassword(value) ? "Strong password ✓" : "Use 12+ characters with uppercase, lowercase, a number and a symbol. Avoid common passwords.";
-      }
-      passwordInput.addEventListener("input", paintPasswordStrength);
+      const nameInput = document.getElementById("authName");
+      const phoneWrap = document.getElementById("authPhoneWrap");
+      const phoneInput = document.getElementById("authPhone");
+      const otpWrap = document.getElementById("authOtpWrap");
+      const otpInput = document.getElementById("authOtp");
+      const resend = document.getElementById("authResend");
       const submit = document.getElementById("authSubmit");
       const success = document.getElementById("authSuccess");
       const account = document.getElementById("accountPanel");
+      function normalizePhone(value) {
+        const raw = String(value || "").trim();
+        const digits = raw.replace(/\D/g, "");
+        if (/^\+?91/.test(raw.replace(/[\s()-]/g, "")) && digits.length === 12) return "+" + digits;
+        if (digits.length === 10) return "+91" + digits;
+        if (raw.startsWith("+") && digits.length >= 8 && digits.length <= 15) return "+" + digits;
+        throw new Error("Enter a valid mobile number with country code. For India, use a 10-digit number.");
+      }
+      function setMessage(text, isError=false) {
+        message.textContent = text;
+        message.style.color = isError ? "#f08b8b" : "var(--green)";
+      }
+      function resetOtpStep() {
+        otpSent = false; pendingPhone = "";
+        phoneWrap.hidden = false; otpWrap.hidden = true; resend.hidden = true;
+        phoneInput.required = true; otpInput.required = false; otpInput.value = "";
+        submit.textContent = "Send OTP ↗";
+      }
       function showMode(next) {
-        mode = next;
+        mode = next; resetOtpStep();
         nameWrap.hidden = mode !== "signup";
-        passwordInput.autocomplete = mode === "signup" ? "new-password" : "current-password";
-        submit.textContent = mode === "signup" ? "Create account ↗" : "Log in ↗";
+        nameInput.required = mode === "signup";
         document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b.dataset.authTab === mode));
         document.getElementById("authTitle").textContent = mode === "signup" ? "Join the Alpha community." : "Welcome back.";
-        message.textContent = "";
+        setMessage("");
       }
       function showSuccess(title, detail) {
         document.getElementById("successTitle").textContent = title;
@@ -769,41 +784,60 @@
       async function showAccount() { modal.classList.remove("open"); document.body.style.overflow = ""; window.location.replace("/student.html"); }
       function openAuth(next) { showMode(next || "login"); modal.classList.add("open"); document.body.style.overflow = "hidden"; }
       function closeAuth() { modal.classList.remove("open"); document.body.style.overflow = ""; }
+      async function sendOtp() {
+        const phone = normalizePhone(phoneInput.value);
+        const name = nameInput.value.trim();
+        if (mode === "signup" && !name) throw new Error("Please enter your full name.");
+        const options = mode === "signup"
+          ? { shouldCreateUser: true, data: { full_name: name } }
+          : { shouldCreateUser: false };
+        const { error } = await client.auth.signInWithOtp({ phone, options });
+        if (error) throw error;
+        pendingPhone = phone; otpSent = true;
+        phoneWrap.hidden = true; otpWrap.hidden = false; resend.hidden = false;
+        phoneInput.required = false; otpInput.required = true;
+        submit.textContent = "Verify OTP ↗";
+        setMessage("OTP sent to " + phone + ". Enter the 6-digit code to continue.");
+        otpInput.focus();
+      }
+      async function verifyOtp() {
+        const token = otpInput.value.trim();
+        if (!/^\d{6}$/.test(token)) throw new Error("Enter the 6-digit OTP.");
+        const { error } = await client.auth.verifyOtp({ phone: pendingPhone, token, type: "sms" });
+        if (error) throw error;
+        await showAccount();
+      }
       document.querySelectorAll("[data-auth]").forEach(b => b.addEventListener("click", () => openAuth(b.dataset.auth)));
       document.querySelectorAll("[data-auth-tab]").forEach(b => b.addEventListener("click", () => showMode(b.dataset.authTab)));
       document.querySelectorAll("[data-auth-close]").forEach(b => b.addEventListener("click", closeAuth));
       const accountClose = document.querySelector("[data-account-close]");
       if (accountClose) accountClose.addEventListener("click", () => { account.classList.remove("open"); document.body.style.overflow = ""; });
       modal.addEventListener("click", e => { if (e.target === modal) closeAuth(); });
+      resend.addEventListener("click", async () => {
+        resend.disabled = true;
+        try {
+          const { error } = await client.auth.signInWithOtp({
+            phone: pendingPhone,
+            options: mode === "signup" ? { shouldCreateUser: true, data: { full_name: nameInput.value.trim() } } : { shouldCreateUser: false }
+          });
+          if (error) throw error;
+          setMessage("A new OTP has been sent.");
+        } catch (err) { setMessage(err.message || "Could not resend OTP.", true); }
+        finally { resend.disabled = false; }
+      });
       form.addEventListener("submit", async e => {
         e.preventDefault();
         submit.disabled = true;
-        submit.textContent = mode === "signup" ? "Creating account..." : "Logging in...";
-        message.textContent = "";
-        const email = emailInput.value.trim();
-        const password = passwordInput.value;
-        const name = document.getElementById("authName").value.trim();
+        resend.disabled = true;
+        setMessage("");
         try {
-          if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.");
-          if (mode === "signup" && !strongPassword(password)) throw new Error("Use at least 12 characters with uppercase, lowercase, a number and a symbol. Avoid common passwords.");
-          if (mode === "signup") {
-            if (!name) throw new Error("Please enter your full name.");
-            const { error } = await client.auth.signUp({
-              email, password,
-              options: { data: { full_name: name }, emailRedirectTo: window.location.origin + "/" }
-            });
-            if (error) throw error;
-            message.textContent = "Confirmation email sent. Open the email and confirm your account. Then log in with your email and password.";
-          } else {
-            const { error } = await client.auth.signInWithPassword({ email, password });
-            if (error) throw error;
-            await showAccount();
-          }
+          if (otpSent) await verifyOtp();
+          else await sendOtp();
         } catch (err) {
-          message.textContent = err.message || "Authentication failed. Please try again.";
+          setMessage(err.message || "Authentication failed. Please try again.", true);
         } finally {
           submit.disabled = false;
-          submit.textContent = mode === "signup" ? "Create account ↗" : "Log in ↗";
+          resend.disabled = false;
         }
       });
       document.getElementById("alphaSignOut").addEventListener("click", async () => {
