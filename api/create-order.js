@@ -31,9 +31,9 @@ function r2Client(){
   return {bucket,client:new S3Client({region:'auto',endpoint:'https://'+account+'.r2.cloudflarestorage.com',forcePathStyle:true,credentials:{accessKeyId:key,secretAccessKey:secret}})};
 }
 async function requireVideoOwner(req){
-  const token=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+  const token=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
   if(!token)throw Object.assign(new Error('Sign in to the owner account first.'),{status:401});
-  const base=(process.env.SUPABASE_URL||'').replace(/\\/$/,'');
+  const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
   const anon=process.env.SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SECRET_KEY;
   if(!base||!anon||!secret)throw new Error('Supabase server configuration is incomplete.');
   const user=await getUser(token,base,anon);
@@ -41,7 +41,7 @@ async function requireVideoOwner(req){
   if(!(await requireAAL2IfMFAEnrolled(token,base,anon)))throw Object.assign(new Error('Complete owner MFA verification before uploading videos.'),{status:403});
   return {user,base,secret};
 }
-function validR2VideoKey(key){return typeof key==='string'&&/^courses\\/[0-9a-f-]{36}\\/(?:[1-9]|[12][0-9]|30)\\/[0-9a-f-]{36}\\.mp4$/i.test(key)}
+function validR2VideoKey(key){return typeof key==='string'&&/^courses\/[0-9a-f-]{36}\/(?:[1-9]|[12][0-9]|30)\/[0-9a-f-]{36}\.mp4$/i.test(key)}
 async function handleVideoUpload(req,res){
   if(!requireSameOrigin(req,res))return;
   let rate;try{rate=await enforceRateLimit(req,'video-upload',180,60)}catch(_){return json(res,503,{error:'Upload security check is unavailable.'})}
@@ -101,7 +101,7 @@ async function handleCourseVideoUrl(req,res){
   let rate;try{rate=await enforceRateLimit(req,'course-video-url',60,60)}catch(_){return json(res,503,{error:'Video access security check is unavailable.'})}
   if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfterSeconds));return json(res,429,{error:'Too many video requests. Wait briefly and retry.'})}
   try{
-    const token=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,''),base=(process.env.SUPABASE_URL||'').replace(/\\/$/,''),anon=process.env.SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SECRET_KEY;
+    const token=String(req.headers.authorization||'').replace(/^Bearer\s+/i,''),base=(process.env.SUPABASE_URL||'').replace(/\/$/,''),anon=process.env.SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SECRET_KEY;
     if(!token)return json(res,401,{error:'Sign in to watch this lesson.'});
     if(!base||!anon||!secret)throw new Error('Supabase configuration is incomplete.');
     const user=await getUser(token,base,anon);if(!user?.id)return json(res,401,{error:'Your session expired. Sign in again.'});
