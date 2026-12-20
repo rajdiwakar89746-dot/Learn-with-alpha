@@ -1,6 +1,6 @@
 # Learn With Alpha: private course video storage
 
-This branch adds direct multipart MP4 uploads to a private Cloudflare R2 bucket and short-lived playback URLs. It does not deploy the website or create a Cloudflare account.
+This branch adds direct multipart MP4 uploads to a private Cloudflare R2 bucket and short-lived playback URLs. Both video operations are routed through the existing /api/create-order function to stay within the Vercel Hobby serverless-function limit. It does not deploy the website or create a Cloudflare account.
 
 ## Required Vercel environment variables
 
@@ -52,7 +52,7 @@ The application caps an individual MP4 at 20 GiB. Cloudflare R2 storage and requ
 
 - Verify R2 bucket CORS allows the website origin and exposes `ETag`.
 - Upload a small MP4 first, save its lesson, and test playback using a student account with an active entitlement.
-- Confirm an unentitled account receives HTTP 403 from `/api/course-video-url`.
-- Confirm a non-owner cannot call `/api/video-upload`.
+- Confirm an unentitled account receives HTTP 403 from `/api/create-order?lessonId=...`.
+- Confirm a non-owner cannot call `/api/create-order`.
 - Confirm R2 bucket objects cannot be fetched from a public URL without a signed URL.
 - Run the repository security tests and verify Vercel Preview before manually deploying Production.
