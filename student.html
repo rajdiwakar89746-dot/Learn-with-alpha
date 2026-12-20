@@ -67,7 +67,7 @@ async function openLesson(courseId,lessonId){
     try{
       const {data:{session}}=await db.auth.getSession();
       if(!session?.access_token)throw new Error('Your login session expired. Sign in again.');
-      const response=await fetch('/api/course-video-url?lessonId='+encodeURIComponent(lessonId),{headers:{'Accept':'application/json','Authorization':'Bearer '+session.access_token}});
+      const response=await fetch('/api/create-order?lessonId='+encodeURIComponent(lessonId),{headers:{'Accept':'application/json','Authorization':'Bearer '+session.access_token}});
       const payload=await response.json().catch(()=>({}));
       if(!response.ok||!payload.url)throw new Error(payload.error||'Could not authorize this course video.');
       if(!document.body.contains(overlay))return;
