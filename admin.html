@@ -55,7 +55,8 @@
 </section>
 <section id="section-lessons" class="tab-section hidden">
 <div class="grid2"><div class="panel"><div class="panel-head"><h2>Lessons</h2><button class="btn small-btn" id="loadLessons">↻ Reload</button></div><div class="field"><label>Choose course</label><select id="lessonCourse"></select></div><div id="lessonTable" class="empty">Choose a course to view lessons.</div></div>
-<div class="panel"><h2 id="lessonFormTitle">Add lesson</h2><form id="lessonForm"><input type="hidden" id="lessonId"><div class="field"><label>Course</label><select id="lessonCourseForm" required></select></div><div class="field"><label>Lesson slot (1–30)</label><input id="lessonSlot" type="number" min="1" max="30" required value="1"></div><div class="field"><label>Lesson title</label><input id="lessonTitle" required maxlength="180"></div><div class="field"><label>Description</label><textarea id="lessonDescription" maxlength="1000"></textarea></div><div class="field"><label>Video URL</label><input id="lessonUrl" type="url" placeholder="https://…"></div><div class="field"><label>Thumbnail URL</label><input id="lessonThumbnail" type="url" placeholder="https://…"></div><label class="check"><input id="lessonPublished" type="checkbox"> Published</label><div class="row-actions"><button class="btn primary" type="submit">Save lesson</button><button class="btn" type="button" id="resetLesson">Clear</button></div><div id="lessonMessage" class="message"></div></form><div class="notice">Only publish videos you own or are licensed to use. Purchased-course access is still controlled by the existing entitlement policies.</div></div></div>
+<div class="panel"><h2 id="lessonFormTitle">Add lesson</h2><form id="lessonForm"><input type="hidden" id="lessonId"><div class="field"><label>Course</label><select id="lessonCourseForm" required></select></div><div class="field"><label>Lesson slot (1–30)</label><input id="lessonSlot" type="number" min="1" max="30" required value="1"></div><div class="field"><label>Lesson title</label><input id="lessonTitle" required maxlength="180"></div><div class="field"><label>Description</label><textarea id="lessonDescription" maxlength="1000"></textarea></div><div class="field"><label>Video URL (YouTube / Vimeo / private R2)</label><input id="lessonUrl" type="text" placeholder="https://… or uploaded R2 video" autocomplete="off"></div>
+<div class="field"><label for="lessonVideoFile">Upload MP4 video (up to 20 GB)</label><input id="lessonVideoFile" type="file" accept="video/mp4,.mp4"><div class="muted" style="font-size:10px;line-height:1.6">Large files upload directly to private Cloudflare R2 in resumable multipart chunks. Keep this page open until upload completes.</div><div class="row-actions"><button class="btn" type="button" id="uploadLessonVideo">Upload video to secure storage</button></div><progress id="videoUploadProgress" value="0" max="100" style="width:100%;height:9px;display:none;accent-color:var(--green)"></progress><div id="videoUploadStatus" class="message" role="status"></div></div><div class="field"><label>Thumbnail URL</label><input id="lessonThumbnail" type="url" placeholder="https://…"></div><label class="check"><input id="lessonPublished" type="checkbox"> Published</label><div class="row-actions"><button class="btn primary" type="submit">Save lesson</button><button class="btn" type="button" id="resetLesson">Clear</button></div><div id="lessonMessage" class="message"></div></form><div class="notice">Only publish videos you own or are licensed to use. Purchased-course access is still controlled by the existing entitlement policies.</div></div></div>
 </section>
 <section id="section-bookings" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Booking requests</h2><button class="btn small-btn" id="loadBookings">↻ Reload</button></div><div id="bookingTable" class="empty">Loading…</div></div></section>
 <section id="section-enquiries" class="tab-section hidden"><div class="panel"><div class="panel-head"><h2>Course enquiries</h2><button class="btn small-btn" id="loadEnquiries">↻ Reload</button></div><div id="enquiryTable" class="empty">Loading…</div></div></section>
@@ -88,7 +89,7 @@
   let toastTimer;
   let recoveryMode=window.location.hash.includes('type=recovery');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const safeLessonUrl=value=>{if(!value)return null;try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)return false;return ['youtube.com','www.youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com','www.youtube-nocookie.com','vimeo.com','player.vimeo.com'].includes(u.hostname.toLowerCase())?u.toString():false}catch{return false}};
+  const safeLessonUrl=value=>{if(!value)return null;const raw=String(value).trim();if(/^r2:\/\/courses\/[0-9a-f-]{36}\/[1-9]|[12][0-9]|30\/[0-9a-f-]{36}\.mp4$/i.test(raw))return raw;try{const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password)return false;return ['youtube.com','www.youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com','www.youtube-nocookie.com','vimeo.com','player.vimeo.com'].includes(u.hostname.toLowerCase())?u.toString():false}catch{return false}};
   const safeThumbnailUrl=value=>{if(!value)return null;try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=2048?u.toString():false}catch{return false}};
   const fmt=v=>Number(v||0).toLocaleString('en-IN');
   const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
@@ -195,6 +196,55 @@
   function editLesson(v){if(!v)return;$('lessonId').value=v.id;$('lessonCourseForm').value=v.course_id;$('lessonSlot').value=v.slot_number;$('lessonTitle').value=v.title;$('lessonDescription').value=v.description||'';$('lessonUrl').value=v.video_url||'';$('lessonThumbnail').value=v.thumbnail_url||'';$('lessonPublished').checked=!!v.is_published;$('lessonFormTitle').textContent='Edit lesson';activateTab('lessons');window.scrollTo({top:0,behavior:'smooth'})}
   $('lessonForm').onsubmit=async e=>{e.preventDefault();const id=$('lessonId').value;const safeVideoUrl=safeLessonUrl($('lessonUrl').value.trim()),safeThumb=safeThumbnailUrl($('lessonThumbnail').value.trim());if(safeVideoUrl===false||safeThumb===false){msg('lessonMessage','Use valid HTTPS YouTube or Vimeo URLs for video and thumbnail fields.');return}const payload={course_id:$('lessonCourseForm').value,slot_number:Number($('lessonSlot').value),title:$('lessonTitle').value.trim(),description:$('lessonDescription').value.trim(),video_url:safeVideoUrl,thumbnail_url:safeThumb,is_published:$('lessonPublished').checked,updated_at:new Date().toISOString()};
     const {error}=id?await client.from('course_videos').update(payload).eq('id',id):await client.from('course_videos').insert(payload);if(error){msg('lessonMessage',error.message);return}notify('Lesson saved');clearLesson();$('lessonCourse').value=payload.course_id;await loadLessons()};
+  async function videoUploadApi(payload){
+    const {data:{session}}=await client.auth.getSession();
+    if(!session?.access_token)throw new Error('Owner session expired. Sign in again.');
+    const response=await fetch('/api/video-upload',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify(payload)});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(body.error||'Secure video upload request failed.');
+    return body;
+  }
+  $('uploadLessonVideo').onclick=async()=>{
+    const button=$('uploadLessonVideo'),file=$('lessonVideoFile').files?.[0],courseId=$('lessonCourseForm').value,slot=Number($('lessonSlot').value);
+    if(!file){msg('videoUploadStatus','Choose an MP4 video first.');return}
+    if(!courseId||!Number.isInteger(slot)||slot<1||slot>30){msg('videoUploadStatus','Choose a course and lesson slot from 1 to 30.');return}
+    if(file.size<1||file.size>20*1024*1024*1024){msg('videoUploadStatus','Video must be smaller than 20 GB.');return}
+    if(file.type&&file.type!=='video/mp4'){msg('videoUploadStatus','Only MP4 videos are supported.');return}
+    if(!file.name.toLowerCase().endsWith('.mp4')){msg('videoUploadStatus','Choose an .mp4 file.');return}
+    button.disabled=true;button.textContent='Preparing secure upload…';$('videoUploadProgress').style.display='block';$('videoUploadProgress').value=0;msg('videoUploadStatus','Starting multipart upload…');
+    let upload=null;
+    try{
+      upload=await videoUploadApi({action:'create',courseId,slotNumber:slot,fileName:file.name,fileSize:file.size,contentType:'video/mp4'});
+      const partSize=upload.partSize||64*1024*1024,totalParts=Math.ceil(file.size/partSize),completed=[];
+      let finishedBytes=0;
+      for(let first=1;first<=totalParts;first+=4){
+        const numbers=Array.from({length:Math.min(4,totalParts-first+1)},(_,i)=>first+i);
+        const signed=await videoUploadApi({action:'signParts',key:upload.key,uploadId:upload.uploadId,parts:numbers});
+        const results=await Promise.all(numbers.map(async(partNumber)=>{
+          const start=(partNumber-1)*partSize,end=Math.min(file.size,start+partSize),chunk=file.slice(start,end),url=signed.urls.find(x=>x.partNumber===partNumber)?.url;
+          if(!url)throw new Error('Could not sign upload part '+partNumber+'.');
+          const response=await fetch(url,{method:'PUT',body:chunk});
+          if(!response.ok)throw new Error('Upload failed on part '+partNumber+' (HTTP '+response.status+').');
+          const etag=response.headers.get('ETag');
+          if(!etag)throw new Error('R2 CORS must expose the ETag response header. Check the bucket CORS setup.');
+          return {PartNumber:partNumber,ETag:etag};
+        }));
+        completed.push(...results);finishedBytes+=numbers.reduce((sum,n)=>sum+Math.min(partSize,file.size-(n-1)*partSize),0);
+        $('videoUploadProgress').value=Math.min(99,Math.round(finishedBytes/file.size*100));
+        msg('videoUploadStatus','Uploaded '+numbers[numbers.length-1]+' of '+totalParts+' parts · '+Math.round(finishedBytes/file.size*100)+'%');
+      }
+      button.textContent='Finalizing video…';
+      const done=await videoUploadApi({action:'complete',key:upload.key,uploadId:upload.uploadId,parts:completed.sort((a,b)=>a.PartNumber-b.PartNumber)});
+      $('lessonUrl').value='r2://'+done.key;
+      $('lessonVideoFile').value='';
+      $('videoUploadProgress').value=100;
+      msg('videoUploadStatus','Upload complete. Now tap “Save lesson” to attach this video to the course.');
+      notify('Video uploaded securely. Save the lesson to publish it.');
+    }catch(error){
+      if(upload?.uploadId&&upload?.key){try{await videoUploadApi({action:'abort',key:upload.key,uploadId:upload.uploadId})}catch(_){}}
+      msg('videoUploadStatus',error.message||'Video upload failed.');$('videoUploadProgress').value=0;
+    }finally{button.disabled=false;button.textContent='Upload video to secure storage'}
+  };
   $('resetLesson').onclick=clearLesson;
   async function loadBookings(){const data=await query('bookings','id,course_title,student_name,mobile,email,message,status,created_at');$('statBookings').textContent=data.length;$('recentBookings').innerHTML=data.length?table(['Student','Course','Status'],data.slice(0,5).map(x=>'<tr><td>'+esc(x.student_name)+'<br><span class="muted">'+esc(x.email)+'</span></td><td>'+esc(x.course_title)+'</td><td>'+esc(x.status)+'</td></tr>')):'<div class="empty">No booking requests yet.</div>';
     $('bookingTable').innerHTML=table(['Student','Contact','Course / Message','Status','Update'],data.map(x=>'<tr><td><b>'+esc(x.student_name)+'</b><br><span class="muted">'+date(x.created_at)+'</span></td><td>'+esc(x.email)+'<br>'+esc(x.mobile)+'</td><td>'+esc(x.course_title)+'<br><span class="muted">'+esc(x.message||'')+'</span></td><td><span class="tag">'+esc(x.status)+'</span></td><td><select data-booking-status="'+x.id+'" aria-label="Booking status"><option '+(x.status==='new'?'selected':'')+'>new</option><option '+(x.status==='contacted'?'selected':'')+'>contacted</option><option '+(x.status==='confirmed'?'selected':'')+'>confirmed</option><option '+(x.status==='cancelled'?'selected':'')+'>cancelled</option></select></td></tr>'));
