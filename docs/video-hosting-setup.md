@@ -56,3 +56,41 @@ The application caps an individual MP4 at 20 GiB. Cloudflare R2 storage and requ
 - Confirm a non-owner cannot call `/api/create-order`.
 - Confirm R2 bucket objects cannot be fetched from a public URL without a signed URL.
 - Run the repository security tests and verify Vercel Preview before manually deploying Production.
+
+
+## Mux Free video hosting (new optional provider)
+
+This branch adds Mux as an alternative to R2 for course videos. Mux's published Free plan currently includes up to 10 stored on-demand video assets and 100,000 delivery minutes per month, without requiring a credit card to start. The free player may display Mux branding. Limits and eligibility can change; confirm the current Mux dashboard before relying on it for a course launch.
+
+### Required Vercel Preview environment variables
+
+- `MUX_TOKEN_ID`
+- `MUX_TOKEN_SECRET`
+- `MUX_SIGNING_KEY_ID`
+- `MUX_SIGNING_PRIVATE_KEY`
+
+Create an API access token and a signing key in the Mux dashboard. Keep all four values server-side in Vercel only. Never place them in HTML, GitHub, browser code, or chat. Add them to the Preview environment first; do not add them to Production until the owner explicitly approves a production rollout.
+
+### Upload and playback
+
+- Admin uploads use Mux Direct Uploads and UpChunk resumable chunk uploads.
+- The API creates signed-playback assets at Basic quality, capped at 1080p.
+- The lesson URL is stored as `mux://{assetId}/{playbackId}`.
+- Student playback calls the existing entitlement-checked API and receives a one-hour ES256 signed playback token.
+- The embedded Mux player uses the Video.js-powered player page with a yellow accent.
+- Existing YouTube, Vimeo, and R2 lesson URLs remain supported.
+
+### Important limits and verification
+
+Mux's Free plan is limited to 10 stored videos and 100,000 delivery minutes per month. This code permits MP4 inputs up to 20 GiB as an application-side validation limit, but the actual 10 GB file must be tested against Mux's current ingestion constraints and account limits before being considered supported. Do not assume 20 GiB is a Mux provider limit. Mux processes the source into streaming renditions; storage/processing behavior and free-plan asset eligibility must be confirmed in the dashboard.
+
+### Test checklist
+
+1. Add all four Mux environment variables to the Preview target.
+2. Upload a small MP4 first and confirm the asset reaches `ready`.
+3. Save the lesson and test playback as an entitled student.
+4. Confirm an unentitled account receives HTTP 403.
+5. Test the actual 10 GB MP4, retry/resume behavior, iOS Safari, Android Chrome, and desktop browsers.
+6. Confirm the free asset and delivery quotas in the Mux dashboard.
+
+Mux docs: https://www.mux.com/pricing and https://www.mux.com/docs/guides/upload-files-directly
