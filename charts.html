@@ -2076,6 +2076,7 @@ html body #tb #b0 svg,html body #tb #b0 svg *{stroke:currentColor}
 #dbd .acbtn:hover{filter:brightness(1.12)}
 #dbd .acrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
 /* ===== Account panel (TradingView-style Paper Trading) + Login in Settings =====
    Baad me apni website se login jodne ke liye:
@@ -2096,10 +2097,13 @@ off:'<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0112 6c5 0 
 on:'<svg viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>'};
 const TABS=['Positions','Orders','Order history','Balance history','Activity log','Trade history','Analytics'];
 const TIPS={'Available funds':'Funds free to open new positions.','Account margin':'Margin locked by your open positions.','Margin buffer':'Share of equity that is not locked as margin.'};
-let tab='Positions',hide=LSg('acp_hide')=='1',isOpen=0,last='',timer=null,user=null;
-try{user=JSON.parse(LSg('alpha_user')||'null')}catch(_){}
-if(!user&&window.ALPHA_USER)user=typeof window.ALPHA_USER=='object'?window.ALPHA_USER:{name:String(window.ALPHA_USER)};
-const uname=()=>user&&user.name?String(user.name):'Guest';
+let tab='Positions',hide=LSg('acp_hide')=='1',isOpen=0,last='',timer=null,user=null,alphaAuth=null;
+try{
+  if(window.supabase&&window.supabase.createClient){
+    alphaAuth=window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  }
+}catch(e){console.error('Alpha auth initialization failed',e)}
+const uname=()=>user?(user.name||user.user_metadata?.full_name||user.email||'Alpha Member'):'Guest';
 const M=t=>hide?'\u2022\u2022\u2022\u2022':t;
 
 const snap=()=>{const L=D.length?D[D.length-1].c:0;let up=0,mg=0;PT.pos.forEach(p=>{mg+=p.m;if(p.sy==sy&&L)up+=(L-p.e)*p.q*p.s});
@@ -2169,7 +2173,23 @@ const html=BODY[tab]();const sig=tab+'|'+hide+'|'+html;if(force||sig!=last){last
 
 function open_(){build();isOpen=1;last='';$('#acp').classList.add('on');render(1);clearInterval(timer);timer=setInterval(()=>render(0),1000)}
 function close(){isOpen=0;clearInterval(timer);const p=$('#acp');if(p)p.classList.remove('on')}
-function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify(user));else LSd('alpha_user');if(isOpen)render(1)}
+function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify({name:uname(),email:user.email||''}));else LSd('alpha_user');if(isOpen)render(1)}
+if(alphaAuth){
+  alphaAuth.auth.getSession().then(({data,error})=>{
+    if(error)console.error('Alpha session check failed',error);
+    setUser(data?.session?.user||null);
+  }).catch(e=>console.error('Alpha session check failed',e));
+  alphaAuth.auth.onAuthStateChange((_event,session)=>setUser(session?.user||null));
+}
+async function openAccountOrLogin(){
+  if(!alphaAuth){toast('Login service unavailable. Please refresh and try again.');return;}
+  const {data,error}=await alphaAuth.auth.getSession();
+  if(error){toast('Could not check login. Please try again.');return;}
+  if(data?.session?.user){setUser(data.session.user);open_();return;}
+  const target=new URL('/',window.location.origin);
+  target.searchParams.set('alphaChartReturn',window.location.href);
+  window.location.assign(target.toString());
+}
 window.alphaAccount={open:open_,close,setUser,get user(){return user}};
 
 /* ---- Settings dialog me "Account" tab + Login button ---- */
@@ -2182,9 +2202,14 @@ p.innerHTML=`<div class="acu"><div class="ava">${ini}</div><div><b>${esc(nm)}</b
 <div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics.</div>`;
 (panes.length?panes[panes.length-1]:bar).after(p);
 btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn))};
-p.querySelector('#acLogin').onclick=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}
-const ok=$('#dok');if(ok)ok.click();open_()};
-const lo=p.querySelector('#acOut');if(lo)lo.onclick=()=>{setUser(null);const ok=$('#dok');if(ok)ok.click();toast('Logged out')}}
+p.querySelector('#acLogin').onclick=async()=>{
+  if(user){const ok=$('#dok');if(ok)ok.click();open_();return;}
+  await openAccountOrLogin();
+};
+const lo=p.querySelector('#acOut');if(lo)lo.onclick=async()=>{
+  if(alphaAuth){const {error}=await alphaAuth.auth.signOut();if(error){toast('Logout failed');return;}}
+  setUser(null);const ok=$('#dok');if(ok)ok.click();toast('Logged out');
+}}
 const dbd0=$('#dbd');if(dbd0){new MutationObserver(()=>{if(dbd0.querySelector('.tbs [data-tb="Symbol"]')&&dbd0.querySelector('.tbs [data-tb="Alpha"]'))try{addTab()}catch(_){}}).observe(dbd0,{childList:true})}
 }catch(err){console.error('account panel',err)}})();
 </script>
