@@ -1,5 +1,5 @@
 const crypto=require('crypto');
-const {S3Client,CreateMultipartUploadCommand,UploadPartCommand,CompleteMultipartUploadCommand,AbortMultipartUploadCommand,HeadObjectCommand}=require('@aws-sdk/client-s3');
+const {S3Client,CreateMultipartUploadCommand,UploadPartCommand,CompleteMultipartUploadCommand,AbortMultipartUploadCommand,HeadObjectCommand,ListPartsCommand}=require('@aws-sdk/client-s3');
 const {getSignedUrl}=require('@aws-sdk/s3-request-presigner');
 const {safeFetch,requireSameOrigin,enforceRateLimit,getSupabaseUser,requireAAL2IfMFAEnrolled}=require('../lib/security');
 const OWNER_EMAIL='rajdiwakar89746@gmail.com';
@@ -44,6 +44,15 @@ module.exports=async function videoUpload(req,res){
     }
     const key=String(body.key||''),uploadId=String(body.uploadId||'');
     if(!validKey(key)||!uploadId||uploadId.length>1024)return json(res,400,{error:'Invalid upload reference.'});
+    if(action==='listParts'){
+      const all=[];let marker;
+      do{
+        const page=await client.send(new ListPartsCommand({Bucket:bucket,Key:key,UploadId:uploadId,PartNumberMarker:marker,MaxParts:1000}));
+        for(const p of page.Parts||[])all.push({PartNumber:Number(p.PartNumber),ETag:String(p.ETag||''),Size:Number(p.Size)||0});
+        marker=page.IsTruncated?page.NextPartNumberMarker:undefined;
+      }while(marker!==undefined);
+      return json(res,200,{parts:all});
+    }
     if(action==='signParts'){
       const parts=Array.isArray(body.parts)?body.parts:[];
       if(!parts.length||parts.length>4||parts.some(n=>!Number.isInteger(n)||n<1||n>10000)||new Set(parts).size!==parts.length)return json(res,400,{error:'Request 1 to 4 valid upload part numbers.'});
