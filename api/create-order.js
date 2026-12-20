@@ -1,4 +1,4 @@
-const {safeFetch,requireSameOrigin,enforceRateLimit}=require('../lib/security');
+const {safeFetch,requireSameOrigin,enforceRateLimit,requireAAL2IfMFAEnrolled}=require('../lib/security');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 
@@ -21,6 +21,110 @@ async function dbRequest(url, secret, path, options = {}) {
     }
   });
 }
+const OWNER_EMAIL='rajdiwakar89746@gmail.com';
+const MAX_VIDEO_BYTES=20*1024*1024*1024;
+const VIDEO_PART_SIZE=64*1024*1024;
+function r2Client(){
+  const account=process.env.R2_ACCOUNT_ID,bucket=process.env.R2_BUCKET_NAME,key=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY;
+  if(!account||!bucket||!key||!secret)throw new Error('R2 server credentials are not configured.');
+  const {S3Client}=require('@aws-sdk/client-s3');
+  return {bucket,client:new S3Client({region:'auto',endpoint:'https://'+account+'.r2.cloudflarestorage.com',forcePathStyle:true,credentials:{accessKeyId:key,secretAccessKey:secret}})};
+}
+async function requireVideoOwner(req){
+  const token=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+  if(!token)throw Object.assign(new Error('Sign in to the owner account first.'),{status:401});
+  const base=(process.env.SUPABASE_URL||'').replace(/\\/$/,'');
+  const anon=process.env.SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SECRET_KEY;
+  if(!base||!anon||!secret)throw new Error('Supabase server configuration is incomplete.');
+  const user=await getUser(token,base,anon);
+  if(!user||String(user.email||'').toLowerCase()!==OWNER_EMAIL)throw Object.assign(new Error('Owner access is required.'),{status:403});
+  if(!(await requireAAL2IfMFAEnrolled(token,base,anon)))throw Object.assign(new Error('Complete owner MFA verification before uploading videos.'),{status:403});
+  return {user,base,secret};
+}
+function validR2VideoKey(key){return typeof key==='string'&&/^courses\\/[0-9a-f-]{36}\\/(?:[1-9]|[12][0-9]|30)\\/[0-9a-f-]{36}\\.mp4$/i.test(key)}
+async function handleVideoUpload(req,res){
+  if(!requireSameOrigin(req,res))return;
+  let rate;try{rate=await enforceRateLimit(req,'video-upload',180,60)}catch(_){return json(res,503,{error:'Upload security check is unavailable.'})}
+  if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfterSeconds));return json(res,429,{error:'Too many upload requests. Wait briefly and retry.'})}
+  try{
+    const {base,secret}=await requireVideoOwner(req),{bucket,client}=r2Client(),body=req.body||{},action=String(body.action||'').replace(/^video-/,'');
+    const {CreateMultipartUploadCommand,UploadPartCommand,CompleteMultipartUploadCommand,AbortMultipartUploadCommand,HeadObjectCommand,ListPartsCommand}=require('@aws-sdk/client-s3');
+    const {getSignedUrl}=require('@aws-sdk/s3-request-presigner');
+    if(action==='create'){
+      const courseId=String(body.courseId||''),slot=Number(body.slotNumber),size=Number(body.fileSize),name=String(body.fileName||'');
+      if(!/^[0-9a-f-]{36}$/i.test(courseId)||!Number.isInteger(slot)||slot<1||slot>30||!Number.isSafeInteger(size)||size<1||size>MAX_VIDEO_BYTES||!name.toLowerCase().endsWith('.mp4')||body.contentType!=='video/mp4')return json(res,400,{error:'Choose a valid MP4 file, course and lesson slot. Maximum size is 20 GB.'});
+      const course=await dbRequest(base,secret,'courses?select=id&id=eq.'+encodeURIComponent(courseId));
+      if(!course.ok||!(await course.json()).length)return json(res,404,{error:'Course not found.'});
+      const key='courses/'+courseId+'/'+slot+'/'+crypto.randomUUID()+'.mp4';
+      const created=await client.send(new CreateMultipartUploadCommand({Bucket:bucket,Key:key,ContentType:'video/mp4',Metadata:{courseid:courseId,slot:String(slot),uploadedby:'learn-with-alpha-owner'},CacheControl:'private, max-age=0, no-store'}));
+      if(!created.UploadId)throw new Error('R2 did not return a multipart upload ID.');
+      return json(res,200,{key,uploadId:created.UploadId,partSize:VIDEO_PART_SIZE});
+    }
+    const key=String(body.key||''),uploadId=String(body.uploadId||'');
+    if(!validR2VideoKey(key)||!uploadId||uploadId.length>1024)return json(res,400,{error:'Invalid upload reference.'});
+    if(action==='listParts'){
+      const all=[];let marker;
+      do{
+        const page=await client.send(new ListPartsCommand({Bucket:bucket,Key:key,UploadId:uploadId,PartNumberMarker:marker,MaxParts:1000}));
+        for(const p of page.Parts||[])all.push({PartNumber:Number(p.PartNumber),ETag:String(p.ETag||''),Size:Number(p.Size)||0});
+        marker=page.IsTruncated?page.NextPartNumberMarker:undefined;
+      }while(marker!==undefined);
+      return json(res,200,{parts:all});
+    }
+    if(action==='signParts'){
+      const parts=Array.isArray(body.parts)?body.parts:[];
+      if(!parts.length||parts.length>4||parts.some(n=>!Number.isInteger(n)||n<1||n>10000)||new Set(parts).size!==parts.length)return json(res,400,{error:'Request 1 to 4 valid upload part numbers.'});
+      const urls=await Promise.all(parts.map(async partNumber=>({partNumber,url:await getSignedUrl(client,new UploadPartCommand({Bucket:bucket,Key:key,UploadId:uploadId,PartNumber:partNumber}),{expiresIn:900})})));
+      return json(res,200,{urls});
+    }
+    if(action==='complete'){
+      const parts=Array.isArray(body.parts)?body.parts:[];
+      if(!parts.length||parts.length>10000)return json(res,400,{error:'Upload parts are missing.'});
+      const normalized=parts.map(p=>({PartNumber:Number(p.PartNumber),ETag:String(p.ETag||'')})).sort((a,b)=>a.PartNumber-b.PartNumber);
+      if(normalized.some((p,i)=>!Number.isInteger(p.PartNumber)||p.PartNumber!==i+1||!/^"?[a-f0-9-]{8,100}"?$/i.test(p.ETag)))return json(res,400,{error:'Upload part confirmation is invalid.'});
+      await client.send(new CompleteMultipartUploadCommand({Bucket:bucket,Key:key,UploadId:uploadId,MultipartUpload:{Parts:normalized}}));
+      const head=await client.send(new HeadObjectCommand({Bucket:bucket,Key:key}));
+      if(!Number.isSafeInteger(Number(head.ContentLength))||Number(head.ContentLength)<1||Number(head.ContentLength)>MAX_VIDEO_BYTES)throw new Error('Uploaded video size could not be verified.');
+      return json(res,200,{key,size:Number(head.ContentLength),contentType:head.ContentType||'video/mp4'});
+    }
+    if(action==='abort'){await client.send(new AbortMultipartUploadCommand({Bucket:bucket,Key:key,UploadId:uploadId}));return json(res,200,{aborted:true})}
+    return json(res,400,{error:'Unknown upload action.'});
+  }catch(error){
+    const status=Number(error.status)||500;
+    if(status>=500)console.error('Video upload endpoint failed.');
+    return json(res,status,{error:status===500?'Secure video storage is not configured or the upload could not be completed.':error.message});
+  }
+}
+async function handleCourseVideoUrl(req,res){
+  if(!requireSameOrigin(req,res))return;
+  res.setHeader('Cache-Control','no-store, private');
+  let rate;try{rate=await enforceRateLimit(req,'course-video-url',60,60)}catch(_){return json(res,503,{error:'Video access security check is unavailable.'})}
+  if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfterSeconds));return json(res,429,{error:'Too many video requests. Wait briefly and retry.'})}
+  try{
+    const token=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,''),base=(process.env.SUPABASE_URL||'').replace(/\\/$/,''),anon=process.env.SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SECRET_KEY;
+    if(!token)return json(res,401,{error:'Sign in to watch this lesson.'});
+    if(!base||!anon||!secret)throw new Error('Supabase configuration is incomplete.');
+    const user=await getUser(token,base,anon);if(!user?.id)return json(res,401,{error:'Your session expired. Sign in again.'});
+    const lessonId=String(req.query?.lessonId||'');if(!/^[0-9a-f-]{36}$/i.test(lessonId))return json(res,400,{error:'Invalid lesson.'});
+    const lessonResponse=await dbRequest(base,secret,'course_videos?select=id,course_id,video_url,is_published&id=eq.'+encodeURIComponent(lessonId)+'&is_published=eq.true');
+    if(!lessonResponse.ok)return json(res,503,{error:'Could not verify this lesson.'});
+    const lesson=(await lessonResponse.json())[0];if(!lesson||typeof lesson.video_url!=='string'||!lesson.video_url.startsWith('r2://'))return json(res,404,{error:'Private video not found.'});
+    const key=lesson.video_url.slice(5);if(!validR2VideoKey(key))return json(res,404,{error:'Video reference is invalid.'});
+    const isOwner=String(user.email||'').toLowerCase()===OWNER_EMAIL;
+    if(!isOwner){
+      const now=new Date().toISOString();
+      const access=await dbRequest(base,secret,'course_entitlements?select=id&user_id=eq.'+encodeURIComponent(user.id)+'&course_id=eq.'+encodeURIComponent(lesson.course_id)+'&status=eq.active&or='+encodeURIComponent('(expires_at.is.null,expires_at.gt.'+now+')'));
+      if(!access.ok)return json(res,503,{error:'Could not verify course access.'});
+      if(!(await access.json()).length)return json(res,403,{error:'This lesson requires an active course purchase.'});
+      const course=await dbRequest(base,secret,'courses?select=id&id=eq.'+encodeURIComponent(lesson.course_id)+'&is_published=eq.true');
+      if(!course.ok||!(await course.json()).length)return json(res,404,{error:'Course is not available.'});
+    }
+    const {bucket,client}=r2Client(),{GetObjectCommand}=require('@aws-sdk/client-s3'),{getSignedUrl}=require('@aws-sdk/s3-request-presigner');
+    const url=await getSignedUrl(client,new GetObjectCommand({Bucket:bucket,Key:key,ResponseContentType:'video/mp4',ResponseContentDisposition:'inline'}),{expiresIn:900});
+    return json(res,200,{url,expiresIn:900});
+  }catch(error){console.error('Course video URL failed.');return json(res,500,{error:'Could not prepare a secure video stream. Please try again.'})}
+}
+
 function getReferralCookie(req) {
   const raw = String(req.headers.cookie || '');
   const match = raw.match(/(?:^|;\s*)lwa_ref=([A-Z0-9_-]{4,32})(?:;|$)/);
@@ -107,6 +211,8 @@ async function handleReferralReport(req, res) {
 module.exports = async (req, res) => {
   if (req.method === 'GET' && req.query?.ref) return handleReferralClick(req, res);
   if (req.method === 'GET' && req.query?.report) return handleReferralReport(req, res);
+  if (req.method === 'GET' && req.query?.lessonId) return handleCourseVideoUrl(req, res);
+  if (req.method === 'POST' && String(req.body?.action || '').startsWith('video-')) return handleVideoUpload(req, res);
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST, GET'); return json(res, 405, { error: 'Method not allowed' }); }
   if (!requireSameOrigin(req,res)) return;
   let rate;
