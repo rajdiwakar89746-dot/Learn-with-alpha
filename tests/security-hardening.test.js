@@ -28,7 +28,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/as restrictive/);
  const uploadApi=read('api/create-order.js'),videoApi=read('api/create-order.js');
  assert.match(uploadApi,/requireSameOrigin/);assert.match(uploadApi,/enforceRateLimit/);assert.match(uploadApi,/requireAAL2IfMFAEnrolled/);
- assert.match(uploadApi,/CreateMultipartUploadCommand/);assert.match(uploadApi,/video\/v1\/uploads/);assert.match(uploadApi,/createMuxPlaybackToken/);assert.match(uploadApi,/MUX_SIGNING_PRIVATE_KEY/);assert.match(uploadApi,/UploadPartCommand/);assert.match(uploadApi,/CompleteMultipartUploadCommand/);assert.match(uploadApi,/ListPartsCommand/);
+ assert.match(uploadApi,/CreateMultipartUploadCommand/);assert.match(uploadApi,/video\/v1\/uploads/);assert.match(uploadApi,/createMuxPlaybackToken/);assert.match(uploadApi,/MUX_SIGNING_PRIVATE_KEY/);assert.match(uploadApi,/RSA-SHA256/);assert.match(uploadApi,/alg:'RS256'/);assert.match(uploadApi,/UploadPartCommand/);assert.match(uploadApi,/CompleteMultipartUploadCommand/);assert.match(uploadApi,/ListPartsCommand/);
  assert.match(videoApi,/requireSameOrigin/);assert.match(videoApi,/enforceRateLimit/);assert.match(videoApi,/course_entitlements/);assert.match(videoApi,/expires_at/);assert.match(videoApi,/getSignedUrl/);
  assert.match(admin,/r2:\/\/courses\//);assert.match(admin,/mux-create/);assert.match(admin,/videoUploadApi/);assert.match(admin,/UpChunk/);
  assert.ok(student.includes('api/create-order?lessonId='));assert.match(student,/createElement\('video'\)/);assert.match(student,/player\.mux\.com/);
