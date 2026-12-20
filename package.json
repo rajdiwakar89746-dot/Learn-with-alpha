@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "razorpay": "2.9.8"
+    "razorpay": "2.9.8",
+    "@aws-sdk/client-s3": "3.750.0",
+    "@aws-sdk/s3-request-presigner": "3.750.0"
   },
   "overrides": {
     "axios": "1.22.0"
