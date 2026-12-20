@@ -2000,4 +2000,192 @@ html body #tg{height:14px}
 html body #tb #b0.on{background:color-mix(in srgb,#2962ff 20%,transparent);color:#5b8cff;box-shadow:inset 3px 0 0 #2962ff}
 html body #tb #b0 svg,html body #tb #b0 svg *{stroke:currentColor}
 </style>
+<style id="acp-css">
+#acp{position:fixed;inset:0;z-index:80;display:none;background:var(--bg);color:var(--tx);font-variant-numeric:tabular-nums}
+#acp.on{display:flex;flex-direction:column;animation:acpin .18s ease}
+@keyframes acpin{from{opacity:0;transform:translateY(14px)}}
+#acp .acs{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);padding:max(14px,env(safe-area-inset-top,0px)) 0 max(8px,env(safe-area-inset-bottom,0px))}
+#acp svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#acp button{width:auto;height:auto;display:inline-flex;align-items:center;justify-content:center;font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#acp .ach{display:flex;align-items:center;justify-content:space-between;padding:6px 20px 0;position:relative}
+#acp .act{font-size:25px;font-weight:700;letter-spacing:.1px;gap:8px;padding:6px 0;color:color-mix(in srgb,var(--tx) 88%,transparent)}
+#acp .act svg{width:20px;height:20px;color:var(--mu)}
+#acp .acx{width:40px;height:40px;border-radius:10px;color:var(--tx)}
+#acp .acx svg{width:26px;height:26px;stroke-width:1.5}
+#acp .acx:hover,#acp .act:hover{background:var(--hv)}
+#acp .acrp{font-size:10px;font-weight:700;letter-spacing:.6px;padding:2px 7px;border-radius:5px;background:rgba(255,122,26,.18);color:#ff7a1a;margin-left:8px;vertical-align:middle}
+#acp .acpill{margin:16px 20px 0;display:flex;align-items:center;border:1.5px solid var(--bd);border-radius:999px;height:50px;align-self:flex-start;max-width:calc(100% - 40px);overflow:hidden}
+#acp .acpill .nm{padding:0 6px 0 18px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+#acp .acpill b{font-size:16px;font-weight:600;padding:0 4px 0 6px;white-space:nowrap}
+#acp .acpill small{font-size:12px;font-weight:600;letter-spacing:.3px;margin-right:4px}
+#acp .acpill .chev{width:16px;height:16px;margin:0 12px 0 4px}
+#acp .acpill .sep{width:1.5px;align-self:stretch;margin:10px 0;background:var(--bd)}
+#acp .acpill .eye{width:50px;height:50px;color:var(--mu)}
+#acp .acpill .eye svg{width:24px;height:24px}
+#acp .acg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 6px;padding:22px 16px 6px 20px}
+#acp .acg>div{min-width:0}
+#acp .acg span{display:flex;align-items:center;gap:4px;color:var(--mu);font-size:12px;white-space:nowrap}
+#acp .acg span i{width:13px;height:13px;border-radius:50%;background:var(--mu);color:var(--bg);font:700 9px/13px Georgia,serif;text-align:center;font-style:normal;flex:none;cursor:pointer}
+#acp .acg b{display:block;font-size:17px;font-weight:700;margin-top:3px;white-space:nowrap}
+#acp .actabs{display:flex;gap:8px;padding:14px 20px 10px;overflow-x:auto;scrollbar-width:none;flex:none}
+#acp .actabs::-webkit-scrollbar{display:none}
+#acp .actabs button{flex:none;height:42px;padding:0 18px;border-radius:999px;background:var(--hv);color:color-mix(in srgb,var(--tx) 78%,transparent);font-size:15px;font-weight:500;transition:background .12s}
+#acp .actabs button.on{background:var(--tx);color:var(--bg)}
+#acp .acb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 20px 16px}
+#acp .acem{height:100%;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding-bottom:60px}
+#acp .acem b{font-size:25px;font-weight:700;color:color-mix(in srgb,var(--tx) 85%,transparent)}
+#acp .acem span{font-size:17px;color:color-mix(in srgb,var(--tx) 70%,transparent)}
+#acp .acr{padding:12px 0;border-bottom:1px solid var(--bd);position:relative}
+#acp .acr1{display:flex;align-items:center;gap:8px;font-size:15px}
+#acp .acr1 .pl{margin-left:auto;font-weight:700}
+#acp .acr2{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mu);margin-top:5px}
+#acp .acr2 span{white-space:nowrap}
+#acp .bdg{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.3px}
+#acp .bdg.l{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
+#acp .bdg.s{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}
+#acp .acr .xb{height:28px!important;padding:0 12px!important;margin-top:8px;border:1px solid var(--bd)!important;border-radius:7px;font-size:12px;font-weight:600}
+#acp .acr .xb:hover{background:var(--hv)}
+#acp .acmu{color:var(--mu)}
+#acp .acstat{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding:18px 4px 8px}
+#acp .acstat span{font-size:17px;color:color-mix(in srgb,var(--tx) 85%,transparent)}
+#acp .acstat b{display:block;font-size:26px;font-weight:700;margin-top:8px;white-space:nowrap}
+#acp .acstat b small{font-size:16px;font-weight:500;margin-left:6px}
+#acp .acph{display:flex;align-items:center;justify-content:space-between;margin:26px 4px 6px}
+#acp .acph b{font-size:26px}
+#acp .lgd{display:inline-flex;align-items:center;gap:8px;font-size:15px;padding:6px 10px;border-radius:8px;background:var(--hv);margin:6px 0 0 2px}
+#acp .lgd i{width:11px;height:11px;border-radius:50%;background:#2962ff}
+#acp .lgd b{color:#4c8dff;font-weight:500}
+#acp svg.chart{stroke:none;fill:none;width:100%;height:auto;display:block;margin-top:-4px}
+#acp .chart text{fill:var(--tx);font-size:11.5px}
+#acp .ddm{position:absolute;left:20px;top:52px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:5px;z-index:3;min-width:220px;display:none}
+#acp .ddm.on{display:block}
+#acp .ddm button{width:100%;justify-content:flex-start;height:40px;padding:0 12px;border-radius:7px;font-size:14px}
+#acp .ddm button:hover{background:var(--hv)}
+.msk{filter:none}
+@media(min-width:700px){
+#acp.on{align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+#acp .acs{flex:none;width:560px;max-width:94vw;height:min(92vh,860px);border:1px solid var(--bd);border-radius:16px;padding-top:18px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+}
+/* settings dialog: Account tab */
+#dbd .tbs{flex-wrap:wrap;row-gap:2px}
+#dbd .acu{display:flex;align-items:center;gap:12px;margin:8px 0 12px}
+#dbd .acu .ava{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#2962ff,#00d1b2);color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px;flex:none}
+#dbd .acu small{display:block;color:var(--mu);margin-top:2px}
+#dbd .acbtn{width:auto!important;height:38px!important;padding:0 18px!important;border-radius:8px;font-weight:600;font-size:13px;border:1px solid var(--bd);display:inline-flex!important;align-items:center;justify-content:center}
+#dbd .acbtn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+#dbd .acbtn:hover{filter:brightness(1.12)}
+#dbd .acrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+</style>
+<script>
+/* ===== Account panel (TradingView-style Paper Trading) + Login in Settings =====
+   Baad me apni website se login jodne ke liye:
+   1) window.ALPHA_LOGIN = async()=>{ ...apna login... ; return {name:'Raj'} }  (ya sirf naam string)
+   2) ya login ke baad window.alphaAccount.setUser({name:'Raj'}) call karein
+   Abhi Login dabane par seedha Paper Trading panel khulta hai. */
+(function(){try{
+const $=s=>document.querySelector(s);
+const LSg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}},LSd=k=>{try{localStorage.removeItem(k)}catch(_){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const F=(n,d=2)=>{const v=Number(n)||0;return(v<0?'\u2212':'')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const SG=n=>(n>0?'+':'')+F(n);
+const col=n=>n>0?'var(--up)':n<0?'var(--dn)':'var(--tx)';
+const TIME=t=>new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const DAY=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const SVG={chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+off:'<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0112 6c5 0 8.5 4 9.5 6a14 14 0 01-3 3.6M6.5 7.6A14 14 0 002.5 12c1 2 4.5 6 9.5 6 1.3 0 2.5-.3 3.6-.8M9.9 9.9a3 3 0 004.2 4.2"/></svg>',
+on:'<svg viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>'};
+const TABS=['Positions','Orders','Order history','Balance history','Activity log','Trade history','Analytics'];
+const TIPS={'Available funds':'Funds free to open new positions.','Account margin':'Margin locked by your open positions.','Margin buffer':'Share of equity that is not locked as margin.'};
+let tab='Positions',hide=LSg('acp_hide')=='1',isOpen=0,last='',timer=null,user=null;
+try{user=JSON.parse(LSg('alpha_user')||'null')}catch(_){}
+if(!user&&window.ALPHA_USER)user=typeof window.ALPHA_USER=='object'?window.ALPHA_USER:{name:String(window.ALPHA_USER)};
+const uname=()=>user&&user.name?String(user.name):'Guest';
+const M=t=>hide?'\u2022\u2022\u2022\u2022':t;
+
+const snap=()=>{const L=D.length?D[D.length-1].c:0;let up=0,mg=0;PT.pos.forEach(p=>{mg+=p.m;if(p.sy==sy&&L)up+=(L-p.e)*p.q*p.s});
+const real=PT.hist.reduce((a,h)=>a+h.pnl,0),eq=PT.bal+mg+up;return{L,up,mg,real,eq,av:PT.bal,buf:eq>0?Math.max(0,(eq-mg)/eq*100):0}};
+
+const empty=()=>'<div class="acem"><b>Nothing to show yet</b><span>Your account activity will appear here.</span></div>';
+const side=s=>s>0?'BUY':'SELL';
+const rowsPos=()=>{if(!PT.pos.length)return empty();const S=snap();return PT.pos.map((p,i)=>{const cur=p.sy==sy?S.L:0,pl=cur?(cur-p.e)*p.q*p.s:0,pc=p.m?pl/p.m*100:0;
+return`<div class="acr"><div class="acr1"><b>${esc(p.sy)}</b><span class="bdg ${p.s>0?'l':'s'}">${p.s>0?'LONG':'SHORT'} ${p.lv}x</span><span class="pl" style="color:${col(pl)}">${M(cur?SG(pl)+' ('+SG(pc)+'%)':'\u2014')}</span></div>
+<div class="acr2"><span>Qty ${p.q.toFixed(4)}</span><span>Entry ${fm(p.e)}</span><span>${cur?'Last '+fm(cur):'Open on '+esc(p.sy)}</span></div>
+<div class="acr2"><span>Margin ${M(F(p.m))}</span><span>SL ${p.sl?fm(p.sl):'\u2014'}</span><span>TP ${p.tp?fm(p.tp):'\u2014'}</span></div>
+<button class="xb" data-close="${i}">Close position</button></div>`}).join('')};
+const rowsOrd=()=>{const o=PT.ord||[];if(!o.length)return empty();return o.map((x,i)=>`<div class="acr"><div class="acr1"><b>${esc(x.sy)}</b><span class="bdg ${x.s>0?'l':'s'}">${side(x.s)}</span><span class="acmu">${esc(x.ty)}</span><span class="pl">${fm(x.px)}</span></div>
+<div class="acr2"><span>Size ${M(F(x.sz))}</span><span>${x.lv}x</span><span>SL ${x.sl?fm(x.sl):'\u2014'} \u00b7 TP ${x.tp?fm(x.tp):'\u2014'}</span></div><button class="xb" data-co="${i}">Cancel order</button></div>`).join('')};
+const rowsOH=()=>{const h=PT.hist;if(!h.length)return empty();return h.map(x=>`<div class="acr"><div class="acr1"><b>${esc(x.sy)}</b><span class="bdg ${x.s>0?'s':'l'}">${side(-x.s)}</span><span class="acmu">Market \u00b7 ${esc(x.why||'')}</span><span class="pl">${fm(x.x)}</span></div>
+<div class="acr2"><span>Filled</span><span>Close of ${x.s>0?'long':'short'} ${x.lv}x</span><span>${TIME(x.t)}</span></div></div><div class="acr"><div class="acr1"><b>${esc(x.sy)}</b><span class="bdg ${x.s>0?'l':'s'}">${side(x.s)}</span><span class="acmu">Market \u00b7 Entry</span><span class="pl">${fm(x.e)}</span></div><div class="acr2"><span>Filled</span><span></span><span></span></div></div>`).join('')};
+const rowsBal=()=>{const h=PT.hist;if(!h.length)return empty();const S=snap(),mg=S.mg;let run=PT.bal+mg-S.real;const out=[];const asc=h.slice().reverse();
+asc.forEach(x=>{run+=x.pnl;out.push({x,b:run})});
+return out.reverse().map(({x,b})=>`<div class="acr"><div class="acr1"><b>Realized PnL</b><span class="acmu">${esc(x.sy)} \u00b7 ${esc(x.why||'')}</span><span class="pl" style="color:${col(x.pnl)}">${M(SG(x.pnl))}</span></div><div class="acr2"><span>Balance ${M(F(b))}</span><span>${TIME(x.t)}</span></div></div>`).join('')};
+const rowsLog=()=>{const ev=[];(PT.ord||[]).forEach(o=>ev.push({t:Infinity,h:`Order placed: ${esc(o.ty)} ${side(o.s)} ${esc(o.sy)} @ ${fm(o.px)}`}));
+PT.pos.forEach(p=>ev.push({t:Infinity,h:`Position open: ${p.s>0?'LONG':'SHORT'} ${esc(p.sy)} ${p.lv}x @ ${fm(p.e)}`}));
+PT.hist.forEach(x=>ev.push({t:x.t,h:`Position closed (${esc(x.why||'')}): ${x.s>0?'LONG':'SHORT'} ${esc(x.sy)} @ ${fm(x.x)}`,p:x.pnl}));
+if(!ev.length)return empty();return ev.map(e=>`<div class="acr"><div class="acr1" style="font-size:14px">${e.h}${e.p!=null?`<span class="pl" style="color:${col(e.p)}">${M(SG(e.p))}</span>`:''}</div><div class="acr2"><span>${e.t===Infinity?'Now':TIME(e.t)}</span></div></div>`).join('')};
+const rowsTH=()=>{const h=PT.hist;if(!h.length)return empty();return h.map(x=>`<div class="acr"><div class="acr1"><b>${esc(x.sy)}</b><span class="bdg ${x.s>0?'l':'s'}">${x.s>0?'LONG':'SHORT'} ${x.lv}x</span><span class="pl" style="color:${col(x.pnl)}">${M(SG(x.pnl))}</span></div><div class="acr2"><span>${fm(x.e)} \u2192 ${fm(x.x)}</span><span>${esc(x.why||'')}</span><span>${TIME(x.t)}</span></div></div>`).join('')};
+
+function perf(){const h=PT.hist.slice().reverse();if(!h.length)return'';let c=0;const pts=h.map(x=>{c+=x.pnl;return{v:c,t:x.t}});
+const W=360,H=250,pl=12,pr=86,pt=10,pb=30,iw=W-pl-pr,ih=H-pt-pb;let mn=Math.min(0,...pts.map(p=>p.v)),mx=Math.max(0,...pts.map(p=>p.v));if(mx==mn)mx=mn+1;
+const raw=(mx-mn)/5,mag=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw)||mag*10,lo=Math.floor(mn/st+1e-9)*st,hi=Math.ceil(mx/st-1e-9)*st;
+const X=i=>pl+(pts.length<2?iw/2:i*iw/(pts.length-1)),Y=v=>pt+(hi-v)/(hi-lo)*ih;
+let grid='';for(let v=lo,k=0;v<=hi+st/2&&k<12;v+=st,k++){const y=Y(v);grid+=`<line x1="${pl}" x2="${W-pr+4}" y1="${y}" y2="${y}" stroke="${Math.abs(v)<st/1e6?'var(--mu)':'var(--bd)'}" stroke-width="1" ${Math.abs(v)<st/1e6?'':'stroke-dasharray="1 5" stroke-linecap="round"'}/><text x="${W-pr+14}" y="${y+4}">${F(v)}</text>`}
+const line=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(p.v).toFixed(1)).join(' '),z=Y(0).toFixed(1);
+const area=pts.length>1?`<path d="${line} L${X(pts.length-1).toFixed(1)},${z} L${X(0).toFixed(1)},${z}Z" fill="url(#acg)"/>`:'';
+const dots=pts.length<=60?pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.6" fill="#2962ff"/>`).join(''):'';
+const lp=pts[pts.length-1],ly=Y(lp.v),lx=X(pts.length-1);
+const d0=DAY(pts[0].t),d1=DAY(lp.t),xl=d0==d1?`<text x="${W/2-pr/2}" y="${H-8}" text-anchor="middle">${d0}</text>`:`<text x="${pl}" y="${H-8}">${d0}</text><text x="${W-pr}" y="${H-8}" text-anchor="end">${d1}</text>`;
+return`<svg class="chart" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="acg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2962ff" stop-opacity=".32"/><stop offset="1" stop-color="#2962ff" stop-opacity=".05"/></linearGradient></defs>${grid}${area}<path d="${line}" fill="none" stroke="#2962ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="5" fill="var(--bg)" stroke="#2962ff" stroke-width="2"/><rect x="${W-pr+8}" y="${ly-10}" width="76" height="20" rx="4" fill="#2962ff"/><text x="${W-pr+46}" y="${ly+4}" text-anchor="middle" style="fill:#fff">${F(lp.v)}</text>${xl}</svg>`}
+const rowsAn=()=>{const h=PT.hist;if(!h.length)return empty();const w=h.filter(x=>x.pnl>0).length,gp=h.filter(x=>x.pnl>0).reduce((a,x)=>a+x.pnl,0),gl=-h.filter(x=>x.pnl<0).reduce((a,x)=>a+x.pnl,0),pf=gl>0?(gp/gl).toFixed(3):gp>0?'\u221e':'0.000',tot=h.reduce((a,x)=>a+x.pnl,0);
+return`<div class="acstat"><div><span>Profitable trades</span><b>${(w/h.length*100).toFixed(2)}% <small class="acmu">${w}/${h.length}</small></b></div><div><span>Profit factor</span><b>${pf}</b></div></div>
+<div class="acph"><b>Performance</b></div><div class="lgd"><i></i>Cumulative PnL <b style="color:${tot<0?'#4c8dff':'#4c8dff'}">${M(F(tot))}</b></div>${perf()}`};
+const BODY={'Positions':rowsPos,'Orders':rowsOrd,'Order history':rowsOH,'Balance history':rowsBal,'Activity log':rowsLog,'Trade history':rowsTH,'Analytics':rowsAn};
+
+function build(){if($('#acp'))return;const d=document.createElement('div');d.id='acp';
+d.innerHTML=`<div class="acs"><div class="ach"><button class="act" id="acT">Paper Trading${SVG.chev}<span class="acrp" id="acR" style="display:none">REPLAY</span></button><button class="acx" id="acX" aria-label="Close">${SVG.x}</button>
+<div class="ddm" id="acM"><button data-m="add">+ Add demo money (10,000)</button><button data-m="rst">Reset account</button></div></div>
+<div class="acpill"><span class="nm" id="acN"></span><b id="acE"></b><small>USDT</small>${SVG.chev.replace('<svg','<svg class="chev"')}<i class="sep"></i><button class="eye" id="acY" aria-label="Hide balances"></button></div>
+<div class="acg" id="acS"></div><div class="actabs" id="acB">${TABS.map(t=>`<button data-t="${t}">${t}</button>`).join('')}</div><div class="acb" id="acC"></div></div>`;
+document.body.appendChild(d);
+$('#acX').onclick=close;$('#acT').onclick=e=>{e.stopPropagation();$('#acM').classList.toggle('on')};
+d.addEventListener('click',e=>{if(!e.target.closest('#acT,#acM'))$('#acM').classList.remove('on')});
+$('#acM').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$('#acM').classList.remove('on');
+if(b.dataset.m=='add'){PT.bal+=1e4;ptS();toast('+10,000 added')}else if(confirm('Reset demo account to 10,000 USDT?')){PT.bal=1e4;PT.pos=[];PT.hist=[];PT.ord=[];ptS();try{req()}catch(_){}}render(1)};
+$('#acY').onclick=()=>{hide=!hide;LSs('acp_hide',hide?'1':'0');render(1)};
+$('#acB').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;render(1);b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
+$('#acS').onclick=e=>{const i=e.target.closest('i[data-tip]');if(i)toast(i.dataset.tip)};
+$('#acC').onclick=e=>{const c=e.target.closest('[data-close]'),o=e.target.closest('[data-co]');
+if(c){const i=+c.dataset.close,p=PT.pos[i];if(!p)return;if(p.sy!=sy){toast('Chart par '+p.sy+' kholiye, phir close kijiye');return}ptRec(p,D[N-1].c,'Manual');PT.pos.splice(i,1);ptS();try{ptU();req()}catch(_){}render(1)}
+else if(o){(PT.ord||[]).splice(+o.dataset.co,1);ptS();try{ptU();req()}catch(_){}render(1)}};
+document.addEventListener('keydown',e=>{if(isOpen&&e.key=='Escape')close()})}
+
+function render(force){if(!isOpen)return;const S=snap();
+$('#acR').style.display=PSAVE?'inline-block':'none';$('#acN').textContent=uname();$('#acE').textContent=M(F(S.eq));
+$('#acY').innerHTML=hide?SVG.off:SVG.on;
+const stat=(l,v,c,tip)=>`<div><span>${l}${tip?`<i data-tip="${TIPS[l]}">i</i>`:''}</span><b${c?` style="color:${c}"`:''}>${M(v)}</b></div>`;
+$('#acS').innerHTML=stat('Unrealized PnL',F(S.up),S.up?col(S.up):'')+stat('Equity',F(S.eq))+stat('Available funds',F(S.av),'',1)+stat('Realized PnL',F(S.real),S.real?col(S.real):'')+stat('Account margin',F(S.mg),'',1)+`<div><span>Margin buffer<i data-tip="${TIPS['Margin buffer']}">i</i></span><b>${hide?'\u2022\u2022\u2022\u2022':S.buf.toFixed(2)+'%'}</b></div>`;
+$('#acB').querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
+const html=BODY[tab]();const sig=tab+'|'+hide+'|'+html;if(force||sig!=last){last=sig;$('#acC').innerHTML=html}}
+
+function open_(){build();isOpen=1;last='';$('#acp').classList.add('on');render(1);clearInterval(timer);timer=setInterval(()=>render(0),1000)}
+function close(){isOpen=0;clearInterval(timer);const p=$('#acp');if(p)p.classList.remove('on')}
+function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify(user));else LSd('alpha_user');if(isOpen)render(1)}
+window.alphaAccount={open:open_,close,setUser,get user(){return user}};
+
+/* ---- Settings dialog me "Account" tab + Login button ---- */
+function addTab(){const dbd=$('#dbd'),bar=dbd&&dbd.querySelector('.tbs');if(!bar||dbd.querySelector('[data-t="Account"]'))return;
+const panes=[...dbd.querySelectorAll('.tp')];const nm=uname(),ini=esc(nm.trim().charAt(0).toUpperCase()||'G');
+const btn=document.createElement('button');btn.dataset.tb='Account';btn.textContent='Account';bar.appendChild(btn);
+const p=document.createElement('div');p.className='tp';p.dataset.t='Account';p.style.display='none';
+p.innerHTML=`<div class="acu"><div class="ava">${ini}</div><div><b>${esc(nm)}</b><small>${user?'Logged in':'Not logged in'}</small></div></div>
+<div class="acrow"><button class="acbtn pri" id="acLogin">${user?'Open Account':'Login'}</button>${user?'<button class="acbtn" id="acOut">Logout</button>':''}</div>
+<div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics.</div>`;
+(panes.length?panes[panes.length-1]:bar).after(p);
+btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn))};
+p.querySelector('#acLogin').onclick=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}
+const ok=$('#dok');if(ok)ok.click();open_()};
+const lo=p.querySelector('#acOut');if(lo)lo.onclick=()=>{setUser(null);const ok=$('#dok');if(ok)ok.click();toast('Logged out')}}
+const dbd0=$('#dbd');if(dbd0){new MutationObserver(()=>{if(dbd0.querySelector('.tbs [data-tb="Symbol"]')&&dbd0.querySelector('.tbs [data-tb="Alpha"]'))try{addTab()}catch(_){}}).observe(dbd0,{childList:true})}
+}catch(err){console.error('account panel',err)}})();
+</script>
 </body></html>
