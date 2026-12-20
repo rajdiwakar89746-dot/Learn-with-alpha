@@ -38,7 +38,7 @@ For Preview deployments, add the exact preview origin only if you intend to test
 
 ## Upload and playback behavior
 
-- Admin uploads MP4 files using multipart chunks (64 MiB each) directly from the browser to R2.
+- Admin uploads MP4 files using multipart chunks (64 MiB each) directly from the browser to R2. If the browser or network interrupts the upload, selecting the same file again resumes using already completed R2 parts.
 - The R2 bucket stays private. The database stores only an `r2://courses/{courseId}/{slot}/{uuid}.mp4` object reference.
 - Student playback requests a short-lived signed URL from the server. The server verifies the Supabase user, published lesson, active course entitlement and expiry before issuing it.
 - Signed playback URLs expire after 15 minutes. Refresh the lesson page if a URL expires during a long pause.
