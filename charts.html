@@ -1423,6 +1423,19 @@ ct=$('#c_ct').value;LG=+$('#c_l').checked;PC=+$('#c_p').checked;$('#lgb').classL
 const t2=$('#c_th').value,r=document.documentElement;if(r.dataset.theme!=t2){r.dataset.theme=t2;SV_('tvth',t2)}
 AI.vo=+$('#c_av').checked;magnet=$('#c_mg').checked;$('#mg').classList.toggle('on',magnet);if($('#c_z').value)$('#psz').value=$('#c_z').value;if($('#c_v').value)$('#plv').value=$('#c_v').value;
 csApply(CS);SV_('tvcs',JSON.stringify(CS));rpV();lgc='';window.V8.apply()});
+/* Account tab: add it directly when Settings opens, independent of observer timing. */
+if(!dbd.querySelector('[data-t="Account"]')){
+ const bar=dbd.querySelector('.tbs');
+ if(bar){
+  const btn=document.createElement('button');btn.dataset.tb='Account';btn.textContent='Account';bar.appendChild(btn);
+  const p=document.createElement('div');p.className='tp';p.dataset.t='Account';p.style.display='none';
+  p.innerHTML=`<div class="acu"><div class="ava">G</div><div><b>Guest</b><small>Not logged in</small></div></div>
+  <div class="acrow"><button class="acbtn pri" id="acLogin">Login</button></div>
+  <div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics.</div>`;
+  const panes=[...dbd.querySelectorAll('.tp')];(panes.length?panes[panes.length-1]:bar).after(p);
+  renderAccountTab(p);
+ }
+}
 $('#c_th').value=th;const tab=n=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t==n?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x.dataset.tb==n))};
 dbd.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>tab(b.dataset.tb));tab('Symbol')}
 $('#cs').onclick=csFull;$('#csb').onclick=csFull;
