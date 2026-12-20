@@ -69,7 +69,7 @@ This branch adds Mux as an alternative to R2 for course videos. Mux's published 
 - `MUX_SIGNING_KEY_ID`
 - `MUX_SIGNING_PRIVATE_KEY`
 
-Create an API access token and a signing key in the Mux dashboard. Keep all four values server-side in Vercel only. Never place them in HTML, GitHub, browser code, or chat. Add them to the Preview environment first; do not add them to Production until the owner explicitly approves a production rollout.
+Create an API access token and a signing key in the Mux dashboard. Keep all four values server-side in Vercel only. The signing private key should be stored in its original base64-encoded form returned by Mux. Never place them in HTML, GitHub, browser code, or chat. Add them to the Preview environment first; do not add them to Production until the owner explicitly approves a production rollout.
 
 ### Upload and playback
 
