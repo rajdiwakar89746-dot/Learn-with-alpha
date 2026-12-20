@@ -41,6 +41,13 @@ async function requireVideoOwner(req){
   if(!(await requireAAL2IfMFAEnrolled(token,base,anon)))throw Object.assign(new Error('Complete owner MFA verification before uploading videos.'),{status:403});
   return {user,base,secret};
 }
+function requireVideoReadOrigin(req,res){
+  const origin=req.headers.origin,host=String(req.headers.host||'').toLowerCase(),site=String(req.headers['sec-fetch-site']||'').toLowerCase();
+  if(site==='cross-site'||!host){res.status(403).json({error:'Same-origin video request required.'});return false}
+  if(origin)return requireSameOrigin(req,res);
+  if(req.headers['x-lwa-client']!=='student'){res.status(403).json({error:'Same-origin video request required.'});return false}
+  return true;
+}
 function validR2VideoKey(key){return typeof key==='string'&&/^courses\/[0-9a-f-]{36}\/(?:[1-9]|[12][0-9]|30)\/[0-9a-f-]{36}\.mp4$/i.test(key)}
 async function handleVideoUpload(req,res){
   if(!requireSameOrigin(req,res))return;
@@ -96,7 +103,7 @@ async function handleVideoUpload(req,res){
   }
 }
 async function handleCourseVideoUrl(req,res){
-  if(!requireSameOrigin(req,res))return;
+  if(!requireVideoReadOrigin(req,res))return;
   res.setHeader('Cache-Control','no-store, private');
   let rate;try{rate=await enforceRateLimit(req,'course-video-url',60,60)}catch(_){return json(res,503,{error:'Video access security check is unavailable.'})}
   if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfterSeconds));return json(res,429,{error:'Too many video requests. Wait briefly and retry.'})}
@@ -120,8 +127,8 @@ async function handleCourseVideoUrl(req,res){
       if(!course.ok||!(await course.json()).length)return json(res,404,{error:'Course is not available.'});
     }
     const {bucket,client}=r2Client(),{GetObjectCommand}=require('@aws-sdk/client-s3'),{getSignedUrl}=require('@aws-sdk/s3-request-presigner');
-    const url=await getSignedUrl(client,new GetObjectCommand({Bucket:bucket,Key:key,ResponseContentType:'video/mp4',ResponseContentDisposition:'inline'}),{expiresIn:900});
-    return json(res,200,{url,expiresIn:900});
+    const url=await getSignedUrl(client,new GetObjectCommand({Bucket:bucket,Key:key,ResponseContentType:'video/mp4',ResponseContentDisposition:'inline'}),{expiresIn:3600});
+    return json(res,200,{url,expiresIn:3600});
   }catch(error){console.error('Course video URL failed.');return json(res,500,{error:'Could not prepare a secure video stream. Please try again.'})}
 }
 
