@@ -175,12 +175,13 @@ function createMuxPlaybackToken(playbackId){
   let privateKey=process.env.MUX_SIGNING_PRIVATE_KEY||'';
   if(!keyId||!privateKey)throw new Error('Mux signed playback keys are not configured.');
   privateKey=privateKey.replace(/\\n/g,'\n');
+  if(!privateKey.includes('BEGIN'))privateKey=Buffer.from(privateKey,'base64').toString('utf8');
   const b64=value=>Buffer.from(value).toString('base64url');
-  const header=b64(JSON.stringify({alg:'ES256',typ:'JWT',kid:keyId}));
+  const header=b64(JSON.stringify({alg:'RS256',typ:'JWT'}));
   const now=Math.floor(Date.now()/1000);
-  const payload=b64(JSON.stringify({sub:playbackId,aud:'v',iat:now,exp:now+3600}));
+  const payload=b64(JSON.stringify({sub:playbackId,aud:'v',kid:keyId,iat:now,exp:now+21600}));
   const input=header+'.'+payload;
-  const signature=crypto.sign('sha256',Buffer.from(input),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
+  const signature=crypto.sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
   return input+'.'+signature;
 }
 async function handleCourseVideoUrl(req,res){
