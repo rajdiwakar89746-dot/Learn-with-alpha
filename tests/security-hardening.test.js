@@ -31,7 +31,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(uploadApi,/CreateMultipartUploadCommand/);assert.match(uploadApi,/UploadPartCommand/);assert.match(uploadApi,/CompleteMultipartUploadCommand/);assert.match(uploadApi,/ListPartsCommand/);
  assert.match(videoApi,/requireSameOrigin/);assert.match(videoApi,/enforceRateLimit/);assert.match(videoApi,/course_entitlements/);assert.match(videoApi,/expires_at/);assert.match(videoApi,/getSignedUrl/);
  assert.match(admin,/r2:\/\/courses\//);assert.match(admin,/videoUploadApi/);assert.match(admin,/listParts/);
- assert.match(student,/api\/create-order\\?lessonId=/);assert.match(student,/createElement\('video'\)/);
+ assert.ok(student.includes('api/create-order?lessonId='));assert.match(student,/createElement\('video'\)/);
  const videoPkg=JSON.parse(read('package.json'));assert.equal(videoPkg.dependencies['@aws-sdk/client-s3'],'3.750.0');assert.equal(videoPkg.dependencies['@aws-sdk/s3-request-presigner'],'3.750.0');
  const report=read('api/daily-trade-report.js');
  assert.ok(report.indexOf('if(!token)return json(res,401') < report.indexOf('if(!base||!secret||!publishable)'));
