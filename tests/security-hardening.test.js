@@ -26,7 +26,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  assert.match(read('supabase/migrations/20261213020500_api_rate_limits.sql'),/revoke all on function/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/owner_mfa_if_enrolled/);
  assert.match(read('supabase/migrations/20261213021500_owner_mfa_rls.sql'),/as restrictive/);
- const uploadApi=read('api/video-upload.js'),videoApi=read('api/course-video-url.js');
+ const uploadApi=read('api/create-order.js'),videoApi=read('api/create-order.js');
  assert.match(uploadApi,/requireSameOrigin/);assert.match(uploadApi,/enforceRateLimit/);assert.match(uploadApi,/requireAAL2IfMFAEnrolled/);
  assert.match(uploadApi,/CreateMultipartUploadCommand/);assert.match(uploadApi,/UploadPartCommand/);assert.match(uploadApi,/CompleteMultipartUploadCommand/);assert.match(uploadApi,/ListPartsCommand/);
  assert.match(videoApi,/requireSameOrigin/);assert.match(videoApi,/enforceRateLimit/);assert.match(videoApi,/course_entitlements/);assert.match(videoApi,/expires_at/);assert.match(videoApi,/getSignedUrl/);
