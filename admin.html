@@ -89,7 +89,7 @@
   let toastTimer;
   let recoveryMode=window.location.hash.includes('type=recovery');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const safeLessonUrl=value=>{if(!value)return null;const raw=String(value).trim();if(/^r2:\/\/courses\/[0-9a-f-]{36}\/[1-9]|[12][0-9]|30\/[0-9a-f-]{36}\.mp4$/i.test(raw))return raw;try{const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password)return false;return ['youtube.com','www.youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com','www.youtube-nocookie.com','vimeo.com','player.vimeo.com'].includes(u.hostname.toLowerCase())?u.toString():false}catch{return false}};
+  const safeLessonUrl=value=>{if(!value)return null;const raw=String(value).trim();if(/^r2:\/\/courses\/[0-9a-f-]{36}\/(?:[1-9]|[12][0-9]|30)\/[0-9a-f-]{36}\.mp4$/i.test(raw))return raw;try{const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password)return false;return ['youtube.com','www.youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com','www.youtube-nocookie.com','vimeo.com','player.vimeo.com'].includes(u.hostname.toLowerCase())?u.toString():false}catch{return false}};
   const safeThumbnailUrl=value=>{if(!value)return null;try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=2048?u.toString():false}catch{return false}};
   const fmt=v=>Number(v||0).toLocaleString('en-IN');
   const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
@@ -211,38 +211,52 @@
     if(file.size<1||file.size>20*1024*1024*1024){msg('videoUploadStatus','Video must be smaller than 20 GB.');return}
     if(file.type&&file.type!=='video/mp4'){msg('videoUploadStatus','Only MP4 videos are supported.');return}
     if(!file.name.toLowerCase().endsWith('.mp4')){msg('videoUploadStatus','Choose an .mp4 file.');return}
-    button.disabled=true;button.textContent='Preparing secure upload…';$('videoUploadProgress').style.display='block';$('videoUploadProgress').value=0;msg('videoUploadStatus','Starting multipart upload…');
+    button.disabled=true;button.textContent='Preparing secure upload…';$('videoUploadProgress').style.display='block';$('videoUploadProgress').value=0;msg('videoUploadStatus','Starting or resuming multipart upload…');
     let upload=null;
+    const resumeKey='lwa-r2-upload:'+courseId+':'+slot+':'+file.name+':'+file.size+':'+file.lastModified;
     try{
-      upload=await videoUploadApi({action:'create',courseId,slotNumber:slot,fileName:file.name,fileSize:file.size,contentType:'video/mp4'});
+      try{upload=JSON.parse(localStorage.getItem(resumeKey)||'null')}catch(_){}
+      if(upload?.key&&upload?.uploadId){
+        try{await videoUploadApi({action:'listParts',key:upload.key,uploadId:upload.uploadId})}
+        catch(_){upload=null;localStorage.removeItem(resumeKey)}
+      }
+      if(!upload){
+        upload=await videoUploadApi({action:'create',courseId,slotNumber:slot,fileName:file.name,fileSize:file.size,contentType:'video/mp4'});
+        localStorage.setItem(resumeKey,JSON.stringify(upload));
+      }
       const partSize=upload.partSize||64*1024*1024,totalParts=Math.ceil(file.size/partSize),completed=[];
-      let finishedBytes=0;
+      const existing=await videoUploadApi({action:'listParts',key:upload.key,uploadId:upload.uploadId});
+      const doneMap=new Map((existing.parts||[]).map(p=>[Number(p.PartNumber),{PartNumber:Number(p.PartNumber),ETag:String(p.ETag),Size:Number(p.Size)||0}]));
+      let finishedBytes=[...doneMap.values()].reduce((sum,p)=>sum+p.Size,0);
+      $('videoUploadProgress').value=Math.min(99,Math.round(finishedBytes/file.size*100));
       for(let first=1;first<=totalParts;first+=4){
-        const numbers=Array.from({length:Math.min(4,totalParts-first+1)},(_,i)=>first+i);
+        const numbers=Array.from({length:Math.min(4,totalParts-first+1)},(_,i)=>first+i).filter(n=>!doneMap.has(n));
+        if(!numbers.length)continue;
         const signed=await videoUploadApi({action:'signParts',key:upload.key,uploadId:upload.uploadId,parts:numbers});
         const results=await Promise.all(numbers.map(async(partNumber)=>{
           const start=(partNumber-1)*partSize,end=Math.min(file.size,start+partSize),chunk=file.slice(start,end),url=signed.urls.find(x=>x.partNumber===partNumber)?.url;
           if(!url)throw new Error('Could not sign upload part '+partNumber+'.');
-          const response=await fetch(url,{method:'PUT',body:chunk});
-          if(!response.ok)throw new Error('Upload failed on part '+partNumber+' (HTTP '+response.status+').');
+          let response;
+          for(let attempt=0;attempt<2;attempt++){response=await fetch(url,{method:'PUT',body:chunk});if(response.ok)break;if(attempt===0)await new Promise(resolve=>setTimeout(resolve,700))}
+          if(!response?.ok)throw new Error('Upload failed on part '+partNumber+' (HTTP '+response.status+').');
           const etag=response.headers.get('ETag');
           if(!etag)throw new Error('R2 CORS must expose the ETag response header. Check the bucket CORS setup.');
-          return {PartNumber:partNumber,ETag:etag};
+          return {PartNumber:partNumber,ETag:etag,Size:chunk.size};
         }));
-        completed.push(...results);finishedBytes+=numbers.reduce((sum,n)=>sum+Math.min(partSize,file.size-(n-1)*partSize),0);
+        for(const part of results){doneMap.set(part.PartNumber,part);finishedBytes+=part.Size}
         $('videoUploadProgress').value=Math.min(99,Math.round(finishedBytes/file.size*100));
-        msg('videoUploadStatus','Uploaded '+numbers[numbers.length-1]+' of '+totalParts+' parts · '+Math.round(finishedBytes/file.size*100)+'%');
+        msg('videoUploadStatus','Uploaded '+doneMap.size+' of '+totalParts+' parts · '+Math.round(finishedBytes/file.size*100)+'%');
       }
       button.textContent='Finalizing video…';
-      const done=await videoUploadApi({action:'complete',key:upload.key,uploadId:upload.uploadId,parts:completed.sort((a,b)=>a.PartNumber-b.PartNumber)});
-      $('lessonUrl').value='r2://'+done.key;
-      $('lessonVideoFile').value='';
-      $('videoUploadProgress').value=100;
+      const parts=[...doneMap.values()].sort((a,b)=>a.PartNumber-b.PartNumber).map(({PartNumber,ETag})=>({PartNumber,ETag}));
+      const done=await videoUploadApi({action:'complete',key:upload.key,uploadId:upload.uploadId,parts});
+      localStorage.removeItem(resumeKey);
+      $('lessonUrl').value='r2://'+done.key;$('lessonVideoFile').value='';$('videoUploadProgress').value=100;
       msg('videoUploadStatus','Upload complete. Now tap “Save lesson” to attach this video to the course.');
       notify('Video uploaded securely. Save the lesson to publish it.');
     }catch(error){
-      if(upload?.uploadId&&upload?.key){try{await videoUploadApi({action:'abort',key:upload.key,uploadId:upload.uploadId})}catch(_){}}
-      msg('videoUploadStatus',error.message||'Video upload failed.');$('videoUploadProgress').value=0;
+      msg('videoUploadStatus',(error.message||'Video upload failed.')+' Select the same file again to resume from completed parts.');
+      $('videoUploadProgress').value=0;
     }finally{button.disabled=false;button.textContent='Upload video to secure storage'}
   };
   $('resetLesson').onclick=clearLesson;
