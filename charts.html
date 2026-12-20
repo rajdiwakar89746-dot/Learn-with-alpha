@@ -2173,7 +2173,40 @@ const html=BODY[tab]();const sig=tab+'|'+hide+'|'+html;if(force||sig!=last){last
 
 function open_(){build();isOpen=1;last='';$('#acp').classList.add('on');render(1);clearInterval(timer);timer=setInterval(()=>render(0),1000)}
 function close(){isOpen=0;clearInterval(timer);const p=$('#acp');if(p)p.classList.remove('on')}
-function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify({name:uname(),email:user.email||''}));else LSd('alpha_user');if(isOpen)render(1)}
+function wireAccountPanel(p){
+  const login=p.querySelector('#acLogin');
+  if(login)login.onclick=async()=>{
+    if(user){const ok=$('#dok');if(ok)ok.click();open_();return;}
+    await openAccountOrLogin();
+  };
+  const lo=p.querySelector('#acOut');
+  if(lo)lo.onclick=logoutAccount;
+}
+function renderAccountTab(p){
+  if(!p)return;
+  const nm=uname();
+  const avatar=p.querySelector('.ava');
+  const name=p.querySelector('.acu b');
+  const status=p.querySelector('.acu small');
+  if(avatar)avatar.textContent=nm.trim().charAt(0).toUpperCase()||'G';
+  if(name)name.textContent=nm;
+  if(status)status.textContent=user?'Logged in':'Not logged in';
+  const row=p.querySelector('.acrow');
+  if(row){
+    row.innerHTML='<button class="acbtn pri" id="acLogin">'+(user?'Open Account':'Login')+'</button>'+(user?'<button class="acbtn" id="acOut">Logout</button>':'');
+    wireAccountPanel(p);
+  }
+}
+async function logoutAccount(){
+  if(alphaAuth){const {error}=await alphaAuth.auth.signOut();if(error){toast('Logout failed');return;}}
+  setUser(null);const ok=$('#dok');if(ok)ok.click();toast('Logged out');
+}
+function setUser(u){
+  user=u?(typeof u=='object'?u:{name:String(u)}):null;
+  if(user)LSs('alpha_user',JSON.stringify({name:uname(),email:user.email||''}));else LSd('alpha_user');
+  renderAccountTab($('#dbd .tp[data-t="Account"]'));
+  if(isOpen)render(1);
+}
 if(alphaAuth){
   alphaAuth.auth.getSession().then(({data,error})=>{
     if(error)console.error('Alpha session check failed',error);
@@ -2202,14 +2235,8 @@ p.innerHTML=`<div class="acu"><div class="ava">${ini}</div><div><b>${esc(nm)}</b
 <div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics.</div>`;
 (panes.length?panes[panes.length-1]:bar).after(p);
 btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn))};
-p.querySelector('#acLogin').onclick=async()=>{
-  if(user){const ok=$('#dok');if(ok)ok.click();open_();return;}
-  await openAccountOrLogin();
-};
-const lo=p.querySelector('#acOut');if(lo)lo.onclick=async()=>{
-  if(alphaAuth){const {error}=await alphaAuth.auth.signOut();if(error){toast('Logout failed');return;}}
-  setUser(null);const ok=$('#dok');if(ok)ok.click();toast('Logged out');
-}}
+renderAccountTab(p);
+}
 const dbd0=$('#dbd');if(dbd0){new MutationObserver(()=>{if(dbd0.querySelector('.tbs [data-tb="Symbol"]')&&dbd0.querySelector('.tbs [data-tb="Alpha"]'))try{addTab()}catch(_){}}).observe(dbd0,{childList:true})}
 }catch(err){console.error('account panel',err)}})();
 </script>
