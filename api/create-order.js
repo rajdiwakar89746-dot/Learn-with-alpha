@@ -50,11 +50,13 @@ function requireVideoReadOrigin(req,res){
 }
 function validR2VideoKey(key){return typeof key==='string'&&/^courses\/[0-9a-f-]{36}\/(?:[1-9]|[12][0-9]|30)\/[0-9a-f-]{36}\.mp4$/i.test(key)}
 async function handleVideoUpload(req,res){
+  const action=String(req.body?.action||'').replace(/^video-/,'');
+  if(action.startsWith('mux-'))return handleMuxVideo(req,res,action);
   if(!requireSameOrigin(req,res))return;
   let rate;try{rate=await enforceRateLimit(req,'video-upload',180,60)}catch(_){return json(res,503,{error:'Upload security check is unavailable.'})}
   if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfterSeconds));return json(res,429,{error:'Too many upload requests. Wait briefly and retry.'})}
   try{
-    const {base,secret}=await requireVideoOwner(req),{bucket,client}=r2Client(),body=req.body||{},action=String(body.action||'').replace(/^video-/,'');
+    const {base,secret}=await requireVideoOwner(req),{bucket,client}=r2Client(),body=req.body||{};
     const {CreateMultipartUploadCommand,UploadPartCommand,CompleteMultipartUploadCommand,AbortMultipartUploadCommand,HeadObjectCommand,ListPartsCommand}=require('@aws-sdk/client-s3');
     const {getSignedUrl}=require('@aws-sdk/s3-request-presigner');
     if(action==='create'){
@@ -102,6 +104,85 @@ async function handleVideoUpload(req,res){
     return json(res,status,{error:status===500?'Secure video storage is not configured or the upload could not be completed.':error.message});
   }
 }
+function muxAuthHeader(){
+  const id=process.env.MUX_TOKEN_ID,secret=process.env.MUX_TOKEN_SECRET;
+  if(!id||!secret)throw Object.assign(new Error('Mux server credentials are not configured.'),{status:503});
+  return 'Basic '+Buffer.from(id+':'+secret).toString('base64');
+}
+async function muxApi(path,options={}){
+  const headers={Authorization:muxAuthHeader(),Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
+  return safeFetch('https://api.mux.com'+path,{...options,headers});
+}
+async function handleMuxVideo(req,res,action){
+  if(!requireSameOrigin(req,res))return;
+  let rate;try{rate=await enforceRateLimit(req,'mux-video-owner',120,60)}catch(_){return json(res,503,{error:'Mux upload security check is unavailable.'})}
+  if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfterSeconds));return json(res,429,{error:'Too many Mux requests. Wait briefly and retry.'})}
+  try{
+    await requireVideoOwner(req);
+    const body=req.body||{};
+    if(action==='mux-create'){
+      const courseId=String(body.courseId||''),slot=Number(body.slotNumber),size=Number(body.fileSize),name=String(body.fileName||'');
+      if(!/^[0-9a-f-]{36}$/i.test(courseId)||!Number.isInteger(slot)||slot<1||slot>30||!Number.isSafeInteger(size)||size<1||size>MAX_VIDEO_BYTES||!name.toLowerCase().endsWith('.mp4')||(body.contentType&&body.contentType!=='video/mp4'))return json(res,400,{error:'Choose a valid MP4 file, course and lesson slot. Maximum size is 20 GB.'});
+      const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
+      const secret=process.env.SUPABASE_SECRET_KEY;
+      if(!base||!secret)return json(res,503,{error:'Supabase server configuration is incomplete.'});
+      const course=await dbRequest(base,secret,'courses?select=id&id=eq.'+encodeURIComponent(courseId));
+      if(!course.ok||!(await course.json()).length)return json(res,404,{error:'Course not found.'});
+      const origin=String(req.headers.origin||'');
+      const created=await muxApi('/video/v1/uploads',{method:'POST',body:JSON.stringify({
+        cors_origin:origin,
+        timeout:86400,
+        new_asset_settings:{
+          playback_policies:['signed'],
+          video_quality:'basic',
+          max_resolution_tier:'1080p',
+          meta:{title:String(body.title||name).slice(0,180)}
+        }
+      })});
+      const payload=await created.json().catch(()=>({}));
+      if(!created.ok||!payload.data?.id||!payload.data?.url){
+        console.error('Mux direct upload creation failed with HTTP '+created.status+'.');
+        return json(res,502,{error:'Mux could not create the upload. Check the Mux account and Free Plan limits.'});
+      }
+      return json(res,200,{uploadId:payload.data.id,url:payload.data.url});
+    }
+    if(action==='mux-status'){
+      const uploadId=String(body.uploadId||'');
+      if(!/^[A-Za-z0-9_-]{8,128}$/.test(uploadId))return json(res,400,{error:'Invalid Mux upload reference.'});
+      const uploadResponse=await muxApi('/video/v1/uploads/'+encodeURIComponent(uploadId));
+      const uploadPayload=await uploadResponse.json().catch(()=>({}));
+      if(!uploadResponse.ok||!uploadPayload.data)return json(res,502,{error:'Could not check Mux upload status.'});
+      const upload=uploadPayload.data;
+      if(upload.status!=='asset_created'||!upload.asset_id)return json(res,200,{status:upload.status||'waiting'});
+      const assetResponse=await muxApi('/video/v1/assets/'+encodeURIComponent(upload.asset_id));
+      const assetPayload=await assetResponse.json().catch(()=>({}));
+      if(!assetResponse.ok||!assetPayload.data)return json(res,502,{error:'Mux created the upload but asset status is unavailable.'});
+      const asset=assetPayload.data;
+      if(asset.status==='errored')return json(res,422,{error:'Mux could not process this video. Try an MP4 encoded with H.264 video and AAC audio.'});
+      const playback=(asset.playback_ids||[]).find(p=>p.policy==='signed')||(asset.playback_ids||[])[0];
+      if(asset.status==='ready'&&playback?.id)return json(res,200,{status:'ready',assetId:asset.id,playbackId:playback.id});
+      return json(res,200,{status:asset.status||'preparing'});
+    }
+    return json(res,400,{error:'Unknown Mux video action.'});
+  }catch(error){
+    const status=Number(error.status)||500;
+    if(status>=500)console.error('Mux video endpoint failed.');
+    return json(res,status,{error:status===500?'Mux video service is not configured or the request failed.':error.message});
+  }
+}
+function createMuxPlaybackToken(playbackId){
+  const keyId=process.env.MUX_SIGNING_KEY_ID;
+  let privateKey=process.env.MUX_SIGNING_PRIVATE_KEY||'';
+  if(!keyId||!privateKey)throw new Error('Mux signed playback keys are not configured.');
+  privateKey=privateKey.replace(/\\n/g,'\n');
+  const b64=value=>Buffer.from(value).toString('base64url');
+  const header=b64(JSON.stringify({alg:'ES256',typ:'JWT',kid:keyId}));
+  const now=Math.floor(Date.now()/1000);
+  const payload=b64(JSON.stringify({sub:playbackId,aud:'v',iat:now,exp:now+3600}));
+  const input=header+'.'+payload;
+  const signature=crypto.sign('sha256',Buffer.from(input),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
+  return input+'.'+signature;
+}
 async function handleCourseVideoUrl(req,res){
   if(!requireVideoReadOrigin(req,res))return;
   res.setHeader('Cache-Control','no-store, private');
@@ -115,8 +196,12 @@ async function handleCourseVideoUrl(req,res){
     const lessonId=String(req.query?.lessonId||'');if(!/^[0-9a-f-]{36}$/i.test(lessonId))return json(res,400,{error:'Invalid lesson.'});
     const lessonResponse=await dbRequest(base,secret,'course_videos?select=id,course_id,video_url,is_published&id=eq.'+encodeURIComponent(lessonId)+'&is_published=eq.true');
     if(!lessonResponse.ok)return json(res,503,{error:'Could not verify this lesson.'});
-    const lesson=(await lessonResponse.json())[0];if(!lesson||typeof lesson.video_url!=='string'||!lesson.video_url.startsWith('r2://'))return json(res,404,{error:'Private video not found.'});
-    const key=lesson.video_url.slice(5);if(!validR2VideoKey(key))return json(res,404,{error:'Video reference is invalid.'});
+    const lesson=(await lessonResponse.json())[0];if(!lesson||typeof lesson.video_url!=='string')return json(res,404,{error:'Private video not found.'});
+    const isMux=lesson.video_url.startsWith('mux://');
+    const muxMatch=isMux?lesson.video_url.match(/^mux:\/\/([A-Za-z0-9_-]{8,128})\/([A-Za-z0-9_-]{8,128})$/):null;
+    const isR2=lesson.video_url.startsWith('r2://');
+    const key=isR2?lesson.video_url.slice(5):'';
+    if((isMux&&!muxMatch)||(isR2&&!validR2VideoKey(key))||(!isMux&&!isR2))return json(res,404,{error:'Video reference is invalid.'});
     const isOwner=String(user.email||'').toLowerCase()===OWNER_EMAIL;
     if(!isOwner){
       const now=new Date().toISOString();
@@ -126,9 +211,10 @@ async function handleCourseVideoUrl(req,res){
       const course=await dbRequest(base,secret,'courses?select=id&id=eq.'+encodeURIComponent(lesson.course_id)+'&is_published=eq.true');
       if(!course.ok||!(await course.json()).length)return json(res,404,{error:'Course is not available.'});
     }
+    if(isMux){const playbackId=muxMatch[2],token=createMuxPlaybackToken(playbackId);return json(res,200,{type:'mux',playbackId,token,expiresIn:3600});}
     const {bucket,client}=r2Client(),{GetObjectCommand}=require('@aws-sdk/client-s3'),{getSignedUrl}=require('@aws-sdk/s3-request-presigner');
     const url=await getSignedUrl(client,new GetObjectCommand({Bucket:bucket,Key:key,ResponseContentType:'video/mp4',ResponseContentDisposition:'inline'}),{expiresIn:3600});
-    return json(res,200,{url,expiresIn:3600});
+    return json(res,200,{type:'r2',url,expiresIn:3600});
   }catch(error){console.error('Course video URL failed.');return json(res,500,{error:'Could not prepare a secure video stream. Please try again.'})}
 }
 
