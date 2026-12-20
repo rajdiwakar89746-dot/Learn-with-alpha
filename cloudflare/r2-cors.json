@@ -1,0 +1,9 @@
+[
+  {
+    "AllowedOrigins": ["https://learn-with-alpha.vercel.app"],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
