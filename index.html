@@ -306,7 +306,30 @@
     .faq-list details[open] summary:after{content:"−"}
     .faq-list details p{color:#a2afa5;line-height:1.7;margin:12px 0 0}
 
-.hero-btc-live{display:inline-flex;align-items:center;gap:11px;margin-top:18px;padding:10px 14px;border:1px solid rgba(182,255,59,.25);border-radius:14px;background:linear-gradient(110deg,#101a12dd,#0a100dcc);box-shadow:0 8px 28px #0004;transition:.25s}.hero-btc-live:hover{border-color:var(--green);transform:translateY(-2px)}.hero-btc-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);animation:pulse 1.3s infinite}.hero-btc-label{display:flex;flex-direction:column;gap:3px;color:#91a095;font-size:9px;font-weight:800;letter-spacing:.12em}.hero-btc-label b{font-size:17px;letter-spacing:-.02em;color:#f4f8f2;font-variant-numeric:tabular-nums}.hero-btc-label b.up,.hero-btc-change.up{color:#b6ff3b}.hero-btc-label b.down,.hero-btc-change.down{color:#ff626c}.hero-btc-change{font-size:11px;font-weight:850;color:var(--green)}.hero-btc-arrow{color:var(--green);font-size:17px}@media(max-width:560px){.hero-btc-live{margin-top:15px}.hero-btc-label b{font-size:15px}}</style>
+.hero-btc-live{display:inline-flex;align-items:center;gap:11px;margin-top:18px;padding:10px 14px;border:1px solid rgba(182,255,59,.25);border-radius:14px;background:linear-gradient(110deg,#101a12dd,#0a100dcc);box-shadow:0 8px 28px #0004;transition:.25s}.hero-btc-live:hover{border-color:var(--green);transform:translateY(-2px)}.hero-btc-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);animation:pulse 1.3s infinite}.hero-btc-label{display:flex;flex-direction:column;gap:3px;color:#91a095;font-size:9px;font-weight:800;letter-spacing:.12em}.hero-btc-label b{font-size:17px;letter-spacing:-.02em;color:#f4f8f2;font-variant-numeric:tabular-nums}.hero-btc-label b.up,.hero-btc-change.up{color:#b6ff3b}.hero-btc-label b.down,.hero-btc-change.down{color:#ff626c}.hero-btc-change{font-size:11px;font-weight:850;color:var(--green)}.hero-btc-arrow{color:var(--green);font-size:17px}@media(max-width:560px){.hero-btc-live{margin-top:15px}.hero-btc-label b{font-size:15px}}
+/* Learn With Alpha social links and expandable policy section */
+.social-legal{padding:34px 0 78px;background:#000;color:#fff;border-top:1px solid rgba(255,255,255,.14)}
+.social-row{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:0 auto 34px}
+.social-row a{display:inline-flex;align-items:center;gap:9px;padding:11px 17px;border:1px solid rgba(255,255,255,.35);border-radius:999px;color:#fff;text-decoration:none;font-weight:700;font-size:13px;transition:background .2s,color .2s,transform .2s}
+.social-row a:hover{background:#fff;color:#000;transform:translateY(-2px)}
+.legal-wrap{max-width:900px;margin:0 auto}
+.legal-heading{text-align:center;margin-bottom:22px}
+.legal-heading .kicker{color:#f5d547!important;letter-spacing:.16em;text-transform:uppercase;font-size:11px;font-weight:800}
+.legal-heading h2{font-size:clamp(25px,4vw,38px);margin:9px 0;color:#fff}
+.legal-heading p{color:#c8c8c8;font-size:13px;line-height:1.7;margin:0 auto;max-width:620px}
+.legal-list{display:grid;gap:10px}
+.legal-item{border:1px solid rgba(255,255,255,.2);border-radius:13px;background:#090909;overflow:hidden}
+.legal-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 19px;background:transparent;color:#fff;border:0;text-align:left;font:700 14px inherit;cursor:pointer}
+.legal-toggle:hover,.legal-toggle[aria-expanded="true"]{background:#151515}
+.legal-toggle .legal-plus{font-size:21px;color:#f5d547;line-height:1;transition:transform .2s}
+.legal-toggle[aria-expanded="true"] .legal-plus{transform:rotate(45deg)}
+.legal-panel{padding:0 19px 19px;color:#d4d4d4;font-size:13px;line-height:1.8}
+.legal-panel h3{color:#fff;font-size:14px;margin:13px 0 5px}
+.legal-panel p,.legal-panel li{margin:7px 0}
+.legal-panel ul{padding-left:19px}
+.legal-note{color:#a9a9a9;font-size:11px;line-height:1.6;margin-top:20px;text-align:center}
+@media(max-width:560px){.social-legal{padding:28px 0 56px}.social-row{gap:8px}.social-row a{padding:10px 13px;font-size:12px}.legal-toggle{padding:15px}.legal-panel{padding:0 15px 16px}}
+</style>
   <meta name="google-site-verification" content="cwUZtSQlJLakcTMZYVmua_kXkKjj6cNG-jX19NK7W48" />
 
   <script type="application/ld+json">
@@ -388,7 +411,57 @@
         <article class="feature reveal"><div class="ico">⌁</div><h3>Practical learning</h3><p>Understand core market concepts through structured lessons and practical examples.</p></article>
         <article class="feature reveal"><div class="ico">◈</div><h3>Risk-first mindset</h3><p>Learn why position sizing, planning and capital protection matter in every trade.</p></article>
         <article class="feature reveal"><div class="ico">◎</div><h3>Trading psychology</h3><p>Build patience, consistency and the discipline to follow a well-defined plan.</p></article>
-      </div></div></section>
+      </div></div></section
+
+<!-- Social links and expandable legal information -->
+<section class="social-legal" id="legal-and-support" aria-label="Social links and legal information">
+  <div class="wrap">
+    <div class="social-row" aria-label="Official social media links">
+      <a href="https://www.instagram.com/learn_with_alphaa/" target="_blank" rel="noopener noreferrer" aria-label="Learn With Alpha on Instagram">Instagram <span aria-hidden="true">↗</span></a>
+      <a href="https://www.youtube.com/@learn_with_alpha_trader" target="_blank" rel="noopener noreferrer" aria-label="Learn With Alpha on YouTube">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="legal-wrap">
+      <div class="legal-heading"><div class="kicker">Learn With Alpha · Important information</div><h2>Policies &amp; Support</h2><p>Read the information below before using our website or purchasing a course. Select a topic to expand its full details.</p></div>
+      <div class="legal-list">
+        <article class="legal-item"><button class="legal-toggle" type="button" aria-expanded="false" aria-controls="lwa-disclaimer"><span>Disclaimer</span><span class="legal-plus" aria-hidden="true">+</span></button><div class="legal-panel" id="lwa-disclaimer" hidden>
+          <p>Learn With Alpha provides educational content about trading, financial markets and related topics. Content on this website, in courses, videos, messages and community channels is for general information and education only. It is not investment advice, financial advice, trading advice, a recommendation, or an offer to buy or sell any financial instrument.</p>
+          <p>We do not know your financial circumstances, objectives or risk tolerance. You are responsible for your own research and decisions. Consider taking independent advice from a suitably qualified professional before making financial decisions.</p>
+          <p>No profit, return, accuracy or outcome is promised or guaranteed. Examples, analyses and hypothetical results are illustrative and may not reflect real trading. Past performance does not indicate or guarantee future results.</p>
+        </div></article>
+        <article class="legal-item"><button class="legal-toggle" type="button" aria-expanded="false" aria-controls="lwa-faq"><span>Frequently Asked Questions</span><span class="legal-plus" aria-hidden="true">+</span></button><div class="legal-panel" id="lwa-faq" hidden>
+          <h3>How do I access a course?</h3><p>After successful payment, course access is provided through the account or access method described at checkout. If access does not appear, contact us at hello@learnwithalpha.in with your registered email and payment reference.</p>
+          <h3>What if payment succeeds but the course does not unlock?</h3><p>Contact support. We will verify the payment and try to enable the course. If access cannot be provided, the eligible payment will be refunded.</p>
+          <h3>Are profits guaranteed?</h3><p>No. Trading involves risk and losses are possible. Our material is educational and does not guarantee any result.</p>
+          <h3>How can I contact support?</h3><p>Email hello@learnwithalpha.in and include the email used for your account and a clear description of the issue. Do not send passwords, OTPs or full card details.</p>
+        </div></article>
+        <article class="legal-item"><button class="legal-toggle" type="button" aria-expanded="false" aria-controls="lwa-refund"><span>Refund &amp; Cancellation Policy</span><span class="legal-plus" aria-hidden="true">+</span></button><div class="legal-panel" id="lwa-refund" hidden>
+          <h3>When a refund may be issued</h3><ul><li>Your payment was successful but the purchased course was not unlocked and we cannot resolve the access issue.</li><li>You were charged more than once for the same purchase. The duplicate charge is eligible for reversal or refund after verification.</li><li>A payment was debited but the order failed or course access was not provided.</li></ul>
+          <h3>How we resolve access problems</h3><p>Please contact hello@learnwithalpha.in with your order or payment reference. We will first verify the transaction and attempt to provide the purchased access. If we cannot provide access, we will initiate a refund to the original payment method, subject to payment-provider and banking timelines.</p>
+          <h3>When a refund is generally not available</h3><p>Once course access has been successfully provided, a change of mind or a decision not to continue with the course will generally not qualify for a refund, except where applicable law requires otherwise.</p>
+          <h3>Refund processing</h3><p>Approved refunds are sent through the original payment channel. The time taken for the amount to appear depends on the bank, card issuer or payment provider. Contact us if the refund has not appeared after the provider's stated processing period.</p>
+        </div></article>
+        <article class="legal-item"><button class="legal-toggle" type="button" aria-expanded="false" aria-controls="lwa-privacy"><span>Privacy Policy</span><span class="legal-plus" aria-hidden="true">+</span></button><div class="legal-panel" id="lwa-privacy" hidden>
+          <p>We may collect information you provide when creating an account, enrolling in a course or contacting support, such as your name, email address and course or order details. Payment credentials are processed by the payment provider; we do not ask you to send card PINs, passwords or OTPs by email.</p>
+          <p>We use relevant information to provide course access, process and verify orders, respond to support requests, protect the website, maintain records and meet legal obligations. We may share necessary information with service providers that help operate the website, authentication, hosting and payments, or when disclosure is required by law.</p>
+          <p>We take reasonable steps to protect information, but no online service can promise absolute security. You may contact hello@learnwithalpha.in to request access, correction or deletion of personal information, subject to legal and operational record-keeping requirements.</p>
+          <p>We may update this policy when our services or legal obligations change. The updated version will be posted on this page.</p>
+        </div></article>
+        <article class="legal-item"><button class="legal-toggle" type="button" aria-expanded="false" aria-controls="lwa-terms"><span>Terms &amp; Conditions</span><span class="legal-plus" aria-hidden="true">+</span></button><div class="legal-panel" id="lwa-terms" hidden>
+          <p>By accessing this website or purchasing a Learn With Alpha course, you agree to these terms. If you do not agree, do not use the website or purchase the services.</p>
+          <ul><li>Course materials are for the purchaser's personal learning. Do not copy, resell, redistribute, publish or share account access or course materials without written permission.</li><li>You must provide accurate account and payment information and keep your login credentials secure.</li><li>Do not misuse the website, interfere with its operation, attempt unauthorised access or upload harmful material.</li><li>Course features, content and availability may change as we maintain or improve the service. We will make reasonable efforts to provide purchased access.</li><li>We may suspend access where there is suspected fraud, unlawful activity, security abuse or a material breach of these terms.</li></ul>
+          <p>To the extent permitted by applicable law, Learn With Alpha is not liable for trading losses or decisions made using educational material. Nothing in these terms excludes rights or remedies that cannot legally be excluded.</p>
+          <p>These terms are governed by the laws of India, subject to applicable consumer protection laws and the jurisdiction of competent courts.</p>
+        </div></article>
+        <article class="legal-item"><button class="legal-toggle" type="button" aria-expanded="false" aria-controls="lwa-risk"><span>Trading Risk Disclosure</span><span class="legal-plus" aria-hidden="true">+</span></button><div class="legal-panel" id="lwa-risk" hidden>
+          <p>Trading cryptocurrencies, derivatives, stocks and other financial products can involve substantial risk. Prices can move rapidly, liquidity may be limited, leverage can magnify losses, and you may lose some or all of the money you commit.</p>
+          <p>Educational examples, chart analysis, indicators, signals and strategies are not guarantees or personalised recommendations. Always understand the product, fees, leverage and risks before participating. Never trade with money you cannot afford to lose.</p>
+        </div></article>
+      </div>
+      <p class="legal-note">For questions about these policies, contact <a href="mailto:hello@learnwithalpha.in" style="color:#fff;text-decoration:underline">hello@learnwithalpha.in</a>. These website terms are general information and should be reviewed by an India-qualified legal professional before publication.</p>
+    </div>
+  </div>
+</section>
+
     <section class="mode" id="academy"><div class="wrap"><div class="section-head reveal"><div class="kicker">Learn your way</div><h2>Learn from <span style="color:var(--green)">anywhere.</span></h2><p>Guided lessons, structured topics and a focused learning routine, all online.</p></div>
       <div class="mode-grid"><article class="mode-card reveal"><div class="tag">01 / Flexible learning</div><h3>Online Academy</h3><p>Learn from wherever you are with guided lessons, structured topics and a focused learning routine.</p></article></div><div class="academy-enroll-cta-wrap"><button class="btn primary academy-enroll-cta" type="button" data-open="enroll">Fill Enrollment Form ↗</button></div></div></section>
     <section id="courses"><div class="wrap"><div class="section-head reveal"><div class="kicker">Your learning path</div><h2>Explore the <span style="color:var(--green)">courses.</span></h2><p>From the basics to advanced, pick the course that fits your level.</p></div>
@@ -946,6 +1019,26 @@
   });
   resize();
 })();
-</script></body>
+</script>
+
+<script>
+(() => {
+  const legalButtons = Array.from(document.querySelectorAll('.legal-toggle'));
+  legalButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById(button.getAttribute('aria-controls'));
+      const willOpen = button.getAttribute('aria-expanded') !== 'true';
+      legalButtons.forEach(other => {
+        other.setAttribute('aria-expanded', 'false');
+        const otherPanel = document.getElementById(other.getAttribute('aria-controls'));
+        if (otherPanel) otherPanel.hidden = true;
+      });
+      button.setAttribute('aria-expanded', String(willOpen));
+      if (panel) panel.hidden = !willOpen;
+    });
+  });
+})();
+</script>
+</body>
 </html>
 
