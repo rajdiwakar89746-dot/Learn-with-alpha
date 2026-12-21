@@ -190,31 +190,28 @@
     @media(max-width:560px){.auth-actions{gap:6px}.auth-card,.account-card{padding:24px 18px}}
 
     /* Learn With Alpha — cinematic trading opening intro */
-    #alphaOpening{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#142419 0%,#09110c 42%,#050806 78%);color:#f4f8f2;opacity:1;visibility:visible;transition:opacity .48s ease,visibility .48s ease}
+    #alphaOpening{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:#000;color:#f4f8f2;opacity:1;visibility:visible;transition:opacity .72s cubic-bezier(.22,1,.36,1),visibility .72s ease}
     #alphaOpening.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-    #alphaOpening:before,#alphaOpening:after{content:"";position:absolute;inset:0;pointer-events:none}
-    #alphaOpening:before{background-image:linear-gradient(#b6ff3b0b 1px,transparent 1px),linear-gradient(90deg,#b6ff3b0b 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse at center,#000 5%,transparent 78%)}
-    #alphaOpening:after{background:linear-gradient(115deg,transparent 20%,#b6ff3b0a 48%,transparent 72%);transform:translateX(-100%);animation:alphaIntroSweep 1.25s ease-out .12s forwards}
-    .alpha-intro-content{position:relative;z-index:1;width:min(520px,88vw);text-align:center;animation:alphaIntroRise .7s cubic-bezier(.2,.8,.2,1) both}
-    .alpha-intro-mark{width:58px;height:58px;margin:0 auto 16px;border-radius:17px;display:grid;place-items:center;background:var(--green);color:#081006;font-size:34px;font-weight:1000;box-shadow:0 0 46px #b6ff3b55}
+    #alphaOpening:before,#alphaOpening:after{content:none!important;display:none!important}
+    .alpha-intro-content{position:relative;z-index:1;width:min(520px,88vw);text-align:center;animation:alphaIntroRise .95s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+    .alpha-intro-mark{width:58px;height:58px;margin:0 auto 16px;border-radius:17px;display:grid;place-items:center;background:var(--green);color:#081006;font-size:34px;font-weight:1000;box-shadow:0 0 34px #b6ff3b35}
     .alpha-intro-brand{font-size:clamp(22px,4vw,30px);font-weight:950;letter-spacing:.13em}
     .alpha-intro-brand span{color:var(--green)}
     .alpha-intro-tag{margin-top:9px;color:#9eaa9f;font-size:10px;letter-spacing:.28em;text-transform:uppercase}
-    .alpha-intro-chart{position:relative;width:min(390px,100%);height:142px;margin:27px auto 22px;border:1px solid #b6ff3b25;border-radius:17px;background:linear-gradient(145deg,#0e1a12dd,#07100bdc);box-shadow:0 18px 70px #0008,inset 0 0 35px #b6ff3b08;overflow:hidden}
-    .alpha-intro-chart:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 34px,#ffffff0c 35px),repeating-linear-gradient(to right,transparent 0 48px,#ffffff0a 49px)}
+    .alpha-intro-chart{position:relative;width:min(390px,100%);height:142px;margin:27px auto 22px;border:1px solid #b6ff3b22;border-radius:17px;background:#000;box-shadow:0 14px 48px #000;overflow:hidden}
+    .alpha-intro-chart:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 34px,#ffffff08 35px),repeating-linear-gradient(to right,transparent 0 48px,#ffffff06 49px)}
     .alpha-intro-candles{position:absolute;inset:17px 22px 15px;display:flex;align-items:flex-end;justify-content:space-around;gap:13px}
-    .alpha-intro-candle{position:relative;width:9px;height:var(--c-h);border-radius:2px;background:var(--c);transform:scaleY(0);transform-origin:bottom;animation:alphaCandleRise .48s cubic-bezier(.2,.8,.2,1) var(--c-delay) forwards;box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)}
+    .alpha-intro-candle{position:relative;width:9px;height:var(--c-h);border-radius:2px;background:var(--c);transform:scaleY(0);transform-origin:bottom;animation:alphaCandleRise .72s cubic-bezier(.22,1,.36,1) var(--c-delay) forwards;box-shadow:0 0 10px color-mix(in srgb,var(--c) 28%,transparent);will-change:transform}
     .alpha-intro-candle:before{content:"";position:absolute;left:3px;top:-13px;bottom:-13px;width:2px;background:var(--c);opacity:.8}
     .alpha-intro-line{position:absolute;inset:12px 8px;width:calc(100% - 16px);height:calc(100% - 24px);overflow:visible}
-    .alpha-intro-line path{fill:none;stroke:#d5ff8c;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;filter:drop-shadow(0 0 5px #b6ff3b);animation:alphaIntroDraw .8s ease-out .48s forwards}
+    .alpha-intro-line path{fill:none;stroke:#d5ff8c;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;filter:drop-shadow(0 0 4px #b6ff3b);animation:alphaIntroDraw 1.15s cubic-bezier(.22,1,.36,1) .38s forwards}
     .alpha-intro-loading{width:150px;height:2px;margin:0 auto;background:#ffffff20;border-radius:9px;overflow:hidden}
-    .alpha-intro-loading span{display:block;height:100%;width:100%;background:var(--green);transform:scaleX(0);transform-origin:left;animation:alphaIntroProgress 1.28s ease-out .05s forwards;box-shadow:0 0 12px var(--green)}
-    @keyframes alphaIntroRise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+    .alpha-intro-loading span{display:block;height:100%;width:100%;background:var(--green);transform:scaleX(0);transform-origin:left;animation:alphaIntroProgress 1.65s cubic-bezier(.22,1,.36,1) .08s forwards;box-shadow:0 0 9px #b6ff3b88;will-change:transform}
+    @keyframes alphaIntroRise{from{opacity:0;transform:translate3d(0,18px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
     @keyframes alphaCandleRise{to{transform:scaleY(1)}}
     @keyframes alphaIntroDraw{to{stroke-dashoffset:0}}
     @keyframes alphaIntroProgress{to{transform:scaleX(1)}}
-    @keyframes alphaIntroSweep{to{transform:translateX(100%)}}
-    @media(prefers-reduced-motion:reduce){#alphaOpening{transition:none}.alpha-intro-content,.alpha-intro-candle,.alpha-intro-line path,.alpha-intro-loading span,#alphaOpening:after{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}}
+    @media(prefers-reduced-motion:reduce){#alphaOpening{transition:none}.alpha-intro-content,.alpha-intro-candle,.alpha-intro-line path,.alpha-intro-loading span{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}}
 
 
     /* iPhone-inspired liquid glass finish — visual-only styling */
