@@ -2200,7 +2200,7 @@ const syncAccountUi=()=>{const box=dbd.querySelector('.tp[data-t="Account"]');if
 btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn));syncAccountUi()};
 btn.ondblclick=e=>{e.preventDefault();const lo=p.querySelector('#acOut');if(lo&&user)lo.style.display=lo.style.display=='none'?'inline-flex':'none'};
 p.querySelector('#acLogin').onclick=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}
-if(user)open_()};
+if(user){const ok=$('#dok');if(ok)ok.click();open_()}};
 const lo=p.querySelector('#acOut');lo.onclick=async()=>{try{const c=await window.alphaChartGetSupabaseClient();const {error}=await c.auth.signOut();if(error)throw error;setUser(null);close();syncAccountUi();const ok=$('#dok');if(ok)ok.click();toast('Logged out')}catch(e){toast(e.message||'Logout failed')}}}
 const dbd0=$('#dbd');if(dbd0){new MutationObserver(()=>{if(dbd0.querySelector('.tbs [data-tb="Symbol"]')&&dbd0.querySelector('.tbs [data-tb="Alpha"]'))try{addTab()}catch(_){}}).observe(dbd0,{childList:true})}
 const loginFlow=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}open_()};
