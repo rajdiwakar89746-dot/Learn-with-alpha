@@ -243,6 +243,7 @@ input[type=color]{width:30px;height:28px;border:0;padding:0;background:none}
 #lg .lgt svg{width:18px;height:18px}
 #lgm{position:absolute;z-index:8;min-width:170px;padding:4px 0;background:var(--pn);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 20px #0005}
 #lgm div{padding:10px 14px;font-size:13px;cursor:pointer}#lgm div:hover{background:var(--hv)}
+body{overflow:clip}
 </style></head><body>
 <div id="app">
 <div id="top"><select id="sy"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option></select><span id="px"></span><span id="tfb"></span><select id="tf" style="display:none"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option selected>1D</option></select><select id="ds"><option value="auto">⚡ Auto</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="kucoin">KuCoin</option><option value="bitget">Bitget</option><option value="mexc">MEXC</option><option value="gate">Gate.io</option><option value="coinbase">Coinbase</option><option value="kraken">Kraken</option><option value="htx">HTX</option></select><select id="ct"><option value="candle">Candles</option><option value="hollow">Hollow Candles</option><option value="ha">Heikin Ashi</option><option value="bar">Bars</option><option value="line">Line</option><option value="area">Area</option><option value="renko">Renko</option><option value="kagi">Kagi</option></select></div>
@@ -1941,7 +1942,7 @@ function tradeUI(){TR.hits=[];if(typeof D=='undefined'||!D.length||!PT||!PT.pos)
   if((c.kind=='tp'||c.kind=='sl')&&c.ed)b(BX,'rm');
   if(c.kind=='oe')b(BX,'close');
   if(c.kind=='pe'){if(c.ed){b(BX,'cancel');b(rx,'ok')}else{b(BX,'close');if(c.sel)b(rx,'rev')}}})}
-setTimeout(()=>{try{toast('TV labels v9 loaded')}catch(_){}},1200);
+
 setInterval(()=>{try{req()}catch(_){}},1000);   // keeps the candle countdown under the price ticking every second
 const _d=draw;draw=function(){_d();try{tradeUI()}catch(e){console.error('trade',e)}};
 
@@ -2183,7 +2184,7 @@ const html=BODY[tab]();const sig=tab+'|'+hide+'|'+html;if(force||sig!=last){last
 
 function open_(){build();isOpen=1;last='';$('#acp').classList.add('on');render(1);clearInterval(timer);timer=setInterval(()=>render(0),1000)}
 function close(){isOpen=0;clearInterval(timer);const p=$('#acp');if(p)p.classList.remove('on')}
-function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify(user));else LSd('alpha_user');if(isOpen)render(1)}
+function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify(user));else LSd('alpha_user');const box=document.querySelector('#dbd .tp[data-t=\"Account\"]');if(box){const nm=box.querySelector('.acu b'),st=box.querySelector('.acu small'),lg=box.querySelector('#acLogin'),lo=box.querySelector('#acOut'),av=box.querySelector('.ava');if(nm)nm.textContent=uname();if(st)st.textContent=user?'Logged in':'Not logged in';if(lg)lg.textContent=user?'Open Account':'Login';if(lo)lo.style.display='none';if(av)av.textContent=uname().trim().charAt(0).toUpperCase()||'G'}const mi=document.getElementById('acMi');if(mi){const span=mi.querySelector('span');if(span)span.textContent=user?uname()+' · Account':'Login / Account'}if(isOpen)render(1)}
 window.alphaAccount={open:open_,close,setUser,get user(){return user}};
 
 /* ---- Settings dialog me "Account" tab + Login button ---- */
@@ -2192,18 +2193,91 @@ const panes=[...dbd.querySelectorAll('.tp')];const nm=uname(),ini=esc(nm.trim().
 const btn=document.createElement('button');btn.dataset.tb='Account';btn.textContent='Account';bar.appendChild(btn);
 const p=document.createElement('div');p.className='tp';p.dataset.t='Account';p.style.display='none';
 p.innerHTML=`<div class="acu"><div class="ava">${ini}</div><div><b>${esc(nm)}</b><small>${user?'Logged in':'Not logged in'}</small></div></div>
-<div class="acrow"><button class="acbtn pri" id="acLogin">${user?'Open Account':'Login'}</button>${user?'<button class="acbtn" id="acOut">Logout</button>':''}</div>
-<div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics.</div>`;
+<div class="acrow"><button class="acbtn pri" id="acLogin">${user?'Open Account':'Login'}</button><button class="acbtn" id="acOut" style="display:none">Logout</button></div>
+<div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics. Logout option ke liye Account tab par double-click karein.</div>`;
 (panes.length?panes[panes.length-1]:bar).after(p);
-btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn))};
+const syncAccountUi=()=>{const box=dbd.querySelector('.tp[data-t="Account"]');if(!box)return;const name=box.querySelector('.acu b'),status=box.querySelector('.acu small'),login=box.querySelector('#acLogin'),logout=box.querySelector('#acOut'),avatar=box.querySelector('.ava');if(name)name.textContent=uname();if(status)status.textContent=user?'Logged in':'Not logged in';if(login)login.textContent=user?'Open Account':'Login';if(logout)logout.style.display='none';if(avatar)avatar.textContent=(uname().trim().charAt(0).toUpperCase()||'G')};
+btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn));syncAccountUi()};
+btn.ondblclick=e=>{e.preventDefault();const lo=p.querySelector('#acOut');if(lo&&user)lo.style.display=lo.style.display=='none'?'inline-flex':'none'};
 p.querySelector('#acLogin').onclick=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}
-const ok=$('#dok');if(ok)ok.click();open_()};
-const lo=p.querySelector('#acOut');if(lo)lo.onclick=()=>{setUser(null);const ok=$('#dok');if(ok)ok.click();toast('Logged out')}}
+if(user)open_()};
+const lo=p.querySelector('#acOut');lo.onclick=async()=>{try{const c=await window.alphaChartGetSupabaseClient();const {error}=await c.auth.signOut();if(error)throw error;setUser(null);close();syncAccountUi();const ok=$('#dok');if(ok)ok.click();toast('Logged out')}catch(e){toast(e.message||'Logout failed')}}}
 const dbd0=$('#dbd');if(dbd0){new MutationObserver(()=>{if(dbd0.querySelector('.tbs [data-tb="Symbol"]')&&dbd0.querySelector('.tbs [data-tb="Alpha"]'))try{addTab()}catch(_){}}).observe(dbd0,{childList:true})}
 const loginFlow=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}open_()};
 const PERSON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
-const ensureMi=()=>{const m=document.getElementById('moremenu');if(!m||m.querySelector('#acMi'))return;const b=document.createElement('button');b.className='mi';b.id='acMi';b.style.cssText='grid-column:1/-1;font-weight:600;color:#5b9dff';b.innerHTML=PERSON+'<span>'+(user?esc(uname())+' \u00b7 Account':'Login / Account')+'</span>';b.onclick=()=>{m.classList.remove('show');loginFlow()};m.insertBefore(b,m.firstChild)};
+const ensureMi=()=>{const m=document.getElementById('moremenu');if(!m||m.querySelector('#acMi'))return;const b=document.createElement('button');b.className='mi';b.id='acMi';b.style.cssText='grid-column:1/-1;font-weight:600;color:#5b9dff';b.innerHTML=PERSON+'<span>'+(user?esc(uname())+' \u00b7 Account':'Login / Account')+'</span>';b.onclick=()=>{m.classList.remove('show');loginFlow()};b.ondblclick=e=>{e.preventDefault();if(!user)return;const yes=confirm('Log out of Learn With Alpha?');if(yes)window.alphaChartGetSupabaseClient().then(c=>c.auth.signOut()).then(({error})=>{if(error)throw error;setUser(null);close();toast('Logged out')}).catch(err=>toast(err.message||'Logout failed'))};m.insertBefore(b,m.firstChild)};
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#more')){ensureMi();setTimeout(ensureMi,0);setTimeout(ensureMi,120)}},true);
 }catch(err){console.error('account panel',err)}})();
+</script>
+<style id="skl-css">
+#skl{position:absolute;inset:0;z-index:19;display:none;background:var(--bg);overflow:hidden;pointer-events:none}
+body.nodata #skl,body.skload #skl{display:block}
+#skl svg{width:100%;height:100%;display:block;fill:var(--mu,#787b86);animation:sklp 1.4s ease-in-out infinite}
+#skl:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(127,127,127,.14) 50%,transparent 60%);transform:translateX(-100%);animation:skls 1.6s linear infinite}
+@keyframes sklp{0%,100%{opacity:.2}50%{opacity:.34}}
+@keyframes skls{to{transform:translateX(100%)}}
+body.ndmsg #nodata{background:transparent}
+#nodata>*{position:relative;z-index:1}
+#nodata:before{content:"";position:absolute;width:min(420px,94%);height:270px;background:var(--bg);border:1px solid var(--bd);border-radius:12px;opacity:.94}
+@media(prefers-reduced-motion:reduce){#skl svg,#skl:after{animation:none}#skl svg{opacity:.25}}
+</style>
+<script>(function(){
+const cv=document.getElementById('cv');if(!cv)return;
+const el=document.createElement('div');el.id='skl';el.setAttribute('aria-hidden','true');cv.appendChild(el);
+const R=(x,y,w,h,r)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r||1)+'"/>';
+function draw(){const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+let s='',ax=W-64,base=H-26,y=H*.55;
+for(let i=1;i<6;i++){const gy=base*i/6;s+='<rect x="0" y="'+gy+'" width="'+ax+'" height="1" opacity=".25"/>'+R(ax+12,gy-4,40,8,3)}
+for(let x=40;x<ax-40;x+=110)s+=R(x,H-17,38,8,3);
+for(let i=0,x=10;x<ax-14;i++,x+=12){const d=Math.sin(i*.37)*9+Math.sin(i*1.7)*13,n=Math.max(H*.2,Math.min(H*.7,y+d)),top=Math.min(y,n),h=Math.max(5,Math.abs(n-y));
+s+=R(x+3,top-9,2,h+18)+R(x,top,8,h);const vh=8+Math.abs(Math.sin(i*2.3))*H*.1;s+='<rect x="'+x+'" y="'+(base-vh)+'" width="8" height="'+vh+'" opacity=".5"/>';y=n}
+s+=R(12,12,150,12,4)+R(12,32,230,9,4);
+el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>'}
+draw();new ResizeObserver(draw).observe(cv);
+let seq=0;const lf=loadData;
+loadData=function(){const n=++seq;document.body.classList.add('skload');
+const done=()=>{if(n===seq)setTimeout(()=>{if(n===seq)document.body.classList.remove('skload')},150)};
+const r=lf.apply(this,arguments);Promise.resolve(r).then(done,done);return r};
+})();</script>
+<script>
+/* ===== Learn With Alpha login ===== अपने login page का पता यहाँ रखें */
+window.alphaChartGetSupabaseClient=async()=>{
+  if(window.alphaChartSupabase)return window.alphaChartSupabase;
+  if(!window.alphaChartSupabasePromise){
+    window.alphaChartSupabasePromise=new Promise((resolve,reject)=>{
+      const ready=()=>{try{if(!window.supabase?.createClient)throw new Error('Supabase library unavailable');resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}))}catch(e){reject(e)}};
+      if(window.supabase?.createClient){ready();return}
+      const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';script.onload=ready;script.onerror=()=>reject(new Error('Could not load Supabase. Check your connection.'));document.head.appendChild(script);
+    }).then(c=>(window.alphaChartSupabase=c,c)).catch(e=>(window.alphaChartSupabasePromise=null,Promise.reject(e)));
+  }
+  return window.alphaChartSupabasePromise;
+};
+window.ALPHA_LOGIN_URL='/index.html';
+window.ALPHA_LOGIN=async()=>{
+  const client=await window.alphaChartGetSupabaseClient();
+  const {data}=await client.auth.getSession();
+  if(data&&data.session){
+    const u=data.session.user;const account={name:u.user_metadata?.full_name||u.email||'Alpha User',email:u.email||''};
+    window.alphaAccount?.setUser(account);return account;
+  }
+  const back=new URL(location.href);back.searchParams.set('alphaOpenPaper','1');
+  location.href=window.ALPHA_LOGIN_URL+'?alphaChartReturn='+encodeURIComponent(back.href);
+  return new Promise(()=>{});
+};
+(async()=>{
+  try{
+    const client=await window.alphaChartGetSupabaseClient();
+    const applySession=session=>{
+      const u=session&&session.user;
+      window.alphaAccount?.setUser(u?{name:u.user_metadata?.full_name||u.email||'Alpha User',email:u.email||''}:null);
+      if(u&&new URLSearchParams(location.search).get('alphaOpenPaper')==='1'){
+        const clean=new URL(location.href);clean.searchParams.delete('alphaOpenPaper');history.replaceState(null,'',clean.pathname+clean.search+clean.hash);
+        window.alphaAccount?.open();
+      }
+    };
+    const {data,error}=await client.auth.getSession();if(error)throw error;applySession(data.session||null);
+    client.auth.onAuthStateChange((_event,session)=>applySession(session));
+  }catch(error){console.error('Alpha chart authentication:',error)}
+})();
 </script>
 </body></html>
