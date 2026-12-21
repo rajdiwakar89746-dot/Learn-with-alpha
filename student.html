@@ -28,13 +28,16 @@ main{padding:34px 0 70px}.eyebrow{color:var(--green);font-size:11px;font-weight:
 .chapter-row-compact .chapter-action{font-size:14px;color:var(--green);padding:0 5px}
 @media(max-width:680px){.chapter-course-card{padding:14px}.chapter-row-compact{padding:8px;gap:10px;min-height:66px}.chapter-thumb{width:94px;height:53px;flex-basis:94px}.chapter-row-compact .chapter-info b{font-size:14px}}
 
+
+.dashboard-nav-actions{align-items:center;justify-content:flex-end}
+@media(max-width:680px){.dashboard-nav-actions{width:100%;justify-content:flex-start}.dashboard-nav-actions .btn{flex:1;text-align:center}}
 </style><meta name="robots" content="noindex, nofollow">
 </head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="/">LEARN WITH <em>ALPHA</em></a><div class="navright"><span class="small" id="navEmail"></span><button class="btn" id="logout">Log out</button></div></div></header>
 <main class="wrap">
 <section id="app">
-<div class="hero"><div><div class="eyebrow">STUDENT PORTAL</div><h1>My Learning Dashboard</h1><div class="muted" id="welcome">Your learning journey, all in one place.</div></div><a class="btn primary" href="/#courses">Explore courses ↗</a></div>
+<div class="hero"><div><div class="eyebrow">STUDENT PORTAL</div><h1>My Learning Dashboard</h1><div class="muted" id="welcome">Your learning journey, all in one place.</div></div><div class="row dashboard-nav-actions" style="gap:10px;flex-wrap:wrap"><a class="btn" href="/">← Back to Home</a><a class="btn primary" href="/#courses">Explore courses ↗</a></div></div>
 <div class="stats"><div class="stat"><strong id="statCourses">—</strong><span>My Courses</span></div><div class="stat"><strong id="statDone">—</strong><span>Lessons completed</span></div><div class="stat"><strong id="statProgress">—</strong><span>Overall progress</span></div></div>
 <div class="tabs"><button class="tab active" data-tab="courses">My Courses</button><button class="tab" data-tab="progress">My Progress</button><button class="tab" data-tab="payments">Payment History</button><button class="tab" data-tab="profile">My Profile</button></div>
 <div id="view" class="loading">Loading your courses…</div>
