@@ -32,6 +32,21 @@ main{padding:34px 0 70px}.eyebrow{color:var(--green);font-size:11px;font-weight:
 
 .dashboard-nav-actions{align-items:center;justify-content:flex-end}
 @media(max-width:680px){.dashboard-nav-actions{width:100%;justify-content:flex-start}.dashboard-nav-actions .btn{flex:1;text-align:center}}
+/* Full-viewport lesson player and vertical right-side controls */
+.lesson-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:9999;overflow:hidden!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;background:#000!important}
+.lesson-shell{width:100%!important;height:100%;max-width:none!important;margin:0!important;display:flex;flex-direction:column}
+.lesson-topbar{flex:0 0 auto;margin:0!important;padding:6px 14px!important;min-height:38px}
+.lesson-topbar #backToChapters{display:none!important}
+.lesson-layout{display:block!important;flex:1;min-height:0;overflow:hidden}
+.lesson-main{height:100%;min-height:0;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;display:flex;flex-direction:column}
+.lesson-course-label,.lesson-title,.lesson-description{display:none!important}
+.lesson-player{flex:1;min-height:0;width:100%;height:auto;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.lesson-player iframe{width:100%;height:100%;border:0;border-radius:0}
+.lesson-main>.row{display:none!important}
+.lesson-actions{position:fixed;z-index:10001;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:0!important;width:128px}
+.lesson-actions .btn{min-height:44px;padding:10px 12px;background:#111e;color:#fff;border:1px solid #b6ff3b;backdrop-filter:blur(10px);text-align:center}
+.lesson-actions .btn.primary{background:#b6ff3b;color:#081006}
+@media(max-width:680px){.lesson-topbar{padding:4px 12px!important}.lesson-actions{right:max(10px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:116px}}
 </style><meta name="robots" content="noindex, nofollow">
 </head>
 <body>
@@ -80,10 +95,12 @@ function openLesson(courseId,lessonId){
   const url=base?(base+(base.includes('?')?'&':'?')+'autoplay=1&mute=1&controls=1&rel=0&modestbranding=1&playsinline=0&fs=1&iv_load_policy=3'):'';
   const old=document.getElementById('lessonOverlay');if(old)old.remove();
   const overlay=document.createElement('div');overlay.id='lessonOverlay';overlay.className='lesson-overlay';
-  overlay.innerHTML='<div class="lesson-shell"><div class="lesson-topbar"><button class="btn" id="backToChapters">← Back to Chapters</button><span class="small">'+String(idx+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')+' CHAPTERS</span></div><div class="lesson-layout"><section class="card lesson-main"><div class="lesson-course-label">'+esc(c.title)+'</div><h1 class="lesson-title">'+esc(v.title||('Chapter '+v.slot_number))+'</h1><div class="lesson-player" id="lessonPlayer">'+(url?'<iframe id="lessonFrame" src="'+esc(url)+'" title="Course lesson" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':'<div class="loading">Video is not available for this chapter yet.</div>')+'</div><div class="row" style="align-items:center;justify-content:space-between;gap:10px"><span class="pill '+(done?'':'warn')+'" id="lessonStatus">'+(done?'✓ COMPLETED':'NOW LEARNING')+'</span><span class="small">Chapter '+esc(v.slot_number)+'</span></div><div class="lesson-actions"><button class="btn" id="fullscreenLesson">⛶ Full screen</button><button class="btn primary" id="completeNext" '+(done?'':'')+'>'+(idx===list.length-1?'Complete':'Complete & Next')+'</button></div></section></div></div>';
+  overlay.innerHTML='<div class="lesson-shell"><div class="lesson-topbar"><span class="small">'+String(idx+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')+' CHAPTERS</span></div><div class="lesson-layout"><section class="card lesson-main"><div class="lesson-player" id="lessonPlayer">'+(url?'<iframe id="lessonFrame" src="'+esc(url)+'" title="Course lesson" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':'<div class="loading">Video is not available for this chapter yet.</div>')+'</div><div class="lesson-actions"><button class="btn primary" id="completeNext">'+(idx===list.length-1?'Complete':'Complete & Next')+'</button><button class="btn" id="backToChapters">← Back</button></div></section></div></div>';
   document.body.appendChild(overlay);
-  document.getElementById('backToChapters').onclick=()=>{overlay.remove();openCourse(courseId)};
-  document.getElementById('fullscreenLesson').onclick=async()=>{const player=document.getElementById('lessonPlayer');try{if(player.requestFullscreen)await player.requestFullscreen();else if(document.getElementById('lessonFrame')?.requestFullscreen)await document.getElementById('lessonFrame').requestFullscreen();else{overlay.classList.toggle('lesson-expanded');player.scrollIntoView({block:'center',behavior:'smooth'})}}catch(err){console.warn('Native fullscreen is unavailable on this browser; using the full-screen lesson layout.',err);overlay.classList.add('lesson-expanded')}};
+  document.body.style.overflow='hidden';
+  document.getElementById('backToChapters').onclick=()=>{overlay.remove();document.body.style.overflow='';openCourse(courseId)};
+  // Request native fullscreen immediately in the chapter-tap gesture where supported.
+  if(overlay.requestFullscreen){const fs=overlay.requestFullscreen();if(fs&&fs.catch)fs.catch(err=>console.info('Native fullscreen unavailable; using viewport layout.',err))}
   document.getElementById('completeNext').onclick=async()=>{
     const b=document.getElementById('completeNext');b.disabled=true;
     try{
@@ -92,7 +109,8 @@ function openLesson(courseId,lessonId){
         if(error)throw error;
         await loadData();
       }
-      overlay.remove();
+      if(document.fullscreenElement&&document.exitFullscreen){try{await document.exitFullscreen()}catch{}}
+      overlay.remove();document.body.style.overflow='';
       if(idx<list.length-1)openLesson(courseId,list[idx+1].id);
       else openCourse(courseId);
     }catch(err){b.disabled=false;alert('Could not save progress: '+err.message)}
