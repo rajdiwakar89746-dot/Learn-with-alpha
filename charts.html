@@ -418,7 +418,7 @@ g.globalAlpha=.2;g.fillStyle=d.cp||'#089981';g.fillRect(xa,Math.min(E,tp),xb-xa,
 g.strokeStyle=d.cp||'#089981';g.beginPath();g.moveTo(xa,tp);g.lineTo(xb,tp);g.stroke();g.strokeStyle=d.cn||'#f23645';g.beginPath();g.moveTo(xa,sl);g.lineTo(xb,sl);g.stroke();
 g.strokeStyle=d.c;ln(xa,E,xb,E);const top=Math.min(E,tp,sl);H.rect(xa,top,xb-xa,Math.max(E,tp,sl)-top);d._hp=[A,[xb,tp],[xb,sl]];
 const tpP=sg*(pt-Ep)/Ep*100,slP=sg*(ps-Ep)/Ep*100,rr=Math.abs(pt-Ep)/(Math.abs(Ep-ps)||1),mx=(xa+xb)/2;
-post=()=>{tag(tr('Target: ')+fm(pt)+' ('+tpP.toFixed(2)+'%)',mx,(E+tp)/2,'#089981','c');tag(tr('Stop: ')+fm(ps)+' ('+slP.toFixed(2)+'%)',mx,(E+sl)/2,'#f23645','c');tag(tr(lg_?'Long':'Short')+'  R/R '+rr.toFixed(2),mx,E,'#2962ff','c');if(d.cap&&d.rk){const rk=d.cap*d.rk/100;tag(tr('Qty')+' '+(rk/(Math.abs(Ep-ps)||1)).toFixed(4)+'  ·  '+tr('Risk')+' '+fm(rk)+'  ·  '+tr('Reward')+' '+fm(rk*rr),mx,Math.max(E,tp,sl)+14,'#2b2b2b','c')}};break}
+post=()=>{if(!(d===sel||d===cur||ms.includes(d)))return;tag(tr('Target: ')+fm(pt)+' ('+tpP.toFixed(2)+'%)',mx,(E+tp)/2,'#089981','c');tag(tr('Stop: ')+fm(ps)+' ('+slP.toFixed(2)+'%)',mx,(E+sl)/2,'#f23645','c');tag(tr(lg_?'Long':'Short')+'  R/R '+rr.toFixed(2),mx,E,'#2962ff','c');if(d.cap&&d.rk){const rk=d.cap*d.rk/100;tag(tr('Qty')+' '+(rk/(Math.abs(Ep-ps)||1)).toFixed(4)+'  ·  '+tr('Risk')+' '+fm(rk)+'  ·  '+tr('Reward')+' '+fm(rk*rr),mx,Math.max(E,tp,sl)+14,'#2b2b2b','c')}};break}
 default:post=ext(d,{a,P,F,M,H,ln,poly,pf})||post;
 }
 g.stroke(P);g.globalAlpha=d.fo??.15;if(d.fc)g.fillStyle=d.fc;g.fill(F);g.globalAlpha=.6;g.setLineDash([5,4]);g.lineWidth=Math.max(1,d.w-.5);g.stroke(M);
@@ -646,9 +646,9 @@ if(CS.gv!==0)for(let i=Math.ceil(I(0)/ev)*ev;i<I(PW);i+=ev){const x=Math.round(X
 g.stroke();
 g.setLineDash([]);g.save();g.beginPath();g.rect(0,0,PW,PH);g.clip();
 const a=Math.max(0,Math.floor(I(0))),b=Math.min(N-1,Math.ceil(I(PW))),bw=Math.max(1,v.bw*.7);
-LB.length=0;const SEL_=d=>d===sel||ms.includes(d),BK_=window.BACK_LAYER===true;if(BK_)DR.forEach(d=>vis(d)&&!SEL_(d)&&render(d));series(a,b,bw);vw(a,b);
+LB.length=0;const SEL_=d=>d===sel||ms.includes(d),BK_=window.BACK_LAYER!==false,UN_=d=>BK_&&!SEL_(d)&&/^(rect|rrect|trend|ray|extl|info|angle|hline|hray|vline|cross|chan|dchan|flat)$/.test(d.t);DR.forEach(d=>vis(d)&&UN_(d)&&render(d));series(a,b,bw);vw(a,b);
 const L=D[N-1],ly=Y(AD?AD.c:L.c),lc=L.c>=L.o?T.up:T.dn;g.strokeStyle=lc;g.setLineDash([2,3]);if(CS.ll!==0){g.beginPath();g.moveTo(0,ly);g.lineTo(PW,ly);g.stroke()}g.setLineDash([]);
-aiDraw();DR.forEach(d=>vis(d)&&(!BK_||SEL_(d))&&render(d));if(cur)render(cur);
+aiDraw();DR.forEach(d=>vis(d)&&!UN_(d)&&render(d));if(cur)render(cur);
 PT.pos.forEach(p=>{if(p.sy!=sy||CS.pp===0)return;const pl=(L.c-p.e)*p.q*p.s,c=pl>=0?T.up:T.dn,y=Y(p.e);let ei=0;if(p.t!=null){let lo=0,hi=N-1;while(lo<hi){const md=(lo+hi)>>1;D[md].t<p.t?lo=md+1:hi=md}ei=lo}const x0=Math.max(0,Math.min(PW,X(ei)));
 ['sl','tp'].forEach(f=>{if(!p[f])return;const yy=Y(p[f]),cc=f=='sl'?T.dn:T.up;LB.push([yy,f.toUpperCase(),cc])});
 g.save();
@@ -716,7 +716,7 @@ const hr=e.pointerType=='touch'?24:13;
 if(sel&&!sel.nh&&!sel.lock&&sel._hp){const k=HX(sel).findIndex(([x,y])=>Math.hypot(x-m.x,y-m.y)<hr);if(k>=0){drag={k:'h',hk:k};return}}
 const d=pick(m);
 {let ht=null;PT.pos.forEach(p=>{if(p.sy!=sy)return;['sl','tp'].forEach(f=>{if(p[f]&&Math.abs(Y(p[f])-m.y)<5&&m.x<PW)ht=[p,f]})});if(ht&&!tool){drag={k:'ol',h:ht};return}}
-if(RH&&Math.abs(m.y-MH)<5&&m.x<PW){drag={k:'pf'};return}
+{const q=RH&&m.x<PW&&window.pdiv(m.y);if(q){drag={k:'pd',j:q};return}}if(RH&&Math.abs(m.y-MH)<5&&m.x<PW){drag={k:'pf'};return}
 if(d&&(e.shiftKey||e.ctrlKey||e.metaKey)){if(!ms.length&&sel)ms=[sel];ms=ms.includes(d)?ms.filter(x=>x!==d):ms.concat(d);sel=d;sync();req();return}
 if(d){const was=sel===d;if(!ms.includes(d))ms=[];sel=d;drag=d.lock?{k:'none'}:{k:'mv',x:m.x,y:m.y,o:JSON.parse(JSON.stringify(d.p)),go:grp().map(x=>JSON.parse(JSON.stringify(x.p))),was,moved:0,rg:pMax-pMin}}
 else if(e.pointerType=='touch'&&showHair()){sel=null;ms=[];hpEnsure();drag={k:'hair',sx:m.x,sy:m.y,hx:HP.x,hy:HP.y,free:0,nt:1};mouse={x:HP.x,y:HP.y}}else{sel=null;ms=[];drag={k:'pan',x:m.x,y:m.y,l:v.left,yo:v.yo,rg:pMax-pMin,t0:performance.now()}}
@@ -730,7 +730,7 @@ if(k=='pan'){if(drag.lp&&Math.hypot(m.x-drag.x,m.y-drag.y)>8){clearTimeout(drag.
 else if(k=='ys')v.ys=cl(drag.ys*Math.exp((m.y-drag.y)/150),.2,8);
 else if(k=='bw')v.bw=cl(drag.bw*Math.exp((m.x-drag.x)/150),2,40);
 else if(k=='h')hdrag(m);
-else if(k=='ol'){drag.h[0][drag.h[1]]=Pr(m.y);req()}else if(k=='pf'){const n=PN()||1;PF=cl((PH-m.y)/PH/n,.08,.3);layout()}else if(k=='mv'){if(Math.abs(m.x-drag.x)+Math.abs(m.y-drag.y)>3)drag.moved=1;if(drag.moved){const di=Math.round((m.x-drag.x)/v.bw),dpr_=-(m.y-drag.y)/MH*drag.rg;grp().forEach((x,gi)=>{if(x.lock)return;x.p.forEach((p,j)=>{const o=drag.go[gi][j];p.i=x.free?o.i+(m.x-drag.x)/v.bw:o.i+di;p.p=o.p+dpr_})})}}}
+else if(k=='ol'){drag.h[0][drag.h[1]]=Pr(m.y);req()}else if(k=='pd'){window.pdrag(m.y)}else if(k=='pf'){const n=PN()||1;PF=cl((PH-m.y)/PH/n,.08,.3);layout()}else if(k=='mv'){if(Math.abs(m.x-drag.x)+Math.abs(m.y-drag.y)>3)drag.moved=1;if(drag.moved){const di=Math.round((m.x-drag.x)/v.bw),dpr_=-(m.y-drag.y)/MH*drag.rg;grp().forEach((x,gi)=>{if(x.lock)return;x.p.forEach((p,j)=>{const o=drag.go[gi][j];p.i=x.free?o.i+(m.x-drag.x)/v.bw:o.i+di;p.p=o.p+dpr_})})}}}
 else if(e.pointerType=='mouse'){const h_=tool!=null?null:pick(m);HV=h_;cv.style.cursor=tool!=null?'crosshair':h_?'pointer':(CT!='cross'&&mouse&&mouse.x<PW&&mouse.y<PH)?'none':'crosshair'}
 req()};
 cv.onpointerup=cv.onpointercancel=e=>{const m=pos(e);ptrs.delete(e.pointerId);if(drag&&drag.lp){clearTimeout(drag.lp);drag.lp=0}
@@ -779,9 +779,10 @@ $('#sd').onclick=()=>{st.dash=((st.dash||0)+1)%3;grp().forEach(x=>x&&(x.dash=st.
 $('#sx').onclick=del;
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{theme();req()});
 // ---- data, indicators, dialogs, object tree ----
-async function loadData(){if(ALL)rpExit();$('#sk').style.display='block';step=TFS[tf];live=0;for(const k in memo)delete memo[k];
-wsFail=0;MHT=0;AN=null;try{const r=await fetchK();D.length=0;r.d.forEach(x=>D.push(x));live=1;LX=r.k}catch(_){LX='';sample()}{const o=$('#ds');if(o){o.options[0].textContent='⚡ Auto'+(DS=='auto'&&LX?' · '+EXN[LX]:'')}}
-N=D.length;restore();v.yo=0;v.ys=1;inited=0;layout();wsOpen();$('#sk').style.display='none'}
+var LN=0,LP;function loadData(){const n=++LN;return LP=loadRaw(n)}
+async function loadRaw(n){if(ALL)rpExit();$('#sk').style.display='block';step=TFS[tf];live=0;for(const k in memo)delete memo[k];
+wsFail=0;MHT=0;AN=null;try{const r=await fetchK();if(n!=LN)return LP;D.length=0;r.d.forEach(x=>D.push(x));live=1;LX=r.k}catch(_){if(n!=LN)return LP;LX='';sample()}{const o=$('#ds');if(o){o.options[0].textContent='⚡ Auto'+(DS=='auto'&&LX?' · '+EXN[LX]:'')}}
+N=D.length;restore();v.yo=0;v.ys=1;inited=0;GL=null;zt=null;drag=null;layout();wsOpen();$('#sk').style.display='none'}
 function restore(){let o=null;try{o=JSON.parse(localStorage.getItem(KEY())||localStorage.getItem('tv|'+sy+'|'+tf))}catch(_){}DR=[];if(o&&o.dr){DR=JSON.parse(o.dr);const os=o.st||step;DR.forEach(d=>d.p.forEach(p=>{const q=(o.t+p.i*os-D[0].t)/step;p.i=d.free?q:Math.round(q)}))}hist=[ser()];hi=0;sel=null;sync()}
 const IP={sma:20,ema:50,cs:'#ff9800',ce:'#9c27b0',cb:'#2962ff'};
 function ind(){if(memo.sma)return;const n=IP.sma;memo.sma=D.map((_,i)=>i<n-1?null:D.slice(i-n+1,i+1).reduce((s,k)=>s+k.c,0)/n);let e=D[0].c;const a=2/(IP.ema+1);memo.ema=D.map(k=>e=k.c*a+e*(1-a));memo.bu=[];memo.bl=[];
@@ -794,10 +795,10 @@ if(ct=='renko'){memo.rk.forEach(r=>{if(r.i<a||r.i>b)return;g.fillStyle=r.u?T.up:
 else{g.lineWidth=2;const q=memo.kg;for(let j=1;j<q.length;j++){const p=q[j-1],n=q[j];if(n.i<a-1||p.i>b+1)continue;g.strokeStyle=n.p>=p.p?T.up:T.dn;g.beginPath();g.moveTo(X(p.i),Y(p.p));g.lineTo(X(n.i),Y(p.p));g.lineTo(X(n.i),Y(n.p));g.stroke()}}}
 function series(a,b,bw){
 if(IND.vol){let mx=1;for(let i=a;i<=b;i++)mx=Math.max(mx,D[i].v);for(let i=a;i<=b;i++){const k=D[i],h=k.v/mx*MH*IS.vol.h/100;g.fillStyle=(k.c>=k.o?T.up:T.dn)+VA();g.fillRect(X(i)-bw/2,MH-h,bw,h)}}
-if(window.BACK_LAYER===true)overlays(a,b);if(ct=='renko'||ct=='kagi')rk(a,b,bw);else if(ct=='line'||ct=='area'){g.strokeStyle=T.ac;g.lineWidth=2;g.beginPath();for(let i=a;i<=b;i++)i==a?g.moveTo(X(i),Y(i==N-1&&AD?AD.c:D[i].c)):g.lineTo(X(i),Y(i==N-1&&AD?AD.c:D[i].c));g.stroke();if(ct=='area'){g.lineTo(X(b),MH);g.lineTo(X(a),MH);g.globalAlpha=.15;g.fillStyle=T.ac;g.fill();g.globalAlpha=1}}
+if(ct=='renko'||ct=='kagi')rk(a,b,bw);else if(ct=='line'||ct=='area'){g.strokeStyle=T.ac;g.lineWidth=2;g.beginPath();for(let i=a;i<=b;i++)i==a?g.moveTo(X(i),Y(i==N-1&&AD?AD.c:D[i].c)):g.lineTo(X(i),Y(i==N-1&&AD?AD.c:D[i].c));g.stroke();if(ct=='area'){g.lineTo(X(b),MH);g.lineTo(X(a),MH);g.globalAlpha=.15;g.fillStyle=T.ac;g.fill();g.globalAlpha=1}}
 else for(let i=a;i<=b;i++){const k=i==N-1&&AD&&ct!='ha'?AD:(ct=='ha'?ha():D)[i],x=Math.round(X(i))+.5,c=k.c>=k.o?T.up:T.dn,w=Math.max(2,v.bw*.35);g.strokeStyle=g.fillStyle=c;g.lineWidth=ct=='bar'?1.5:1;g.beginPath();g.moveTo(x,Y(k.h));g.lineTo(x,Y(k.l));
 if(ct=='bar'){g.moveTo(x-w,Y(k.o));g.lineTo(x,Y(k.o));g.moveTo(x,Y(k.c));g.lineTo(x+w,Y(k.c));g.stroke()}else{g.stroke();const y1=Y(Math.max(k.o,k.c)),y2=Y(Math.min(k.o,k.c));(()=>{const bo=Math.max(1,Math.round(bw)|1),lf=Math.floor(x)-(bo-1)/2,ya=Math.round(y1),hh=Math.max(1,Math.round(y2)-ya);ct=='hollow'&&k.c>=k.o?g.strokeRect(lf+.5,ya+.5,Math.max(0,bo-1),Math.max(0,hh-1)):g.fillRect(lf,ya,bo,hh)})()}}
-if(window.BACK_LAYER!==true)overlays(a,b);panes(a,b);g.lineWidth=1}
+overlays(a,b);panes(a,b);g.lineWidth=1}
 const dlg=$('#dlg'),dbd=$('#dbd'),otp=$('#otp');let dApply=null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),cp=o=>JSON.parse(JSON.stringify(o,(k,x)=>k[0]=='_'?undefined:x)),nm=d=>tr(TL.find(t=>t[0]==d.t)[1]);
 function showDlg(h,ap){dbd.innerHTML=h+'<div class="r"><button id="dok">'+tr('Done')+'</button></div>';dApply=ap;dlg.style.display='grid'}
@@ -1054,7 +1055,7 @@ addEventListener('keydown',e=>{if(!ALL||!e.shiftKey||/INPUT|TEXTAREA|SELECT/.tes
 try{if(!localStorage.getItem('tvpt')&&window===top){$('#pt').style.display='block';ptU()}}catch(_){}
 async function moreHist(){if(loadingH||!live||!LX||ALL||D.length>(window.FDRAW?30000:5000)||Date.now()<MHT)return;loadingH=1;const t0=D[0].t,sy0=sy,tf0=tf;try{let a=[];try{a=(await exKl(LX,500,t0-1)).filter(x=>x.t<t0)}catch(_){}
 if(!a.length){const ot=Object.keys(EXM).filter(k=>k!=LX&&k!='coinbase'&&EXM[k].tf[tf]);try{a=await Promise.any(ot.map(k=>exKl(k,500,t0-1).then(r=>{r=r.filter(x=>x.t<t0);if(!r.length)throw 0;return r})))}catch(_){a=[]}}
-if(!a.length)throw 0;if(sy!=sy0||tf!=tf0||D[0].t!=t0)throw 0;D.unshift(...a);N=D.length;DR.forEach(d=>d.p.forEach(p=>p.i+=a.length));v.left+=a.length;if(GL)GL.to+=a.length;hist=[ser()];hi=0;cm();req()}catch(_){MHT=Date.now()+30000}loadingH=0}
+if(!a.length)throw 0;if(sy!=sy0||tf!=tf0||D[0].t!=t0)throw 0;D.unshift(...a);N=D.length;DR.forEach(d=>d.p.forEach(p=>p.i+=a.length));v.left+=a.length;if(GL)GL.to+=a.length;if(zt)zt.i+=a.length;if(drag){if(drag.l!=null)drag.l+=a.length;if(drag.k=='pz')drag.i+=a.length}hist=[ser()];hi=0;cm();req()}catch(_){MHT=Date.now()+30000}loadingH=0}
 /* drawings made on a higher timeframe (1W/1M) sit far in the past on 5m/15m: auto-load older candles so they stay on the chart */
 let fdTok=0;async function fillDraw(){const k=++fdTok;window.FDRAW=1;try{for(let n=0;n<40&&k==fdTok;n++){let mn=0;DR.forEach(d=>{if(d.t=='hline')return;d.p.forEach(p=>{if(p.i<mn)mn=p.i})});if(mn>=0||!live||ALL)break;while(loadingH)await new Promise(r=>setTimeout(r,80));if(k!=fdTok)break;MHT=0;const b=D.length;await moreHist();if(D.length==b)break}}finally{if(k==fdTok)window.FDRAW=0}}
 const __ld=loadData;loadData=async function(){await __ld.apply(this,arguments);fillDraw()};
@@ -1136,7 +1137,7 @@ chop:{n:'CHOP',t:'Choppiness Index',p:{n:['Length',14,2,100],ob:['Upper',61.8,50
 tr:{n:'TR',t:'True Range',p:{},c:['#f23645']},
 dpo:{n:'DPO',t:'Detrended Price Osc',p:{n:['Length',20,2,200]},c:['#2962ff'],z:1},
 elder:{n:'Elder Ray',p:{n:['Length',13,2,100]},c:['#089981','#f23645'],cn:['Bull','Bear'],z:1}});
-const OK=Object.keys(ID).filter(k=>ID[k].o),PK=Object.keys(ID).filter(k=>k!='vol'&&!ID[k].o),PN=()=>PK.filter(k=>IND[k]).length;
+const OK=Object.keys(ID).filter(k=>ID[k].o),PK=Object.keys(ID).filter(k=>k!='vol'&&!ID[k].o),PN=()=>PK.filter(k=>IND[k]&&!(window.HID||0)[k]).length;
 for(const k in ID)if(!(k in IND))IND[k]=0;
 const dflt=k=>{const o={w:1.5,c:ID[k].c.slice()};for(const q in ID[k].p)o[q]=ID[k].p[q][1];return o},IS={};let SV={};try{SV=JSON.parse(localStorage.getItem('tvis2')||'{}')}catch(_){}
 for(const k in ID)IS[k]=Object.assign(dflt(k),SV[k]||{});
@@ -1201,8 +1202,8 @@ function vw(){}
 function overlays(a,b){OK.forEach(k=>{if(!IND[k]||(window.HID||0)[k])return;const r=getI(k),s=IS[k];
 if(r.f){const u=r.l[r.f[0]],l=r.l[r.f[1]],ix=[];for(let i=a;i<=b;i++)if(u[i]!=null&&l[i]!=null)ix.push(i);if(ix.length>1){g.beginPath();ix.forEach((i,q)=>q?g.lineTo(X(i),Y(u[i])):g.moveTo(X(i),Y(u[i])));for(let q=ix.length-1;q>=0;q--)g.lineTo(X(ix[q]),Y(l[ix[q]]));g.globalAlpha=r.fa||.07;g.fillStyle=s.c[0];g.fill();g.globalAlpha=1}}
 if(ID[k].dots)r.l.forEach((A,i)=>{g.fillStyle=s.c[i]||s.c[0];for(let j=a;j<=b;j++)if(A[j]!=null){g.beginPath();g.arc(X(j),Y(A[j]),Math.max(1.2,Math.min(2.6,v.bw/5)),0,7);g.fill()}});else r.l.forEach((A,i)=>PL(A,s.c[i]||s.c[0],s.w,Y,a,b));r.l.forEach((A,i)=>{let q=null;for(let j=N-1;j>=Math.max(0,N-6)&&q==null;j--)q=A[j];if(typeof q=='number'&&isFinite(q))LB.push([Y(q),FPX(q),s.c[i]||s.c[0]])})})}
-function panes(a,b){const ps=PK.filter(k=>IND[k]&&!(window.HID||0)[k]);if(!ps.length)return;g.fillStyle=T.bg;g.fillRect(0,MH,PW,RH);const h=RH/ps.length;g.textAlign='left';g.textBaseline='middle';
-ps.forEach((k,j)=>{const y0=MH+j*h,d=ID[k],s=IS[k],r=getI(k);let lo=1e18,hi=-1e18;
+function panes(a,b){const ps=PK.filter(k=>IND[k]&&!(window.HID||0)[k]);if(!ps.length)return;g.fillStyle=T.bg;g.fillRect(0,MH,PW,RH);const WH=window.pw_(ps);g.textAlign='left';g.textBaseline='middle';
+ps.forEach((k,j)=>{const y0=WH.y[j],h=WH.h[j],d=ID[k],s=IS[k],r=getI(k);let lo=1e18,hi=-1e18;
 if(d.r)[lo,hi]=d.r;else{r.l.concat(r.h?[r.h]:[]).forEach(A=>{for(let i=a;i<=b;i++)if(A[i]!=null){lo=Math.min(lo,A[i]);hi=Math.max(hi,A[i])}});(d.lv||[]).forEach(q=>{lo=Math.min(lo,s[q]);hi=Math.max(hi,s[q])});if(d.z){lo=Math.min(lo,0);hi=Math.max(hi,0)}if(lo>hi)lo=hi=0}
 const f=q=>y0+h-4-(q-lo)/((hi-lo)||1)*(h-8);
 g.strokeStyle=T.bd;g.lineWidth=1;g.setLineDash([]);g.beginPath();g.moveTo(0,y0+.5);g.lineTo(PW,y0+.5);g.stroke();
@@ -1224,7 +1225,7 @@ IS[k]=Object.assign(q,SV[k]||{});(d.o?OK:PK).push(k);return k}
 function regAllInst(){Object.keys(IND).forEach(k=>{const m=k.match(/^(.+)~(\d)$/);if(m&&ID[m[1]]&&!ID[m[1]].base&&+m[2]>=2&&+m[2]<=MAXI)regInst(m[1],+m[2])})}
 window.regAllInst=regAllInst;
 function actN(b){let c=0;for(let n=1;n<=MAXI;n++){const k=ik(b,n);if(ID[k]&&IND[k])c++}return c}
-function addInd(b){let n=1;for(;n<=MAXI;n++){const k=ik(b,n);if(!(ID[k]&&IND[k]))break}
+function addInd(b){if(!ID[b].o&&b!='vol'&&PN()>=2){toast('Sirf 2 panes lag sakte hain — pehle koi indicator hatayein');return 0}let n=1;for(;n<=MAXI;n++){const k=ik(b,n);if(!(ID[k]&&IND[k]))break}
 if(n>MAXI){toast(tr(ID[b].t||ID[b].n)+': max '+MAXI+' baar hi lag sakta hai');return 0}
 const k=n==1?b:regInst(b,n);
 if(n>1){const q=dflt(k);if(q.c.length==1)q.c[0]=PALI[(n-1)%PALI.length];IS[k]=q}
@@ -2184,7 +2185,7 @@ const html=BODY[tab]();const sig=tab+'|'+hide+'|'+html;if(force||sig!=last){last
 
 function open_(){build();isOpen=1;last='';$('#acp').classList.add('on');render(1);clearInterval(timer);timer=setInterval(()=>render(0),1000)}
 function close(){isOpen=0;clearInterval(timer);const p=$('#acp');if(p)p.classList.remove('on')}
-function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify(user));else LSd('alpha_user');const box=document.querySelector('#dbd .tp[data-t=\"Account\"]');if(box){const nm=box.querySelector('.acu b'),st=box.querySelector('.acu small'),lg=box.querySelector('#acLogin'),lo=box.querySelector('#acOut'),av=box.querySelector('.ava');if(nm)nm.textContent=uname();if(st)st.textContent=user?'Logged in':'Not logged in';if(lg)lg.textContent=user?'Open Account':'Login';if(lo)lo.style.display='none';if(av)av.textContent=uname().trim().charAt(0).toUpperCase()||'G'}const mi=document.getElementById('acMi');if(mi){const span=mi.querySelector('span');if(span)span.textContent=user?uname()+' · Account':'Login / Account'}if(isOpen)render(1)}
+function setUser(u){user=u?(typeof u=='object'?u:{name:String(u)}):null;if(user)LSs('alpha_user',JSON.stringify(user));else LSd('alpha_user');if(isOpen)render(1)}
 window.alphaAccount={open:open_,close,setUser,get user(){return user}};
 
 /* ---- Settings dialog me "Account" tab + Login button ---- */
@@ -2193,19 +2194,17 @@ const panes=[...dbd.querySelectorAll('.tp')];const nm=uname(),ini=esc(nm.trim().
 const btn=document.createElement('button');btn.dataset.tb='Account';btn.textContent='Account';bar.appendChild(btn);
 const p=document.createElement('div');p.className='tp';p.dataset.t='Account';p.style.display='none';
 p.innerHTML=`<div class="acu"><div class="ava">${ini}</div><div><b>${esc(nm)}</b><small>${user?'Logged in':'Not logged in'}</small></div></div>
-<div class="acrow"><button class="acbtn pri" id="acLogin">${user?'Open Account':'Login'}</button><button class="acbtn" id="acOut" style="display:none">Logout</button></div>
-<div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics. Logout option ke liye Account tab par double-click karein.</div>`;
+<div class="acrow"><button class="acbtn pri" id="acLogin">${user?'Open Account':'Login'}</button>${user?'<button class="acbtn" id="acOut">Logout</button>':''}</div>
+<div class="acmu" style="margin-top:10px;font-size:11px;line-height:1.5">Login ke baad Paper Trading panel khulega: Positions, Orders, History, Analytics.</div>`;
 (panes.length?panes[panes.length-1]:bar).after(p);
-const syncAccountUi=()=>{const box=dbd.querySelector('.tp[data-t="Account"]');if(!box)return;const name=box.querySelector('.acu b'),status=box.querySelector('.acu small'),login=box.querySelector('#acLogin'),logout=box.querySelector('#acOut'),avatar=box.querySelector('.ava');if(name)name.textContent=uname();if(status)status.textContent=user?'Logged in':'Not logged in';if(login)login.textContent=user?'Open Account':'Login';if(logout)logout.style.display='none';if(avatar)avatar.textContent=(uname().trim().charAt(0).toUpperCase()||'G')};
-btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn));syncAccountUi()};
-btn.ondblclick=e=>{e.preventDefault();const lo=p.querySelector('#acOut');if(lo&&user)lo.style.display=lo.style.display=='none'?'inline-flex':'none'};
+btn.onclick=()=>{dbd.querySelectorAll('.tp').forEach(x=>x.style.display=x.dataset.t=='Account'?'block':'none');dbd.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===btn))};
 p.querySelector('#acLogin').onclick=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}
-if(user){const ok=$('#dok');if(ok)ok.click();open_()}};
-const lo=p.querySelector('#acOut');lo.onclick=async()=>{try{const c=await window.alphaChartGetSupabaseClient();const {error}=await c.auth.signOut();if(error)throw error;setUser(null);close();syncAccountUi();const ok=$('#dok');if(ok)ok.click();toast('Logged out')}catch(e){toast(e.message||'Logout failed')}}}
+const ok=$('#dok');if(ok)ok.click();open_()};
+const lo=p.querySelector('#acOut');if(lo)lo.onclick=()=>{setUser(null);const ok=$('#dok');if(ok)ok.click();toast('Logged out')}}
 const dbd0=$('#dbd');if(dbd0){new MutationObserver(()=>{if(dbd0.querySelector('.tbs [data-tb="Symbol"]')&&dbd0.querySelector('.tbs [data-tb="Alpha"]'))try{addTab()}catch(_){}}).observe(dbd0,{childList:true})}
 const loginFlow=async()=>{if(!user&&typeof window.ALPHA_LOGIN=='function'){try{const u=await window.ALPHA_LOGIN();if(u)setUser(u)}catch(_){toast('Login failed');return}}open_()};
 const PERSON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
-const ensureMi=()=>{const m=document.getElementById('moremenu');if(!m||m.querySelector('#acMi'))return;const b=document.createElement('button');b.className='mi';b.id='acMi';b.style.cssText='grid-column:1/-1;font-weight:600;color:#5b9dff';b.innerHTML=PERSON+'<span>'+(user?esc(uname())+' \u00b7 Account':'Login / Account')+'</span>';b.onclick=()=>{m.classList.remove('show');loginFlow()};b.ondblclick=e=>{e.preventDefault();if(!user)return;const yes=confirm('Log out of Learn With Alpha?');if(yes)window.alphaChartGetSupabaseClient().then(c=>c.auth.signOut()).then(({error})=>{if(error)throw error;setUser(null);close();toast('Logged out')}).catch(err=>toast(err.message||'Logout failed'))};m.insertBefore(b,m.firstChild)};
+const ensureMi=()=>{const m=document.getElementById('moremenu');if(!m||m.querySelector('#acMi'))return;const b=document.createElement('button');b.className='mi';b.id='acMi';b.style.cssText='grid-column:1/-1;font-weight:600;color:#5b9dff';b.innerHTML=PERSON+'<span>'+(user?esc(uname())+' \u00b7 Account':'Login / Account')+'</span>';b.onclick=()=>{m.classList.remove('show');loginFlow()};m.insertBefore(b,m.firstChild)};
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#more')){ensureMi();setTimeout(ensureMi,0);setTimeout(ensureMi,120)}},true);
 }catch(err){console.error('account panel',err)}})();
 </script>
@@ -2240,44 +2239,133 @@ const done=()=>{if(n===seq)setTimeout(()=>{if(n===seq)document.body.classList.re
 const r=lf.apply(this,arguments);Promise.resolve(r).then(done,done);return r};
 })();</script>
 <script>
-/* ===== Learn With Alpha login ===== अपने login page का पता यहाँ रखें */
-window.alphaChartGetSupabaseClient=async()=>{
-  if(window.alphaChartSupabase)return window.alphaChartSupabase;
-  if(!window.alphaChartSupabasePromise){
-    window.alphaChartSupabasePromise=new Promise((resolve,reject)=>{
-      const ready=()=>{try{if(!window.supabase?.createClient)throw new Error('Supabase library unavailable');resolve(window.supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}))}catch(e){reject(e)}};
-      if(window.supabase?.createClient){ready();return}
-      const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';script.onload=ready;script.onerror=()=>reject(new Error('Could not load Supabase. Check your connection.'));document.head.appendChild(script);
-    }).then(c=>(window.alphaChartSupabase=c,c)).catch(e=>(window.alphaChartSupabasePromise=null,Promise.reject(e)));
-  }
-  return window.alphaChartSupabasePromise;
+/* ===== Learn With Alpha login ===== isi website ke login modal (Supabase) se judta hai */
+window.ALPHA_LOGIN = () => new Promise(() => {
+  const back = location.origin + '/charts.html';
+  location.href = '/?alphaChartReturn=' + encodeURIComponent(back);
+});
+</script>
+<script type="module">
+/* ============================================================
+   SUPABASE — same login system jo index.html (website) par hai,
+   + cross-device data sync (trades, drawings, indicators, panes,
+   favorites, theme) us login se judi hui.
+   ============================================================
+   Neeche di gayi SQL Supabase ke SQL Editor me ek baar chalayein:
+
+   create table if not exists public.alpha_chart_data (
+     user_id uuid primary key references auth.users(id) on delete cascade,
+     data jsonb not null default '{}'::jsonb,
+     updated_at timestamptz not null default now()
+   );
+   alter table public.alpha_chart_data enable row level security;
+   create policy "own select" on public.alpha_chart_data for select using (auth.uid() = user_id);
+   create policy "own insert" on public.alpha_chart_data for insert with check (auth.uid() = user_id);
+   create policy "own update" on public.alpha_chart_data for update using (auth.uid() = user_id);
+
+   Phir Database -> Replication me is table ka realtime ON kar dein
+   (taaki ek device ka change doosre par turant pahunche).
+   ============================================================ */
+const SB_URL = 'https://ipfovjhslrquheuyabsg.supabase.co';
+const SB_KEY = 'sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL';
+const SYNC_KEYS = ['tvpt','tvlay','tvis2','alpha_ind','alpha_pw','alpha_pf','tvfav','tvfav_u','tvct','tvth','tvcs','tbpos3','ai_vo','ai_rate','ai_voice','ai_wake','ds','tvlang2','tvhm','tvml4'];
+
+if (!/^https?:$/.test(location.protocol)) {
+  console.info('[Alpha] file:// par login/sync nahi chalta; website par upload karke kholein.');
+} else {
+try{
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm');
+const sb = createClient(SB_URL, SB_KEY, { auth: { storage: window.sessionStorage } });
+window.alphaSupabase = sb;
+
+const toUser = su => su ? { name: (su.user_metadata && su.user_metadata.full_name) || su.email, email: su.email, id: su.id } : null;
+let uid=null, applying=false, last='', channel=null;
+
+const snapshot = () => { const o={}; SYNC_KEYS.forEach(k=>{try{const v=localStorage.getItem(k); if(v!=null) o[k]=v}catch(_){}}); return o; };
+const applyRemote = data => { if(!data) return; applying=true; try{ SYNC_KEYS.forEach(k=>{ if(data[k]!=null) localStorage.setItem(k,data[k]); }); }catch(_){} applying=false; try{ location.reload() }catch(_){} };
+
+const pushNow = async () => {
+  if(!uid) return;
+  const snap=snapshot(), s=JSON.stringify(snap); if (s===last) return; last=s;
+  try{ await sb.from('alpha_chart_data').upsert({ user_id:uid, data:snap, updated_at:new Date().toISOString() }); }
+  catch(e){ console.error('[Alpha] sync save failed', e); }
 };
-window.ALPHA_LOGIN_URL='/index.html';
-window.ALPHA_LOGIN=async()=>{
-  const client=await window.alphaChartGetSupabaseClient();
-  const {data}=await client.auth.getSession();
-  if(data&&data.session){
-    const u=data.session.user;const account={name:u.user_metadata?.full_name||u.email||'Alpha User',email:u.email||''};
-    window.alphaAccount?.setUser(account);return account;
-  }
-  const back=new URL(location.href);back.searchParams.set('alphaOpenPaper','1');
-  location.href=window.ALPHA_LOGIN_URL+'?alphaChartReturn='+encodeURIComponent(back.href);
-  return new Promise(()=>{});
-};
-(async()=>{
+
+async function attach(su){
+  const u = toUser(su);
+  if (window.alphaAccount && typeof window.alphaAccount.setUser==='function') window.alphaAccount.setUser(u);
+  if (!u){ uid=null; if(channel){ sb.removeChannel(channel); channel=null; } return; }
+  if (uid===u.id) return;
+  uid = u.id;
   try{
-    const client=await window.alphaChartGetSupabaseClient();
-    const applySession=session=>{
-      const u=session&&session.user;
-      window.alphaAccount?.setUser(u?{name:u.user_metadata?.full_name||u.email||'Alpha User',email:u.email||''}:null);
-      if(u&&new URLSearchParams(location.search).get('alphaOpenPaper')==='1'){
-        const clean=new URL(location.href);clean.searchParams.delete('alphaOpenPaper');history.replaceState(null,'',clean.pathname+clean.search+clean.hash);
-        window.alphaAccount?.open();
-      }
-    };
-    const {data,error}=await client.auth.getSession();if(error)throw error;applySession(data.session||null);
-    client.auth.onAuthStateChange((_event,session)=>applySession(session));
-  }catch(error){console.error('Alpha chart authentication:',error)}
+    const { data, error } = await sb.from('alpha_chart_data').select('data').eq('user_id', uid).maybeSingle();
+    if (!error && data && data.data) applyRemote(data.data);
+  }catch(e){ console.error('[Alpha] sync load failed', e); }
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel('alpha_chart_data_'+uid)
+    .on('postgres_changes',{event:'*',schema:'public',table:'alpha_chart_data',filter:`user_id=eq.${uid}`}, payload=>{
+      if (applying) return;
+      const incoming = payload && payload.new && payload.new.data;
+      if (!incoming) return;
+      if (JSON.stringify(incoming) === last) return; /* apna hi save wapas aaya, ignore */
+      applyRemote(incoming);
+    })
+    .subscribe();
+}
+
+const { data:{session} } = await sb.auth.getSession();
+await attach(session && session.user || null);
+sb.auth.onAuthStateChange((_evt, session)=>{ attach(session && session.user || null); });
+
+setInterval(pushNow, 4000);
+addEventListener('pagehide', pushNow);
+document.addEventListener('click', e=>{ if(e.target && e.target.id==='acOut') sb.auth.signOut().catch(()=>{}); });
+}catch(e){ console.error('[Alpha] Supabase load failed — sirf is device par data save hoga.', e); }
+}
+</script>
+<script>
+/* ===== Neeche ke indicator panes: max 2 + height adjust ===== */
+(function(){
+const MAXP=2,MIN=36,H_=()=>window.HID||(window.HID={}),vis=()=>PK.filter(k=>IND[k]&&!H_()[k]);
+let PWT={};try{PWT=JSON.parse(localStorage.getItem('alpha_pw')||'{}')||{}}catch(_){}
+try{const f=+localStorage.getItem('alpha_pf');if(f>=.08&&f<=.3)PF=f}catch(_){}
+window.pw_=ps=>{const w=ps.map(k=>Math.max(.05,PWT[k]||1)),t=w.reduce((a,b)=>a+b,0),y=[],h=[];let c=MH;ps.forEach((k,i)=>{const q=RH*w[i]/t;y.push(c);h.push(q);c+=q});return{y,h}};
+window.pdiv=my=>{const ps=vis();if(ps.length<2)return 0;const G=pw_(ps);for(let j=1;j<ps.length;j++)if(Math.abs(my-G.y[j])<7)return j;return 0};
+let dj=0;
+window.pdrag=my=>{const j=drag&&drag.j;if(!j)return;const ps=vis(),G=pw_(ps);if(!ps[j])return;const top=G.y[j-1],hp=G.h[j-1]+G.h[j],nt=Math.max(MIN,Math.min(hp-MIN,my-top));
+ps.forEach((k,i)=>PWT[k]=G.h[i]);PWT[ps[j-1]]=nt;PWT[ps[j]]=hp-nt;req()};
+let acc=null,prev=new Set();
+const enforce=()=>{const now=vis();if(now.length<=MAXP){acc=now.slice();prev=new Set(PK.filter(k=>IND[k]));return}
+if(acc===null){now.slice(MAXP).forEach(k=>H_()[k]=1);acc=vis();prev=new Set(PK.filter(k=>IND[k]));lgc='';return}
+const keep=now.filter(k=>acc.includes(k)),add=now.filter(k=>!acc.includes(k));
+const room=Math.max(0,MAXP-keep.length);add.slice(room).forEach(k=>{if(prev.has(k))H_()[k]=1;else IND[k]=0});
+toast('Sirf 2 panes lag sakte hain — pehle koi indicator hatayein');lgc='';acc=vis();prev=new Set(PK.filter(k=>IND[k]))};
+const L0=layout;layout=function(){enforce();return L0.apply(this,arguments)};
+const c=document.getElementById('cv');
+c&&addEventListener('pointermove',e=>{if(drag)return;const r=c.getBoundingClientRect(),y=e.clientY-r.top,x=e.clientX-r.left;if(x<0||x>PW||y<0||y>H)return;if(RH&&(Math.abs(y-MH)<5||pdiv(y)))c.style.cursor='ns-resize';else if(c.style.cursor=='ns-resize')c.style.cursor=''},true);
+let last='';const save=()=>{try{const s=JSON.stringify([PWT,PF]);if(s!==last){localStorage.setItem('alpha_pw',JSON.stringify(PWT));localStorage.setItem('alpha_pf',PF);last=s}}catch(_){}};
+setInterval(save,600);addEventListener('pagehide',save);
+layout();
 })();
 </script>
+<script>
+/* ===== Indicators याद रखें (refresh के बाद भी) ===== */
+(function(){
+const K='alpha_ind';let last='';
+try{const o=JSON.parse(localStorage.getItem(K)||'null');
+if(o){Object.assign(IND,o.ind);if(window.regAllInst)regAllInst();window.HID=Object.assign(window.HID||{},o.hid);Object.assign(IP,o.ip);
+for(const k in memo)delete memo[k];lgc='';if(D.length)cm();layout()}}catch(e){console.error(e)}
+const save=()=>{try{const s=JSON.stringify({ind:IND,hid:window.HID||{},ip:IP});if(s!==last){localStorage.setItem(K,s);localStorage.setItem('tvis2',JSON.stringify(IS));last=s}}catch(_){}};
+setInterval(save,500);addEventListener('pagehide',save);
+})();
+</script>
+<style id="nd-css">
+#nodata{pointer-events:none!important;background:transparent!important}
+#nodata>*,#nodata:before{display:none!important}
+body.ndmsg #nodata{justify-content:flex-end}
+#nodata:after{content:"Connecting…";margin:0 0 54px;padding:6px 16px;border-radius:20px;background:var(--pn,#1e222d);border:1px solid var(--bd);color:var(--mu);font-size:12px;animation:ndp 1.4s ease-in-out infinite}
+@keyframes ndp{50%{opacity:.5}}
+</style>
+<script>addEventListener('online',()=>{try{if(window.NODATA){clearTimeout(window.__ndT);loadData()}}catch(_){}});</script>
+
 </body></html>
