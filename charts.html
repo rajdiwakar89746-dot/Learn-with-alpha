@@ -660,9 +660,9 @@ aiOff=()=>{AIFX=null;$('#aiwave')&&$('#aiwave').remove();AI.on=0;AI.busy=0;p.sty
 aiOpen=()=>{if(AI.on){aiSay(aiSpeech(),1);return}
 AI.on=1;AI.busy=1;AI.k='';bt.classList.add('on');p.style.display='block';$('#aib2').innerHTML='<div class="aiscn">Alpha chart scan kar raha hai<span>.</span><span>.</span><span>.</span></div>';
 aiSay('नमस्ते, मैं अल्फा हूँ। मैं आपके चार्ट का मार्केट स्ट्रक्चर स्कैन कर रहा हूँ।',1);
-aiBurst(()=>{AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}});AI.busy=0};
+sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';setTimeout(()=>{sc.style.display='none'},1200);aiBurst(()=>{AI.busy=0;req();if(AI.on){AI.k=sy+'|'+tf+'|'+N+'|'+D[0].t;AI.res=aiAn();aiPanel();aiSay(aiSpeech())}});AI.busy=0};
 
-bt.onclick=()=>{if(AI.on)aiOff();else{AI.on=1;AI.busy=0;AI.k='';bt.classList.add('on');aiBurst();AI.busy=0;req()}};
+bt.onclick=()=>{if(AI.on)aiOff();else{AI.on=1;AI.busy=0;AI.k='';bt.classList.add('on');sc.style.display='block';sc.style.animation='none';void sc.offsetWidth;sc.style.animation='aisweep 1.2s ease-in-out';setTimeout(()=>{sc.style.display='none'},1200);aiBurst();AI.busy=0;req()}};
 mic.onclick=()=>{AIW.on?(aiWakeStop(),toast('Mic band')):aiWakeStart(1)};
 $('#aix').onclick=()=>aiOff();
 document.head.insertAdjacentHTML('beforeend','<style>#aip{z-index:1000!important}</style>');
@@ -1141,7 +1141,7 @@ addEventListener('keydown',e=>{if(!ALL||!e.shiftKey||/INPUT|TEXTAREA|SELECT/.tes
 try{if(!localStorage.getItem('tvpt')&&window===top){$('#pt').style.display='block';ptU()}}catch(_){}
 async function moreHist(){if(loadingH||!live||!LX||ALL||D.length>(window.FDRAW?30000:5000)||Date.now()<MHT)return;loadingH=1;const t0=D[0].t,sy0=sy,tf0=tf;try{let a=[];try{a=(await exKl(LX,500,t0-1)).filter(x=>x.t<t0)}catch(_){}
 if(!a.length){const ot=Object.keys(EXM).filter(k=>k!=LX&&k!='coinbase'&&EXM[k].tf[tf]);try{a=await Promise.any(ot.map(k=>exKl(k,500,t0-1).then(r=>{r=r.filter(x=>x.t<t0);if(!r.length)throw 0;return r})))}catch(_){a=[]}}
-if(!a.length)throw 0;if(sy!=sy0||tf!=tf0||D[0].t!=t0)throw 0;D.unshift(...a);N=D.length;DR.forEach(d=>d.p.forEach(p=>p.i+=a.length));v.left+=a.length;if(GL)GL.to+=a.length;if(zt)zt.i+=a.length;if(drag){if(drag.l!=null)drag.l+=a.length;if(drag.k=='pz')drag.i+=a.length}hist=[ser()];hi=0;cm();req()}catch(_){MHT=Date.now()+30000}loadingH=0}
+if(!a.length)throw 0;if(sy!=sy0||tf!=tf0||D[0].t!=t0)throw 0;const PTS=DR.flatMap(d=>d.p),TS=PTS.map(p=>tAt(p.i));D.unshift(...a);N=D.length;PTS.forEach((p,k)=>p.i=idxAt(TS[k],true));v.left+=a.length;if(GL)GL.to+=a.length;if(zt)zt.i+=a.length;if(drag){if(drag.l!=null)drag.l+=a.length;if(drag.k=='pz')drag.i+=a.length}hist=[ser()];hi=0;cm();req()}catch(_){MHT=Date.now()+30000}loadingH=0}
 /* drawings made on a higher timeframe (1W/1M) sit far in the past on 5m/15m: auto-load older candles so they stay on the chart */
 let fdTok=0;async function fillDraw(){const k=++fdTok;window.FDRAW=1;try{for(let n=0;n<40&&k==fdTok;n++){let mn=0;DR.forEach(d=>{if(d.t=='hline')return;d.p.forEach(p=>{if(p.i<mn)mn=p.i})});if(mn>=0||!live||ALL)break;while(loadingH)await new Promise(r=>setTimeout(r,80));if(k!=fdTok)break;MHT=0;const b=D.length;await moreHist();if(D.length==b)break}}finally{if(k==fdTok)window.FDRAW=0}}
 const __ld=loadData;loadData=async function(){await __ld.apply(this,arguments);fillDraw()};
