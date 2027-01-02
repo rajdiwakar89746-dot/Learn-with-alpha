@@ -190,8 +190,7 @@ async function live(){const res=await Promise.allSettled(S.map(async s=>{const[a
  s.price=s.b.at(-1).c;s.live=true;s.lines=[]}));
  const ok=S.filter(s=>s.live).length;el('status').textContent=ok===S.length?'Live data: crypto from Binance, forex daily rates from Frankfurter.':ok?'Some prices are live. The rest are demo values.':'Demo prices. Live data loads when this file runs on your own website.';
  if(!ok)return;base=cur.b;end=base.length;strip();market();show('Overview');draw();
- const page=await fetch('charts.html',{method:'HEAD'}).catch(()=>null);
- if(page&&page.ok){CHART_URL='charts.html';const p=document.querySelector('.panel');[...p.children].forEach(n=>n.hidden=true);const fr=document.createElement('iframe');fr.src='charts.html';fr.title='Alpha Chart';fr.style.cssText='display:block;width:100%;height:75vh;border:0';p.append(fr)}}
+}
 const sec=(h,b)=>`<h3>${h}</h3>${b}`,cards=a=>`<div class="cards">${a.map(([h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>`,list=a=>`<div class="list">${a.map(([l,v])=>`<div><span>${l}</span><span>${v}</span></div>`).join('')}</div>`;
 const quotes=a=>`<div class="list">${a.map(s=>`<button data-s="${s.n}"><span>${s.n}</span><span>${fmt(s.price)} <b class="${s.ch<0?'down':'up'}">${pct(s.ch)}</b></span></button>`).join('')}</div>`;
 const movers=a=>sec('Gainers',quotes([...a].sort((m,n)=>n.ch-m.ch).slice(0,3)))+sec('Losers',quotes([...a].sort((m,n)=>m.ch-n.ch).slice(0,3)));
@@ -214,7 +213,7 @@ function earthTexture(){const W=2048,H=1024,cv=document.createElement('canvas');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches,gv=el('globe');
 const IN=80*Math.PI/180;let yaw=IN,tilt=.38,drag=null;
 function arcs(rot,ms,R){const[g,W,H]=size(el('arcs')),c_=Math.cos(tilt),k_=Math.sin(tilt),D=Math.PI/180,V=(la,lo)=>[Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D),Math.cos(la*D)*Math.cos(lo*D)];
- const P=v=>{const ca=Math.cos(rot),sa=Math.sin(rot),x_=v[0]*ca-v[2]*sa,z=v[2]*ca+v[0]*sa,y=v[1]*c_-z*k_;return[W/2+x_*R,H/2-y*R,v[1]*k_+z*c_]};
+ const P=v=>{const ca=Math.cos(rot),sa=Math.sin(rot),x_=v[0]*ca-v[2]*sa,z=v[2]*ca+v[0]*sa,y=v[1]*c_-z*k_;const m=Math.hypot(x_,y);let o=m;if(m<1)for(let i=0;i<6;i++)o-=(o*(.55+.45*o*o)-m)/(.55+1.35*o*o);const f=m?o/m:1;return[W/2+x_*f*R,H/2-y*f*R,v[1]*k_+z*c_]};
  const home=V(28.6,77.2);g.lineCap='round';g.shadowColor='#5fe8ff';g.shadowBlur=18;g.globalCompositeOperation='lighter';
  [[51.5,0],[40.7,-74],[25.2,55.3],[1.3,103.8],[35.7,139.7],[-33.9,151.2],[55.7,37.6],[-1.3,36.8],[50,8.7]].forEach(([la,lo],n)=>{const to=V(la,lo),om=Math.acos(home.reduce((t,v,i)=>t+v*to[i],0)),pts=[];for(let i=0;i<=48;i++){const q=i/48,a=Math.sin((1-q)*om)/Math.sin(om),b=Math.sin(q*om)/Math.sin(om),h=1+Math.sin(q*Math.PI)*om*.12;pts.push(P(home.map((v,j)=>(v*a+to[j]*b)*h)))}
   const line=(from,upto,color,w)=>{g.strokeStyle=color;g.lineWidth=w;g.beginPath();let on=false;for(let i=from;i<=upto;i++){const[x_,y,z]=pts[i];if(z<0){on=false;continue}g[on?'lineTo':'moveTo'](x_,y);on=true}g.stroke()};
@@ -226,14 +225,14 @@ float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.15;a*=.5;}return v;}
 void main(){vec2 q=(vec2(gl_FragCoord.x,s.y-gl_FragCoord.y)-s*.5)/R;q.y=-q.y;float r=length(q);
-if(r>1.){float a=(exp(-(r-1.)*30.)+.45*exp(-(r-1.)*9.))*(1.-smoothstep(1.015,1.062,r));a=min(a,1.);gl_FragColor=vec4(vec3(.35,.68,1.)*a,a);return;}
-vec3 N=vec3(q,sqrt(1.-r*r));float c=cos(e),k=sin(e);vec3 w=vec3(N.x,N.y*c+N.z*k,N.z*c-N.y*k);float lo=atan(w.x,w.z)+t,la=asin(clamp(w.y,-1.,1.));
+if(r>1.){float a=(exp(-(r-1.)*18.)+.6*exp(-(r-1.)*6.))*(1.-smoothstep(1.02,1.16,r));a=min(a,1.);gl_FragColor=vec4(vec3(.35,.68,1.)*a,a);return;}
+vec3 N=vec3(q,sqrt(1.-r*r));float c=cos(e),k=sin(e);vec2 z=q*mix(.55,1.,r*r);vec3 M=vec3(z,sqrt(max(0.,1.-dot(z,z))));vec3 w=vec3(M.x,M.y*c+M.z*k,M.z*c-M.y*k);float lo=atan(w.x,w.z)+t,la=asin(clamp(w.y,-1.,1.));
 vec3 col=texture2D(m,vec2(lo/6.2831853+.5,.5-la/3.1415927)).rgb;vec3 P=vec3(cos(la)*sin(lo),w.y,cos(la)*cos(lo));
 float cl=smoothstep(.56,.86,fbm(P*5.+vec3(d,0.,0.)+fbm(P*9.)*1.6))*.75;vec3 L=normalize(vec3(-.5,.35,.8));float dif=max(dot(N,L),0.);
 float sea=step(col.r,col.b*.6);float sp=pow(max(dot(reflect(-L,N),vec3(0,0,1)),0.),28.)*sea*(1.-cl);
 vec3 day=mix(col,vec3(1.),cl*.9)*(.08+1.25*dif)+vec3(.5,.6,.7)*sp*.5;
 float city=(1.-sea)*step(.78,n(P*90.))*smoothstep(.45,.7,n(P*14.))*(1.-smoothstep(0.,.3,dif))*(1.-cl);
-day+=vec3(1.,.75,.4)*city;day+=vec3(.3,.6,1.)*pow(1.-N.z,2.5)*(.25+dif);gl_FragColor=vec4(day,1.);}`]].forEach(([k,src])=>{const sh=G.createShader(k);G.shaderSource(sh,src);G.compileShader(sh);G.attachShader(pr,sh)});
+day+=vec3(1.,.75,.4)*city;day+=vec3(.3,.65,1.)*pow(1.-N.z,2.)*(.75+dif);gl_FragColor=vec4(day,1.);}`]].forEach(([k,src])=>{const sh=G.createShader(k);G.shaderSource(sh,src);G.compileShader(sh);G.attachShader(pr,sh)});
  G.linkProgram(pr);if(!G.getProgramParameter(pr,G.LINK_STATUS))return;G.useProgram(pr);
  G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);const at=G.getAttribLocation(pr,'p');G.enableVertexAttribArray(at);G.vertexAttribPointer(at,2,G.FLOAT,false,0,0);
  G.bindTexture(G.TEXTURE_2D,G.createTexture());const tex=src=>{G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,src);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_WRAP_S,G.REPEAT)};
@@ -242,7 +241,7 @@ day+=vec3(1.,.75,.4)*city;day+=vec3(.3,.6,1.)*pow(1.-N.z,2.5)*(.25+dif);gl_FragC
  gv.style.touchAction='none';gv.style.cursor='grab';gv.onpointerdown=e=>{drag=[e.clientX,e.clientY];gv.setPointerCapture(e.pointerId)};gv.onpointerup=gv.onpointercancel=()=>drag=null;
  gv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;tilt=Math.max(-1.3,Math.min(1.3,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];if(still)requestAnimationFrame(frame)};
  const u=k=>G.getUniformLocation(pr,k),us=u('s'),uR=u('R'),ut=u('t'),ue=u('e'),ud=u('d');
- const frame=ms=>{if(!still)requestAnimationFrame(frame);const W=gv.clientWidth,H=gv.clientHeight;if(!W)return;const dp=Math.min(devicePixelRatio||1,2);if(gv.width!==Math.round(W*dp)){gv.width=Math.round(W*dp);gv.height=Math.round(H*dp)}G.viewport(0,0,gv.width,gv.height);G.uniform2f(us,gv.width,gv.height);G.uniform1f(uR,Math.min(W,H)*.47*dp);const rot=yaw+(drag||still?0:Math.sin(ms/7000)*.18);G.uniform1f(ud,ms*.000012);G.uniform1f(ut,rot);G.uniform1f(ue,tilt);G.drawArrays(G.TRIANGLES,0,3);arcs(rot,ms,Math.min(W,H)*.47)};
+ const frame=ms=>{if(!still)requestAnimationFrame(frame);const W=gv.clientWidth,H=gv.clientHeight;if(!W)return;const dp=Math.min(devicePixelRatio||1,2);if(gv.width!==Math.round(W*dp)){gv.width=Math.round(W*dp);gv.height=Math.round(H*dp)}G.viewport(0,0,gv.width,gv.height);G.uniform2f(us,gv.width,gv.height);G.uniform1f(uR,Math.min(W,H)*.43*dp);const rot=yaw+(drag||still?0:Math.sin(ms/7000)*.18);G.uniform1f(ud,ms*.000012);G.uniform1f(ut,rot);G.uniform1f(ue,tilt);G.drawArrays(G.TRIANGLES,0,3);arcs(rot,ms,Math.min(W,H)*.43)};
  requestAnimationFrame(frame)}
 setTimeout(globe,80);
 const io=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');io.unobserve(e.target)}}),{threshold:.15});$('.panel,.split>div,.band .w').forEach(n=>io.observe(n));
@@ -282,7 +281,8 @@ const old=draw;draw=function(){old.apply(this,arguments);mini()};
 let cv;const hideChart=()=>{if(cv){cv.hidden=true;document.body.style.overflow=''}};
 const showChart=()=>{if(!cv){cv=document.createElement('div');cv.id='cv';cv.innerHTML='<button class="mini">‹ Home</button><iframe title="Alpha Chart" allow="fullscreen; clipboard-write"></iframe>';cv.querySelector('iframe').src=CHART_URL;cv.querySelector('button').onclick=()=>{history.state?.chart?history.back():hideChart()};document.body.append(cv)}cv.hidden=false;document.body.style.overflow='hidden';try{history.pushState({chart:1},'')}catch{}};
 addEventListener('popstate',hideChart);
-const open=()=>{if(CHART_URL){showChart();return}pro.classList.add('full');document.body.style.overflow='hidden';draw()};
+const full=()=>{pro.classList.add('full');document.body.style.overflow='hidden';draw()};
+const open=()=>{if(!CHART_URL)return full();fetch(CHART_URL,{method:'HEAD'}).then(r=>!r.ok?full():/deny/i.test(r.headers.get('x-frame-options')||'')?location.href=CHART_URL:showChart()).catch(full)};
 const close=()=>{pro.classList.remove('full');document.body.style.overflow='';mini()};
 m.onclick=el('fs').onclick=document.querySelector('.qt').onclick=open;
 m.onkeydown=e=>{if(e.key==='Enter')open()};
@@ -297,14 +297,16 @@ setTimeout(mini);
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 {
-const a=el('auth'),sb=window.supabase&&supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL'),note=t=>el('who').textContent=t;
+const a=el('auth'),sb=window.supabase&&supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL',{auth:{storage:window.sessionStorage}}),back=new URLSearchParams(location.search).get('alphaChartReturn'),note=t=>el('who').textContent=t;
 const set=u=>{el('fields').hidden=!!u;el('out').hidden=!u;note(u?'Logged in as '+u.email:'');el('login').textContent=u?'My account':'Log in'};
 el('me').onclick=el('login').onclick=()=>a.showModal();el('ax').onclick=()=>a.close();
 const run=async sign=>{if(!sb)return note('Login did not load. Check your internet.');const email=el('em').value.trim(),password=el('pw').value;if(!email||password.length<6)return note('Enter your email and a 6+ character password.');note('Please wait…');
  try{const{data,error}=await sb.auth[sign](sign==='signUp'?{email,password,options:{emailRedirectTo:location.origin+location.pathname}}:{email,password});if(error)return note(error.message);if(!data.session)note('Check your email to confirm your account.')}catch{note('Could not connect. Try this on your website.')}};
 el('in').onclick=()=>run('signInWithPassword');el('su').onclick=()=>run('signUp');
 el('out').onclick=()=>sb.auth.signOut();
-sb?.auth.onAuthStateChange((_,s)=>set(s?.user));
+const ret=()=>{try{const u=new URL(back,location.origin);return u.origin===location.origin&&u.pathname==='/charts.html'?u.href:null}catch{return null}};
+sb?.auth.onAuthStateChange((_,s)=>{set(s?.user);if(s&&back&&ret())location.replace(ret())});
+if(back){a.showModal();note('Log in to continue to your chart.')}
 document.querySelectorAll('.nw').forEach(box=>{const t=document.createElement('script');t.src='https://s3.tradingview.com/external-embedding/embed-widget-timeline.js';t.async=true;t.textContent=JSON.stringify({feedMode:'all_symbols',displayMode:'regular',width:'100%',height:500,colorTheme:document.documentElement.dataset.theme==='dark'?'dark':'light',locale:'en'});const w=document.createElement('div');w.className='tradingview-widget-container';w.innerHTML='<div class="tradingview-widget-container__widget"></div>';w.append(t);box.append(w)});
 }
 </script>
