@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alpha Chart by Learn With Alpha</title>
 <meta name="claude:search" content="A multi-page website demo for Alpha Chart, a TradingView-style charting app. Visitors can try a sample candlestick chart, switch timeframes, draw price lines and browse features and learning pages.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Alpha Chart by Learn With Alpha">
+<meta property="og:description" content="Crypto and forex charts, with tools to study them.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fff;--soft:#f4f4f4;--ink:#000;--mute:#333;--line:#d6d6d6;--blue:#1747e0;--up:#0fa08b;--down:#e2405f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -52,7 +57,7 @@ header nav{display:none;width:100%;flex-direction:column;gap:0}header nav.open{d
 .cards{display:grid;grid-auto-flow:column;grid-auto-columns:min(78%,300px);gap:12px;overflow-x:auto;padding-bottom:8px;margin:14px 0 36px}.card{border:1px solid var(--line);border-radius:12px;padding:16px}
 .list button,.list div{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 15px Figtree,sans-serif;text-align:left}.list{margin:10px 0 36px}
 #find{position:fixed;inset:0;background:var(--bg);z-index:12;overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 20px 40px}#find[hidden]{display:none}
-.top{background-image:none;padding:56px 0 0;overflow:hidden}#globe{display:block;width:100%;height:min(100vw,540px);cursor:default}
+.top{background-image:none;padding:56px 0 0;overflow:hidden}#globe{display:block;width:100%;height:min(84vw,400px);cursor:default}
 header button svg{display:block;width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
 @keyframes up{from{opacity:0;transform:translateY(22px)}}@keyframes slide{from{transform:translateX(30px);opacity:0}}
 .hero h1,.hero p,.hero .btn{animation:up .7s both}.hero p{animation-delay:.12s}.hero .btn{animation-delay:.24s}
@@ -67,15 +72,41 @@ header nav.open a,header nav.open button{animation:slide .35s both}#tab>*,.page.
 header{border-bottom:0}.top{padding:0 0 40px}.top h1{font-size:clamp(24px,6vw,36px);max-width:none;margin:4px auto 8px}.top p{font-size:15px;margin-bottom:18px}
 .ics{display:inline-flex;vertical-align:middle;margin-right:7px}.ic{width:22px;height:22px;border-radius:50%;object-fit:cover}.ic+.ic{margin-left:-7px}.heat .ics{display:flex;justify-content:center;margin:0 0 6px}
 #cv{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);animation:up .25s}#cv[hidden]{display:none}#cv .mini{align-self:flex-start;margin:6px 10px}#cv iframe{flex:1;width:100%;border:0}
+.top{padding-bottom:24px}.top p{display:none}.top h1{font-size:clamp(20px,5.4vw,30px);margin-bottom:12px}
+.top.hero{padding:20px 0 8px;max-width:none;width:100%;display:flex;flex-direction:column-reverse;overflow:hidden}.orb{width:min(100%,560px);height:min(82vw,460px);margin:22px auto 0;overflow:hidden}.orb #globe,.orb #arcs{width:135%!important;height:auto!important;aspect-ratio:1;margin:0 0 0 -17.5%!important;display:block}.orb #arcs{margin:0!important;left:-17.5%!important}.top.hero{padding-bottom:0}
+.orb{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}.radar{background:#000;color:#fff;padding:4px 0 24px}.radar p{color:#9aa4b2;font-size:14px}#rad{max-height:260px;overflow:auto}#rad button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#0d1117;color:#fff;border:1px solid #222b36;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}#rad button[aria-pressed=true]{border-color:#5fe8ff}#rad i{width:10px;height:10px;border-radius:50%;flex:none}#rad small{display:block;color:#9aa4b2}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:rgba(0,0,0,.82)!important;color:#fff;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+#rad button,.top .btn,header button{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}#rad button{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}header button{background:rgba(255,255,255,.1)}
+.top.hero .btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
+#auth,#cv .mini{background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px)}#auth::backdrop{background:#0006;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rv{opacity:0;transform:translateY(18px)}.rv.seen{opacity:1;transform:none;transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
+#auth[open],#pro.full,.page.on,.top.hero{animation:pop .45s cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
+button,.btn{transition:transform .15s,background-color .25s,border-color .25s}button:active,.btn:active{transform:scale(.95)}
+#cv.load::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid var(--line);border-top-color:#3b82f6;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+html{scroll-behavior:smooth}body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+.orb{-webkit-mask-image:none;mask-image:none}
+.radar{position:relative;z-index:2;margin-top:-70px;padding:0 0 24px;background:linear-gradient(transparent 70px,#000 70px)}
+.radar>.w,#auth{background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.05) 45%,rgba(255,255,255,.1));-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);border:1px solid rgba(255,255,255,.28);border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.1),0 18px 50px rgba(0,0,0,.45);color:#fff}
+.radar>.w{width:calc(100% - 20px);max-width:760px;margin:0 auto;padding:4px 14px 16px;box-sizing:border-box}.radar p{color:#d5dbe5}
+#auth{width:min(92%,380px);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:22px;background-color:rgba(20,26,40,.5)}#auth::backdrop{background:rgba(0,10,30,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#auth .in{width:100%;box-sizing:border-box;margin-top:10px;padding:12px 14px;font-size:16px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff}#auth .in::placeholder{color:#cbd3e0}#auth .btn{background:#fff;color:#000;width:100%}#auth .mini{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);margin-right:6px}
+@media (max-width:360px){.top h1{font-size:19px}header button{padding:6px}.radar>.w{width:calc(100% - 12px);padding:2px 10px 12px}.qr button{padding:8px 6px;font-size:12px}}
+#auth [hidden]{display:none!important}.radar>.w h2{margin-top:14px}@media (max-width:360px){header,header>*{flex-wrap:nowrap!important;gap:6px!important}header>*{padding-left:8px;padding-right:8px;font-size:18px;white-space:nowrap}}
+.nn{font-size:13px;color:var(--mute)}.nc{display:block;padding:12px 14px;margin-top:8px;border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none;animation:pop .45s both}.nc small{display:block;margin-top:4px;color:var(--mute)}
+.orb{-webkit-mask-image:linear-gradient(#000 55%,transparent 98%);mask-image:linear-gradient(#000 55%,transparent 98%)}
+.radar{margin-top:-130px;background:linear-gradient(transparent,#000 130px);padding-bottom:12px}.radar>.w{box-shadow:inset 0 1px 0 rgba(255,255,255,.25);border-color:rgba(255,255,255,.12);background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,0))}
+.sc{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px}.sh{display:flex;justify-content:space-between}.sh em{font-style:normal;font-size:12px;font-weight:700;color:var(--mute)}.sc.live{border-color:var(--up)}.sc.live em{color:var(--up)}.st{font:700 24px Figtree,sans-serif;font-variant-numeric:tabular-nums;margin:6px 0 2px}.sc small{display:block;color:var(--mute);font-size:12px}.sb{height:8px;border-radius:8px;background:var(--down);overflow:hidden;margin:10px 0 6px}.sb i{display:block;height:100%;background:var(--up);transition:width .6s}.sb[hidden]{display:none}
 </style>
 </head>
 <body>
-<header><div class="w"><a class="logo" href="#home">Alpha Chart</a><button id="sbtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button><button id="me" aria-label="Log in"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></button><button id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><nav><a href="#home">Home</a><a href="#markets">Markets</a><a href="#ideas">Ideas</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#pricing">Pricing</a><a href="#brokers">Brokers</a><a href="#features">Features</a><a href="#learn">Learn</a><a href="#help">Help</a><button id="dark">Dark theme</button><button id="lang">भाषा: English</button><button id="login">Log in</button></nav></div></header>
+<header><div class="w"><a class="logo" href="#home">Alpha Chart</a><button id="sbtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button><button id="me" aria-label="Log in"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></button><button id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><nav><a href="#home">Home</a><a href="#markets">Markets</a><a href="#ideas">Ideas</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#pricing">Pricing</a><a href="#features">Features</a><a href="#learn">Learn</a><a href="#help">Help</a><button id="dark">Dark theme</button><button id="lang">भाषा: English</button><button id="login">Log in</button></nav></div></header>
 
 <div id="find" hidden><button class="mini" id="close">Close</button><input class="in" id="fq" placeholder="Search" aria-label="Search"><div class="strip"><button data-k="sym">Symbols</button><button data-k="idea">Ideas</button><button data-k="script">Scripts</button></div><div class="list" id="found"></div></div>
 <main>
 <div class="page" id="p-home">
-<div class="top hero"><div style="position:relative"><canvas id="globe" role="img" aria-label="3D globe centred on India with routes to other countries"></canvas><canvas id="arcs" style="position:absolute;left:0;top:0;width:100%;height:min(100vw,540px);pointer-events:none"></canvas></div><div class="w"><h1>Every market, on your own chart</h1><p>Crypto and forex, with tools to study them.</p><a class="btn open" href="#home">Open the chart</a></div></div>
+<div class="top hero"><div class="orb" style="position:relative"><canvas id="globe" role="img" aria-label="3D globe centred on India with routes to other countries"></canvas><canvas id="arcs" style="position:absolute;left:0;top:0;width:100%;height:min(84vw,400px);pointer-events:none"></canvas></div><div class="w"><h1>Every market, on your own chart</h1><p>Crypto and forex, with tools to study them.</p><a class="btn open" href="#home">Open the chart</a></div></div>
+<div class="radar"><div class="w"><h2>Global News</h2><p>Tap a headline and the globe turns to that place. Sample headlines.</p><div id="rad"></div></div></div>
 <div class="w strip" id="strip"></div>
 <div class="w">
 <div class="q" id="qv">
@@ -94,7 +125,8 @@ header{border-bottom:0}.top{padding:0 0 40px}.top h1{font-size:clamp(24px,6vw,36
 </div>
 </div>
 <section class="w"><h2>Market summary</h2><p id="status">Loading prices.</p><div class="strip" id="tabs"></div><div id="tab"></div></section>
-<section><div class="w"><h2>Latest market news</h2><div class="nw"><p>News from TradingView loads on your website.</p></div></div></section>
+<section class="w ses"><h2>Session timing</h2><div id="ses"></div><p class="nn">Buying and selling share is from BTC 1-hour candles. Holidays are not counted.</p></section>
+<section><div class="w"><h2>Latest market news</h2><div class="nw"></div></div></section>
 <section class="w split">
 <div><h2>Everything stays where you left it</h2><p>Mark a level once and come back to it later, on another timeframe or another phone.</p></div>
 <div class="rows"><div><h3>Draw and keep</h3><p>Your lines stay at the same price when you change timeframes.</p></div><div><h3>Sync after login</h3><p>Trades, indicators and drawings follow your account.</p></div><div><h3>Chart first</h3><p>A large, clean chart with tools kept out of the way.</p></div></div>
@@ -105,24 +137,53 @@ header{border-bottom:0}.top{padding:0 0 40px}.top h1{font-size:clamp(24px,6vw,36
 
 <div class="page" id="p-ideas"><section class="w"><h2>Ideas</h2><p>Write down what you see on a chart. In this demo, ideas disappear when you reload.</p><input class="in" id="idea" placeholder="Your idea about the selected symbol" aria-label="Your idea"><p style="margin:10px 0 24px"><button class="btn" id="post">Post idea</button></p><div class="rows" id="feed"></div></section></div>
 
-<div class="page" id="p-news"><section><div class="w"><h2>Latest market news</h2><div class="nw"><p>News from TradingView loads on your website.</p></div></div></section></div>
+<div class="page" id="p-news"><section><div class="w"><h2>Latest market news</h2><div class="nw"></div></div></section></div>
 <div class="page" id="p-calendar"><section class="w"><h2>Calendar</h2><p>Sample entries, not real dates.</p><div class="rows" style="margin-top:24px"><div><h3>Day 1: Interest rate decision</h3><p>Economic event, high impact.</p></div><div><h3>Day 3: Company earnings</h3><p>Quarterly results.</p></div><div><h3>Day 5: Dividend date</h3><p>Last day to qualify.</p></div></div></section></div>
 <div class="page" id="p-pricing"><section class="w"><h2>Pricing</h2><p>Plan contents are suggestions. Prices are still to be decided.</p><div class="rows" style="margin-top:24px"><div><h3>Free</h3><p>Charts, basic indicators and a watchlist.</p></div><div><h3>Pro</h3><p>Replay, paper trading, scripts and more alerts. Price to be decided.</p></div></div></section></div>
-<div class="page" id="p-brokers"><section class="w"><h2>Brokers</h2><p>Trading through a broker is not connected in this demo.</p><div class="rows" style="margin-top:24px"><div><h3>Connect your broker</h3><p>Real orders need a broker API, secure login on a server and legal checks.</p></div><div><button class="btn" id="broker">Connect broker</button></div></div></section></div>
 <div class="page" id="p-features"><section class="w"><h2>Features</h2><p>The tools you use while reading a chart.</p>
 <div class="split rows" style="margin-top:32px"><div><h3>Candlestick charts</h3><p>Market data from Binance, with a backup source if it does not respond.</p></div><div><h3>Indicators</h3><p>Add indicators on top of price and keep your setup saved.</p></div><div><h3>Drawing tools</h3><p>Mark support, resistance and trend lines.</p></div><div><h3>AI button</h3><p>Ask for help with the chart you are looking at.</p></div><div><h3>Trade sync</h3><p>Log in and see your trades on any phone.</p></div><div><h3>Made for mobile</h3><p>Works comfortably on a small screen.</p></div></div></section></div>
 
 <div class="page" id="p-learn"><section class="w"><h2>Learn With Alpha</h2><p>Start with these three basics, in order.</p>
 <div class="rows" style="margin-top:32px"><div><h3>1. Read one candle</h3><p>Open, high, low and close show how price moved in that period. A green candle closed above its open; a red one closed below.</p></div><div><h3>2. Find the levels</h3><p>Look for prices where the market turned more than once. Draw a line there.</p></div><div><h3>3. Decide your risk first</h3><p>Choose the price where your idea is wrong, and how much you can lose, before entering a trade.</p></div></div></section></div>
 
-<div class="page" id="p-help"><section class="w"><h2>Help</h2>
-<details><summary>Do I need an account?</summary><p>You need to log in to sync trades and drawings between phones.</p></details>
-<details><summary>Where does the price data come from?</summary><p>From Binance. The chart on this website is sample data.</p></details>
-<details><summary>Is this trading advice?</summary><p>No. The charts and lessons are for learning. Trading can lose money.</p></details></section></div>
+<div class="page" id="p-help"><section class="w"><h2>Help and FAQs</h2>
+<details name="faq"><summary>Do I need an account?</summary><p>You need to log in to sync trades and drawings between phones.</p></details>
+<details name="faq"><summary>What is Alpha Chart?</summary><p>An educational charting website by Learn With Alpha, for studying crypto and forex prices.</p></details>
+<details name="faq"><summary>Is it free?</summary><p>You can use the pages here without paying. Paid plan prices are not decided yet.</p></details>
+<details name="faq"><summary>Do you give buy or sell signals or investment advice?</summary><p>No. Charts, headlines, session figures and the calculator are for learning only. You make your own decisions.</p></details>
+<details name="faq"><summary>Can I lose money trading?</summary><p>Yes. You can lose all the money you put in, and with leverage possibly more. Past prices do not promise future results.</p></details>
+<details name="faq"><summary>Can I place real trades here?</summary><p>No. Paper trades use virtual money, and no broker is connected.</p></details>
+<details name="faq"><summary>Is forex trading legal in India?</summary><p>Only in permitted ways. Residents may deal in forex only with RBI-authorised persons, on RBI-authorised electronic platforms or on recognised stock exchanges. Using unauthorised platforms can lead to penalties under FEMA. Check the RBI website, including its Alert List, before using any platform. Showing a pair here does not mean you may trade it.</p></details>
+<details name="faq"><summary>Do I have to pay tax on crypto or trading profits?</summary><p>Profits can be taxable, and rules differ by country. Ask a chartered accountant.</p></details>
+<details name="faq"><summary>Are the prices accurate and live?</summary><p>Not always. Data comes from outside sources, can be delayed or wrong, and some charts and headlines are samples. Do not rely on it for real trades.</p></details>
+<details name="faq"><summary>How is the risk calculator worked out?</summary><p>Quantity is your risk amount divided by the gap between entry and stop loss. It leaves out fees, slippage and lot sizes.</p></details>
+<details name="faq"><summary>What data do you keep about me?</summary><p>If you create an account, your email and password are handled by Supabase, our login provider. Theme and language are saved in your browser.</p></details>
+<details name="faq"><summary>Which outside services does the site use?</summary><p>Supabase for login, Binance for crypto prices, GDELT for headlines, and Google Fonts and jsDelivr for files. They may receive your IP address.</p></details>
+<details name="faq"><summary>How do I delete my account or my data?</summary><p>Email us at <a href="mailto:Learnwithalpha@gmail.com" style="color:inherit">Learnwithalpha@gmail.com</a>. To remove saved settings, clear this site’s data in your browser.</p></details>
+<details name="faq"><summary>Who can use this site?</summary><p>People aged 18 or older.</p></details>
+<details name="faq"><summary>Can I copy your content?</summary><p>Do not copy or resell the site’s content without permission. Other names and logos belong to their owners.</p></details>
+<details name="faq"><summary>How do I report a problem or complaint?</summary><p>Write to <a href="mailto:Learnwithalpha@gmail.com" style="color:inherit">Learnwithalpha@gmail.com</a>. For unauthorised forex platforms, see the RBI website.</p></details>
+</section></div>
 </main>
 
 <section class="band"><div class="w"><h2>Your next level is one line away</h2><p>Open a chart and mark it.</p><a class="btn open" href="#home">Open the chart</a></div></section>
-<footer><div class="w"><p>Alpha Chart by Learn With Alpha. For education only, not financial advice.</p></div></footer>
+<footer><div class="w"><p>Alpha Chart by Learn With Alpha. For education only, not financial advice. Trading can lose money.</p><div id="legal"><details name="legal"><summary>Privacy Policy</summary><h4>What we collect</h4><p>If you create an account: your email address and password, handled by our login provider, Supabase. Your theme and language choice stay in your browser. Your login session is kept in browser session storage.</p><h4>Why we use it</h4><p>To create your account, log you in, remember your settings and answer your messages.</p><h4>Outside services</h4><p>Supabase, Binance, GDELT, Google Fonts and jsDelivr may receive your IP address and browser details. Some may process data outside India. We do not sell your data.</p><h4>How long we keep it</h4><p>Account data is kept until you ask us to delete it, unless the law requires us to keep it.</p><h4>Your choices</h4><p>You can ask to see, correct or delete your data, or withdraw consent, by emailing <a href="mailto:Learnwithalpha@gmail.com" style="color:inherit">Learnwithalpha@gmail.com</a>.</p><h4>Age and changes</h4><p>This site is for people aged 18 or older. Changes to this policy will be shown here. Last updated: 2 January 2027.</p></details><details name="legal"><summary>Terms and Conditions</summary><h4>Using the site</h4><p>By using Alpha Chart you agree to these terms. You must be 18 or older and follow the laws that apply to you.</p><h4>Education only</h4><p>Nothing here is investment, financial, legal or tax advice, or a recommendation to buy or sell.</p><h4>Risk</h4><p>Trading can lose money. Your decisions and their results are your responsibility.</p><h4>Data accuracy</h4><p>Prices, headlines and calculator results may be delayed, wrong or sample data. The site may change or be unavailable.</p><h4>Your account</h4><p>Keep your password safe. Do not misuse, attack or copy the site. We may block accounts that do.</p><h4>Liability</h4><p>To the extent the law allows, we are not liable for losses from using the site.</p><h4>Law and contact</h4><p>Indian law applies. Last updated: 2 January 2027. Questions: <a href="mailto:Learnwithalpha@gmail.com" style="color:inherit">Learnwithalpha@gmail.com</a>.</p></details><details name="legal"><summary>FAQs</summary><details name="faqf"><summary>Do I need an account?</summary><p>You need to log in to sync trades and drawings between phones.</p></details>
+<details name="faqf"><summary>What is Alpha Chart?</summary><p>An educational charting website by Learn With Alpha, for studying crypto and forex prices.</p></details>
+<details name="faqf"><summary>Is it free?</summary><p>You can use the pages here without paying. Paid plan prices are not decided yet.</p></details>
+<details name="faqf"><summary>Do you give buy or sell signals or investment advice?</summary><p>No. Charts, headlines, session figures and the calculator are for learning only. You make your own decisions.</p></details>
+<details name="faqf"><summary>Can I lose money trading?</summary><p>Yes. You can lose all the money you put in, and with leverage possibly more. Past prices do not promise future results.</p></details>
+<details name="faqf"><summary>Can I place real trades here?</summary><p>No. Paper trades use virtual money, and no broker is connected.</p></details>
+<details name="faqf"><summary>Is forex trading legal in India?</summary><p>Only in permitted ways. Residents may deal in forex only with RBI-authorised persons, on RBI-authorised electronic platforms or on recognised stock exchanges. Using unauthorised platforms can lead to penalties under FEMA. Check the RBI website, including its Alert List, before using any platform. Showing a pair here does not mean you may trade it.</p></details>
+<details name="faqf"><summary>Do I have to pay tax on crypto or trading profits?</summary><p>Profits can be taxable, and rules differ by country. Ask a chartered accountant.</p></details>
+<details name="faqf"><summary>Are the prices accurate and live?</summary><p>Not always. Data comes from outside sources, can be delayed or wrong, and some charts and headlines are samples. Do not rely on it for real trades.</p></details>
+<details name="faqf"><summary>How is the risk calculator worked out?</summary><p>Quantity is your risk amount divided by the gap between entry and stop loss. It leaves out fees, slippage and lot sizes.</p></details>
+<details name="faqf"><summary>What data do you keep about me?</summary><p>If you create an account, your email and password are handled by Supabase, our login provider. Theme and language are saved in your browser.</p></details>
+<details name="faqf"><summary>Which outside services does the site use?</summary><p>Supabase for login, Binance for crypto prices, GDELT for headlines, and Google Fonts and jsDelivr for files. They may receive your IP address.</p></details>
+<details name="faqf"><summary>How do I delete my account or my data?</summary><p>Email us at <a href="mailto:Learnwithalpha@gmail.com" style="color:inherit">Learnwithalpha@gmail.com</a>. To remove saved settings, clear this site’s data in your browser.</p></details>
+<details name="faqf"><summary>Who can use this site?</summary><p>People aged 18 or older.</p></details>
+<details name="faqf"><summary>Can I copy your content?</summary><p>Do not copy or resell the site’s content without permission. Other names and logos belong to their owners.</p></details>
+<details name="faqf"><summary>How do I report a problem or complaint?</summary><p>Write to <a href="mailto:Learnwithalpha@gmail.com" style="color:inherit">Learnwithalpha@gmail.com</a>. For unauthorised forex platforms, see the RBI website.</p></details>
+</details></div></div></footer>
 <dialog id="auth"><h3>Your account</h3><p id="who"></p><div id="fields"><input class="in" id="em" type="email" placeholder="Email" autocomplete="email" aria-label="Email"><input class="in" id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password"><button class="btn" id="in">Log in</button> <button class="mini" id="su">Create account</button></div><button class="btn" id="out" hidden>Log out</button> <button class="mini" id="ax">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -171,7 +232,6 @@ el('next').onclick=step;
 el('buy').onclick=()=>{if(qty)return say('A position is already open.');qty=1000/base[end-1].c;cash-=1000;draw()};
 el('sell').onclick=()=>{if(!qty)return say('Buy first, then sell.');cash+=qty*base[end-1].c;qty=0;draw()};
 el('run').onclick=()=>{const m=el('code').value.trim().toLowerCase().match(/^(ma|ema)\((\d{1,3})\)$/);if(!m||!+m[2])return say('Write it like ma(50) or ema(9).');script=m;draw()};
-el('broker').onclick=()=>say('Demo only. No broker is connected and no real order is placed.');
 el('clr').onclick=()=>{cur.lines.length=0;pend=null;script=null;draw()};
 el('alert').onclick=()=>{const q=cur.lines.filter(o=>o.t==='h').pop()?.a.p;say(q?`Demo alert noted for ${cur.n} at ${fmt(q)}. Real alerts need live data.`:'Draw a line first, then set the alert.')};
 function pick(n){stop();cash=10000;qty=0;pend=null;cur=S.find(s=>s.n===n);base=cur.b;end=base.length;if(cur.daily){type='line';tf=1;el('type').value='line';say('Forex shows daily reference rates.')}el('sym').textContent=n;location.hash==='#home'?draw():location.hash='home';setTimeout(()=>el('qv').scrollIntoView(),50)}
@@ -211,28 +271,30 @@ function earthTexture(){const W=2048,H=1024,cv=document.createElement('canvas');
   const hm=((la-31-(lo<85?(85-lo)*.25:0))/3)**2+((lo-85)/14)**2;if(land&&hm<1.4)col=mix(col,n>.5?[235,240,245]:[120,104,82],1.5-hm);d[p]=col[0];d[p+1]=col[1];d[p+2]=col[2];d[p+3]=255}}
  g.putImageData(im,0,0);return cv}
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches,gv=el('globe');
-const IN=80*Math.PI/180;let yaw=IN,tilt=.38,drag=null;
+const NEWS=[['Mumbai',19.1,72.9,'Rate decision preview',0],['New York',40.7,-74,'ETF flow update',1],['London',51.5,0,'Institutional desk launch',1],['Dubai',25.2,55.3,'Payments licence granted',1],['Singapore',1.3,103.8,'Exchange outage report',-1],['Tokyo',35.7,139.7,'Futures volume record',1],['Hong Kong',22.3,114.2,'Miner selling report',-1]],PIN={1:'#2ee6a0','0':'#ffd166','-1':'#ff5d6c'};let pick_=0;
+const IN=80*Math.PI/180;let yaw=IN,tilt=-.4,drag=null;
 function arcs(rot,ms,R){const[g,W,H]=size(el('arcs')),c_=Math.cos(tilt),k_=Math.sin(tilt),D=Math.PI/180,V=(la,lo)=>[Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D),Math.cos(la*D)*Math.cos(lo*D)];
- const P=v=>{const ca=Math.cos(rot),sa=Math.sin(rot),x_=v[0]*ca-v[2]*sa,z=v[2]*ca+v[0]*sa,y=v[1]*c_-z*k_;const m=Math.hypot(x_,y);let o=m;if(m<1)for(let i=0;i<6;i++)o-=(o*(.55+.45*o*o)-m)/(.55+1.35*o*o);const f=m?o/m:1;return[W/2+x_*f*R,H/2-y*f*R,v[1]*k_+z*c_]};
+ const P=v=>{const ca=Math.cos(rot),sa=Math.sin(rot),x_=v[0]*ca-v[2]*sa,z=v[2]*ca+v[0]*sa,y=v[1]*c_-z*k_;const m=Math.hypot(x_,y);let o=m;if(m<1)for(let i=0;i<9;i++)o-=(o*(.65+.35*o*o)-m)/(.65+1.05*o*o);const f=1;return[W/2+x_*f*R,H/2-y*f*R,v[1]*k_+z*c_]};
  const home=V(28.6,77.2);g.lineCap='round';g.shadowColor='#5fe8ff';g.shadowBlur=18;g.globalCompositeOperation='lighter';
- [[51.5,0],[40.7,-74],[25.2,55.3],[1.3,103.8],[35.7,139.7],[-33.9,151.2],[55.7,37.6],[-1.3,36.8],[50,8.7]].forEach(([la,lo],n)=>{const to=V(la,lo),om=Math.acos(home.reduce((t,v,i)=>t+v*to[i],0)),pts=[];for(let i=0;i<=48;i++){const q=i/48,a=Math.sin((1-q)*om)/Math.sin(om),b=Math.sin(q*om)/Math.sin(om),h=1+Math.sin(q*Math.PI)*om*.12;pts.push(P(home.map((v,j)=>(v*a+to[j]*b)*h)))}
+ [].forEach(([la,lo],n)=>{const to=V(la,lo),om=Math.acos(home.reduce((t,v,i)=>t+v*to[i],0)),pts=[];for(let i=0;i<=48;i++){const q=i/48,a=Math.sin((1-q)*om)/Math.sin(om),b=Math.sin(q*om)/Math.sin(om),h=1+Math.sin(q*Math.PI)*om*.12;pts.push(P(home.map((v,j)=>(v*a+to[j]*b)*h)))}
   const line=(from,upto,color,w)=>{g.strokeStyle=color;g.lineWidth=w;g.beginPath();let on=false;for(let i=from;i<=upto;i++){const[x_,y,z]=pts[i];if(z<0){on=false;continue}g[on?'lineTo':'moveTo'](x_,y);on=true}g.stroke()};
   line(0,48,'#5fe8ff77',1.2);const head=Math.floor((ms/45+n*11)%60);if(head<58)line(Math.max(0,head-14),Math.min(48,head),'#5fe8ff',4.5);line(Math.max(0,head-8),Math.min(48,head),'#fff',2);const[ex,ey,ez]=pts[48];if(ez>0){const q=(ms/1400+n*.17)%1;g.strokeStyle=`rgba(95,232,255,${1-q})`;g.lineWidth=1.5;g.beginPath();g.arc(ex,ey,2+q*11,0,7);g.stroke()}});
- const[x_,y]=P(home);g.fillStyle='#fff';g.beginPath();g.arc(x_,y,4+Math.sin(ms/300),0,7);g.fill()}
+ g.globalCompositeOperation='source-over';NEWS.forEach(([c,la,lo,,m],i)=>{const[px,py,pz]=P(V(la,lo));if(pz<.1)return;g.fillStyle=g.shadowColor=PIN[m];g.beginPath();g.arc(px,py,i===pick_?6:4.5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(px,py,i===pick_?10:7.5,0,7);g.stroke();if(i===pick_){g.strokeStyle=PIN[m];g.lineWidth=2;const q=ms/1200%1;g.beginPath();g.arc(px,py,8+q*14,0,7);g.stroke();g.font='700 13px Figtree,sans-serif';g.fillStyle='#fff';g.fillText(c,px+12,py-10)}});g.shadowColor='#5fe8ff';
+ }
 function globe(){const G=gv.getContext('webgl');if(!G)return;const pr=G.createProgram();
  [[G.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'],[G.FRAGMENT_SHADER,`precision highp float;uniform sampler2D m;uniform vec2 s;uniform float R,t,e,d;
 float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.15;a*=.5;}return v;}
 void main(){vec2 q=(vec2(gl_FragCoord.x,s.y-gl_FragCoord.y)-s*.5)/R;q.y=-q.y;float r=length(q);
-if(r>1.){float a=(exp(-(r-1.)*18.)+.6*exp(-(r-1.)*6.))*(1.-smoothstep(1.02,1.16,r));a=min(a,1.);gl_FragColor=vec4(vec3(.35,.68,1.)*a,a);return;}
-vec3 N=vec3(q,sqrt(1.-r*r));float c=cos(e),k=sin(e);vec2 z=q*mix(.55,1.,r*r);vec3 M=vec3(z,sqrt(max(0.,1.-dot(z,z))));vec3 w=vec3(M.x,M.y*c+M.z*k,M.z*c-M.y*k);float lo=atan(w.x,w.z)+t,la=asin(clamp(w.y,-1.,1.));
+if(r>1.){gl_FragColor=vec4(0.);return;}
+vec3 N=vec3(q,sqrt(1.-r*r));float c=cos(e),k=sin(e);vec2 z=q;vec3 M=vec3(z,sqrt(max(0.,1.-dot(z,z))));vec3 w=vec3(M.x,M.y*c+M.z*k,M.z*c-M.y*k);float lo=atan(w.x,w.z)+t,la=asin(clamp(w.y,-1.,1.));
 vec3 col=texture2D(m,vec2(lo/6.2831853+.5,.5-la/3.1415927)).rgb;vec3 P=vec3(cos(la)*sin(lo),w.y,cos(la)*cos(lo));
-float cl=smoothstep(.56,.86,fbm(P*5.+vec3(d,0.,0.)+fbm(P*9.)*1.6))*.75;vec3 L=normalize(vec3(-.5,.35,.8));float dif=max(dot(N,L),0.);
+float cl=smoothstep(.56,.86,fbm(P*5.+vec3(d,0.,0.)+fbm(P*9.)*1.6))*.2;vec3 L=normalize(vec3(-.5,.35,.8));float dif=max(dot(N,L),0.);
 float sea=step(col.r,col.b*.6);float sp=pow(max(dot(reflect(-L,N),vec3(0,0,1)),0.),28.)*sea*(1.-cl);
-vec3 day=mix(col,vec3(1.),cl*.9)*(.08+1.25*dif)+vec3(.5,.6,.7)*sp*.5;
+vec3 day=mix(col,vec3(1.),cl*.9)*(.4+.9*dif)+vec3(.5,.6,.7)*sp*.5;
 float city=(1.-sea)*step(.78,n(P*90.))*smoothstep(.45,.7,n(P*14.))*(1.-smoothstep(0.,.3,dif))*(1.-cl);
-day+=vec3(1.,.75,.4)*city;day+=vec3(.3,.65,1.)*pow(1.-N.z,2.)*(.75+dif);gl_FragColor=vec4(day,1.);}`]].forEach(([k,src])=>{const sh=G.createShader(k);G.shaderSource(sh,src);G.compileShader(sh);G.attachShader(pr,sh)});
+day+=vec3(1.,.75,.4)*city;float al=1.-smoothstep(1.-2./R,1.,r);gl_FragColor=vec4(day*al,al);}`]].forEach(([k,src])=>{const sh=G.createShader(k);G.shaderSource(sh,src);G.compileShader(sh);G.attachShader(pr,sh)});
  G.linkProgram(pr);if(!G.getProgramParameter(pr,G.LINK_STATUS))return;G.useProgram(pr);
  G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);const at=G.getAttribLocation(pr,'p');G.enableVertexAttribArray(at);G.vertexAttribPointer(at,2,G.FLOAT,false,0,0);
  G.bindTexture(G.TEXTURE_2D,G.createTexture());const tex=src=>{G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,src);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_WRAP_S,G.REPEAT)};
@@ -241,11 +303,11 @@ day+=vec3(1.,.75,.4)*city;day+=vec3(.3,.65,1.)*pow(1.-N.z,2.)*(.75+dif);gl_FragC
  gv.style.touchAction='none';gv.style.cursor='grab';gv.onpointerdown=e=>{drag=[e.clientX,e.clientY];gv.setPointerCapture(e.pointerId)};gv.onpointerup=gv.onpointercancel=()=>drag=null;
  gv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;tilt=Math.max(-1.3,Math.min(1.3,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];if(still)requestAnimationFrame(frame)};
  const u=k=>G.getUniformLocation(pr,k),us=u('s'),uR=u('R'),ut=u('t'),ue=u('e'),ud=u('d');
- const frame=ms=>{if(!still)requestAnimationFrame(frame);const W=gv.clientWidth,H=gv.clientHeight;if(!W)return;const dp=Math.min(devicePixelRatio||1,2);if(gv.width!==Math.round(W*dp)){gv.width=Math.round(W*dp);gv.height=Math.round(H*dp)}G.viewport(0,0,gv.width,gv.height);G.uniform2f(us,gv.width,gv.height);G.uniform1f(uR,Math.min(W,H)*.43*dp);const rot=yaw+(drag||still?0:Math.sin(ms/7000)*.18);G.uniform1f(ud,ms*.000012);G.uniform1f(ut,rot);G.uniform1f(ue,tilt);G.drawArrays(G.TRIANGLES,0,3);arcs(rot,ms,Math.min(W,H)*.43)};
+ const frame=ms=>{if(!still)requestAnimationFrame(frame);const W=gv.clientWidth,H=gv.clientHeight;if(!W||gv.getBoundingClientRect().bottom<0)return;const dp=Math.min(devicePixelRatio||1,innerWidth<420?1.5:2);if(gv.width!==Math.round(W*dp)){gv.width=Math.round(W*dp);gv.height=Math.round(H*dp)}G.viewport(0,0,gv.width,gv.height);G.uniform2f(us,gv.width,gv.height);G.uniform1f(uR,Math.min(W,H)*.46*dp);const rot=yaw+(drag||still?0:Math.sin(ms/7000)*.05);G.uniform1f(ud,ms*.000012);G.uniform1f(ut,rot);G.uniform1f(ue,tilt);G.drawArrays(G.TRIANGLES,0,3);arcs(rot,ms,Math.min(W,H)*.46)};
  requestAnimationFrame(frame)}
 setTimeout(globe,80);
 const io=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');io.unobserve(e.target)}}),{threshold:.15});$('.panel,.split>div,.band .w').forEach(n=>io.observe(n));
-const HI={'Every market, on your own chart':'हर मार्केट, आपके अपने चार्ट पर','Open the chart':'चार्ट खोलें','Market summary':'मार्केट का हाल','Markets':'मार्केट','Ideas':'आइडिया','News':'खबरें','Calendar':'कैलेंडर','Pricing':'दाम','Brokers':'ब्रोकर','Features':'फ़ीचर','Learn':'सीखें','Help':'मदद','Home':'होम','Log in':'लॉग इन'};let hindi=false;
+const HI={'Every market, on your own chart':'हर मार्केट, आपके अपने चार्ट पर','Open the chart':'चार्ट खोलें','Market summary':'मार्केट का हाल','Markets':'मार्केट','Ideas':'आइडिया','News':'खबरें','Calendar':'कैलेंडर','Pricing':'दाम','Features':'फ़ीचर','Learn':'सीखें','Help':'मदद','Home':'होम','Log in':'लॉग इन'};let hindi=false;
 el('lang').onclick=()=>{hindi=!hindi;$('h1,h2,nav a,.open,#login').forEach(n=>{n.dataset.en??=n.textContent;n.textContent=hindi&&HI[n.dataset.en]||n.dataset.en});el('lang').textContent=hindi?'Language: हिंदी':'भाषा: English'};
 const show=k=>{el('tabs').innerHTML=Object.keys(TABS).map(t=>`<button data-t="${t}" aria-pressed="${t===k}" style="${t===k?'background:#000;color:#fff':''}">${t}</button>`).join('');el('tab').innerHTML=TABS[k]();};show('Overview');live();
 let kind='sym';const find=()=>{const q=el('fq').value.toLowerCase();el('found').innerHTML=kind==='sym'?quotes(S.filter(s=>s.n.toLowerCase().includes(q))):list((kind==='idea'?['BTC range setup','Gold trend line']:['Trend strength','Opening range']).filter(n=>n.toLowerCase().includes(q)).map(n=>[n,'Sample']))};
@@ -254,7 +316,7 @@ const nav=document.querySelector('nav');el('menu').onclick=()=>el('menu').setAtt
 nav.onclick=e=>{if(e.target.closest('a'))nav.classList.remove('open')};
 el('dark').onclick=()=>{const r=document.documentElement,on=r.dataset.theme!=='dark';r.dataset.theme=on?'dark':'light';el('dark').textContent=on?'Light theme':'Dark theme'};
 addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-k],#found [data-s]');if(!t)return;if(t.dataset.t)show(t.dataset.t);else if(t.dataset.k){kind=t.dataset.k;find()}else el('find').hidden=true});
-function route(){const n=['markets','ideas','news','calendar','pricing','brokers','features','learn','help'].includes(location.hash.slice(1))?location.hash.slice(1):'home';$('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+n));$('nav a').forEach(a=>a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0);draw()}
+function route(){const n=['markets','ideas','news','calendar','pricing','features','learn','help'].includes(location.hash.slice(1))?location.hash.slice(1):'home';$('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+n));$('nav a').forEach(a=>a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0);draw()}
 addEventListener('hashchange',route);addEventListener('resize',draw);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributeFilter:['data-theme']});
 route();document.fonts.ready.then(draw);
@@ -279,7 +341,7 @@ function mini(){
 }
 const old=draw;draw=function(){old.apply(this,arguments);mini()};
 let cv;const hideChart=()=>{if(cv){cv.hidden=true;document.body.style.overflow=''}};
-const showChart=()=>{if(!cv){cv=document.createElement('div');cv.id='cv';cv.innerHTML='<button class="mini">‹ Home</button><iframe title="Alpha Chart" allow="fullscreen; clipboard-write"></iframe>';cv.querySelector('iframe').src=CHART_URL;cv.querySelector('button').onclick=()=>{history.state?.chart?history.back():hideChart()};document.body.append(cv)}cv.hidden=false;document.body.style.overflow='hidden';try{history.pushState({chart:1},'')}catch{}};
+const showChart=()=>{if(!cv){cv=document.createElement('div');cv.id='cv';cv.innerHTML='<button class="mini">‹ Home</button><iframe title="Alpha Chart" allow="fullscreen; clipboard-write"></iframe>';const f=cv.querySelector('iframe');cv.classList.add('load');f.onload=()=>{cv.classList.remove('load');try{f.contentWindow.ALPHA_LOGIN=()=>new Promise(()=>{cv.remove();cv=null;document.body.style.overflow='';el('auth').showModal();el('who').textContent='Log in, then open the chart again.'})}catch{}};f.src=CHART_URL;cv.querySelector('button').onclick=()=>{history.state?.chart?history.back():hideChart()};document.body.append(cv)}cv.hidden=false;document.body.style.overflow='hidden';try{history.pushState({chart:1},'')}catch{}};
 addEventListener('popstate',hideChart);
 const full=()=>{pro.classList.add('full');document.body.style.overflow='hidden';draw()};
 const open=()=>{if(!CHART_URL)return full();fetch(CHART_URL,{method:'HEAD'}).then(r=>!r.ok?full():/deny/i.test(r.headers.get('x-frame-options')||'')?location.href=CHART_URL:showChart()).catch(full)};
@@ -301,13 +363,12 @@ const a=el('auth'),sb=window.supabase&&supabase.createClient('https://ipfovjhslr
 const set=u=>{el('fields').hidden=!!u;el('out').hidden=!u;note(u?'Logged in as '+u.email:'');el('login').textContent=u?'My account':'Log in'};
 el('me').onclick=el('login').onclick=()=>a.showModal();el('ax').onclick=()=>a.close();
 const run=async sign=>{if(!sb)return note('Login did not load. Check your internet.');const email=el('em').value.trim(),password=el('pw').value;if(!email||password.length<6)return note('Enter your email and a 6+ character password.');note('Please wait…');
- try{const{data,error}=await sb.auth[sign](sign==='signUp'?{email,password,options:{emailRedirectTo:location.origin+location.pathname}}:{email,password});if(error)return note(error.message);if(!data.session)note('Check your email to confirm your account.')}catch{note('Could not connect. Try this on your website.')}};
+ try{const{data,error}=await sb.auth[sign](sign==='signUp'?{email,password,options:{emailRedirectTo:location.origin+location.pathname}}:{email,password});if(error){if(/not confirmed/i.test(error.message)){await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:location.origin+location.pathname}});return note('Confirm your email first. We asked for a new confirmation link, so check your inbox.')}return note(/invalid login/i.test(error.message)?'Wrong email or password.':error.message)}if(!data.session)note('Check your email to confirm your account.')}catch{note('Could not connect. Try this on your website.')}};
 el('in').onclick=()=>run('signInWithPassword');el('su').onclick=()=>run('signUp');
-el('out').onclick=()=>sb.auth.signOut();
+el('out').onclick=()=>{sb.auth.signOut();document.getElementById('cv')?.remove()};
 const ret=()=>{try{const u=new URL(back,location.origin);return u.origin===location.origin&&u.pathname==='/charts.html'?u.href:null}catch{return null}};
 sb?.auth.onAuthStateChange((_,s)=>{set(s?.user);if(s&&back&&ret())location.replace(ret())});
 if(back){a.showModal();note('Log in to continue to your chart.')}
-document.querySelectorAll('.nw').forEach(box=>{const t=document.createElement('script');t.src='https://s3.tradingview.com/external-embedding/embed-widget-timeline.js';t.async=true;t.textContent=JSON.stringify({feedMode:'all_symbols',displayMode:'regular',width:'100%',height:500,colorTheme:document.documentElement.dataset.theme==='dark'?'dark':'light',locale:'en'});const w=document.createElement('div');w.className='tradingview-widget-container';w.innerHTML='<div class="tradingview-widget-container__widget"></div>';w.append(t);box.append(w)});
 }
 </script>
 <script>
@@ -323,6 +384,255 @@ const slot=document.createElement('span');el('qsym').before(slot);let shown;
 const head=()=>{if(shown!==cur.n){shown=cur.n;slot.replaceChildren(icon(cur.n))}};
 const old=draw;draw=function(){old.apply(this,arguments);head()};el('qsym').addEventListener('change',head);head();
 }
+</script>
+<script>
+{
+const box=el('rad');
+box.innerHTML=NEWS.slice(0,3).map(([c,,,h,m],i)=>`<button data-n="${i}" aria-pressed="${!i}"><i style="background:${PIN[m]}"></i><span><b>${h}</b><small>${c} · ${m>0?'Bullish':m<0?'Bearish':'Neutral'}</small></span></button>`).join('');
+let raf;
+box.onclick=e=>{const b=e.target.closest('button');if(!b)return;pick_=+b.dataset.n;box.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));
+ const[,la,lo]=NEWS[pick_],D=Math.PI/180,y0=yaw,t0=tilt,dy=Math.atan2(Math.sin(lo*D-y0),Math.cos(lo*D-y0)),dt=-.4-t0;let st;cancelAnimationFrame(raf);
+ const go=ms=>{st??=ms;const q=Math.min(1,(ms-st)/1600),k=q*q*(3-2*q);yaw=y0+dy*k;tilt=t0+dt*k;if(q<1)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go);};
+}
+</script>
+<script>
+{
+const io=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');io.unobserve(e.target)}}),{threshold:.08});
+document.querySelectorAll('h2,.panel,.q,.split>div,.nw,#rad button,.strip').forEach((n,i)=>{n.classList.add('rv');n.style.transitionDelay=(i%5)*60+'ms';io.observe(n);n.addEventListener('transitionend',()=>n.style.transitionDelay='0ms',{once:true})});
+}
+</script>
+<script>
+{
+const boxes=document.querySelectorAll('.nw');
+const draw_=(list,note)=>boxes.forEach(box=>{box.innerHTML='';const p=document.createElement('p');p.className='nn';p.textContent=note;box.append(p);
+ list.forEach((x,i)=>{const a=document.createElement(x.url?'a':'div');a.className='nc';a.style.animationDelay=Math.min(i,8)*50+'ms';if(x.url){a.href=x.url;a.target='_blank';a.rel='noopener'}const b=document.createElement('b'),m=document.createElement('small');b.textContent=x.title;m.textContent=x.meta;a.append(b,m);box.append(a)})});
+const sample=['Rate decision preview','ETF flow update','Institutional desk launch','Payments licence granted','Exchange outage report','Futures volume record','Miner selling report','Stablecoin rules proposal','Gold holds near range high','Dollar index drifts lower','Oil traders watch supply talks','Asian markets open mixed'].map(t=>({title:t,meta:'Sample headline'}));
+draw_(sample,'Loading latest headlines…');
+fetch('https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent('(bitcoin OR forex OR "stock market") sourcelang:english')+'&mode=artlist&format=json&maxrecords=30&sort=datedesc&timespan=1d').then(r=>r.json()).then(d=>{const seen=new Set(),list=(d.articles||[]).filter(a=>/^https?:/.test(a.url)&&a.title&&!seen.has(a.title)&&seen.add(a.title)).map(a=>({title:a.title,url:a.url,meta:a.domain}));if(!list.length)throw 0;draw_(list,'Latest headlines via GDELT')}).catch(()=>draw_(sample,'Live news is not available right now. These are sample headlines.'));
+}
+</script>
+<script>
+{
+const S_=[['Asia (Tokyo)','Asia/Tokyo',9,18],['London','Europe/London',8,17],['New York','America/New_York',8,17]],box=el('ses');
+const off=(tz,t)=>{const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).forEach(x=>p[x.type]=+x.value);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(t/6e4)*6e4};
+const wins=(tz,a,b,now)=>{const out=[];for(let k=-6;k<=7;k++){const d=new Date(now+off(tz,now)+k*864e5);if(d.getUTCDay()%6===0)continue;const at=h=>{const g=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h);return g-off(tz,g)};out.push([at(a),at(b)])}return out};
+const clock=ms=>{const t=Math.max(0,Math.floor(ms/1000)),f=n=>String(n).padStart(2,'0');return Math.floor(t/3600)+'h '+f(Math.floor(t/60)%60)+'m '+f(t%60)+'s'};
+const local=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+let k=null,failed=false;
+box.innerHTML=S_.map(x=>`<div class="sc"><div class="sh"><b>${x[0]}</b><em></em></div><div class="st"></div><small class="sl"></small><div class="sb"><i></i></div><small class="sm"></small></div>`).join('');
+const tick=()=>{const now=Date.now();S_.forEach(([,tz,a,b],n)=>{const c=box.children[n],q=s=>c.querySelector(s),w=wins(tz,a,b,now),live=w.find(x=>now>=x[0]&&now<x[1]),next=live||w.find(x=>x[0]>now),last=live||w.filter(x=>x[1]<=now).pop();
+ c.classList.toggle('live',!!live);q('em').textContent=live?'Open':'Closed';q('.st').textContent=(live?'Closes in ':'Opens in ')+clock((live?next[1]:next[0])-now);q('.sl').textContent=local(next[0])+' – '+local(next[1])+' your time';
+ const r=k&&k.filter(x=>x[0]>=last[0]&&x[0]<last[1]),bar=q('.sb'),m=q('.sm');
+ if(!r||!r.length){bar.hidden=true;m.textContent=failed?'Price data is not available right now.':'Loading price data…';return}
+ let up=0,dn=0;r.forEach(x=>{const d=x[4]-x[1];d>0?up+=d:dn-=d});const bull=up+dn?Math.round(up/(up+dn)*100):50,ch=(r[r.length-1][4]/r[0][1]-1)*100;
+ bar.hidden=false;q('.sb i').style.width=bull+'%';m.textContent=(live?'This session':'Last session')+': Bullish '+bull+'% · Bearish '+(100-bull)+'% · BTC '+(ch>=0?'+':'')+ch.toFixed(2)+'%'})};
+const load=()=>fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=200').then(r=>r.json()).then(d=>{k=d.map(x=>x.map(Number))}).catch(()=>{failed=true});
+tick();load();setInterval(tick,1000);setInterval(load,60000);
+}
+</script>
+<style>
+/* Liquid-glass buttons */
+button,.btn{min-height:44px;min-width:44px;max-width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ transition:scale .6s cubic-bezier(.25,1.35,.35,1),translate .6s cubic-bezier(.25,1.35,.35,1),transform .25s cubic-bezier(.2,.8,.2,1),opacity .5s,background-color .25s!important}
+button:active,.btn:active{transform:none;scale:.96}
+.rv.seen:is(button):active{transform:none}
+.dragging{transition:none!important}
+.btn,.mini,.tools button,.strip button,.bar button,.qr button,header .w>button{border-radius:999px;
+ background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%)!important;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -1px 2px rgba(128,128,128,.35),0 4px 14px rgba(0,0,0,.18);
+ -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%)}
+.heat button,#rad button{background-image:linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%)!important;border-radius:16px;box-shadow:inset 0 1px 1px rgba(255,255,255,.45)}
+.btn,header .w>button,#auth button{touch-action:none}
+.btn{text-align:center}
+header .w>button{display:grid;place-items:center}
+@media (max-width:600px){
+ .tools button{flex:1 1 40%}
+ .bar button{flex:1 1 auto}
+ #auth button{width:100%;margin:10px 0 0!important}
+ .qr{gap:2px}.qr button{flex:1;min-width:0;padding-inline:2px}
+}
+/* पॉप-अप / मेन्यू खुला हो तो पीछे का पेज रुका रहे */
+body{overflow-x:clip}
+html:has(#auth[open],header nav.open,#find:not([hidden]),#pro.full,#cv:not([hidden])){overflow:hidden}
+#auth,#find,#pro,header nav{overscroll-behavior:contain}
+header nav.open{max-height:calc(100dvh - 80px - env(safe-area-inset-top,0px));overflow-y:auto;flex-wrap:nowrap}
+header nav.open>*{flex-shrink:0}
+header>.w:has(nav.open){flex-wrap:wrap!important}header nav.open{flex-basis:100%;min-width:0;padding-inline:0!important;font-size:16px!important}
+.strip button{flex-shrink:0}
+header:has(nav.open)::after{content:"";position:absolute;left:0;right:0;top:100%;height:100dvh;background:rgba(0,0,0,.55);touch-action:none}
+</style>
+<script>
+{
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const rubber=(d,max)=>Math.sign(d)*max*(1-Math.exp(-Math.abs(d)/max));
+let s=null,block=null;
+addEventListener('pointerdown',e=>{
+ block=null;
+ const b=e.target.closest('button,.btn');
+ if(!b||still.matches||e.button)return;
+ const r=b.getBoundingClientRect();
+ // सीमा: बटन अपने डिब्बे और स्क्रीन से बाहर न जाए
+ const c=(b.parentElement.closest('#auth,.strip,.bar,.tools,.qr,#rad,header,.w')||document.body).getBoundingClientRect(),
+  room={l:r.left-Math.max(c.left,0),r:Math.min(c.right,innerWidth)-r.right,t:r.top-Math.max(c.top,0),b:Math.min(c.bottom,innerHeight)-r.bottom};
+ s={b,x:e.clientX,y:e.clientY,w:r.width,h:r.height,id:e.pointerId,far:0,room,to:[1,1],at:[1,1],raf:0};
+});
+addEventListener('pointermove',e=>{
+ if(!s||e.pointerId!==s.id)return;
+ const dx=e.clientX-s.x,dy=e.clientY-s.y;s.far=Math.max(s.far,Math.hypot(dx,dy));
+ if(s.far<6)return;
+ const cap=(d,max,free)=>Math.min(Math.abs(rubber(d,max)),Math.max(0,free));
+ const ex=cap(dx,8,dx>0?s.room.r:s.room.l),ey=cap(dy,6,dy>0?s.room.b:s.room.t);
+ s.b.classList.add('dragging');
+ // जिस तरफ़ खींचो, उसी तरफ़ तने: उलटा किनारा अपनी जगह रहता है
+ s.b.style.transformOrigin=(dx>0?'left':'right')+' '+(dy>0?'top':'bottom');
+ s.to=[1+ex/s.w,1+ey/s.h];
+ if(!s.raf)s.raf=requestAnimationFrame(glide);
+});
+function glide(){
+ if(!s)return;
+ s.at=s.at.map((v,i)=>v+(s.to[i]-v)*.22);
+ s.b.style.scale=s.at.join(' ');
+ s.raf=requestAnimationFrame(glide);
+}
+const release=e=>{
+ if(!s||e.pointerId!==s.id)return;
+ const{b,far,raf}=s;s=null;cancelAnimationFrame(raf);
+ b.classList.remove('dragging');b.style.scale='';
+ if(far>30&&e.type==='pointerup'){block=b;setTimeout(()=>block=null,50)}
+};
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+addEventListener('click',e=>{
+ const b=e.target.closest('button,.btn');
+ if(b&&b===block){e.preventDefault();e.stopImmediatePropagation();return}
+ if(b&&!still.matches)b.animate([{translate:'0 0'},{translate:'0 -3px',offset:.4},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.4,0,.2,1)'});
+ // मेन्यू के बाहर टैप करने पर मेन्यू बंद
+ const nav=document.querySelector('header nav');
+ if(nav.classList.contains('open')&&e.target.tagName==='HEADER'){nav.classList.remove('open');document.getElementById('menu').setAttribute('aria-expanded','false')}
+},true);
+}
+</script>
+<style>
+.sc .st,.sc em{color:#e5334f!important}.sc{border-color:#e5334f88}
+.sc.live .st,.sc.live em{color:#0a9d76!important}.sc.live{border-color:#0a9d76}
+#status.sk,.sm.sk{border-radius:8px;background:linear-gradient(90deg,var(--soft) 30%,var(--line) 50%,var(--soft) 70%) 0/300% 100%;animation:sk 1.2s linear infinite}@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+.spk{display:inline-block;width:56px;height:22px;margin-left:8px;vertical-align:middle;fill:none;stroke-width:1.5}
+.rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}#risk{max-width:760px}
+.rb{display:block;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--soft);min-width:0}
+.rb b,.rb small{display:block;font-size:13px}.rb small{color:var(--mute);font-size:12px}
+.rb input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:700 18px Figtree,sans-serif;padding:8px 10px;margin:6px 0 4px}
+.rb output{display:block;font:700 20px Figtree,sans-serif;overflow-wrap:anywhere}
+.rb.sl,.rb.x-l{border-color:#e5334f}.rb.x-l output{color:#e5334f}.rb.tp,.rb.x-g{border-color:#0a9d76}.rb.x-g output{color:#0a9d76}
+.rb.tp,.rb.x-rr{grid-column:1/-1}#risk .msg{margin-top:12px;font-weight:700}
+@media (max-width:400px){.spk{display:block;margin:2px 0 0}th,td{padding-inline:4px}}
+</style>
+<script>
+{
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+// थीम और भाषा याद रहे
+if(store.get('ac-theme')==='dark')el('dark').click();
+if(store.get('ac-lang')==='hi')el('lang').click();
+el('dark').addEventListener('click',()=>store.set('ac-theme',document.documentElement.dataset.theme));
+el('lang').addEventListener('click',()=>store.set('ac-lang',hindi?'hi':'en'));
+// टेबल में छोटा ग्राफ़
+const spark=()=>document.querySelectorAll('#rows td:first-child').forEach(td=>{
+ if(td.querySelector('.spk'))return;const s=S.find(k=>k.n===td.querySelector('[data-s]').dataset.s);
+ const a=s.b.slice(-96).map(k=>k.c),lo=Math.min(...a),r=Math.max(...a)-lo||1;
+ td.insertAdjacentHTML('beforeend',`<svg class="spk" viewBox="0 0 56 22" aria-hidden="true" stroke="var(${a.at(-1)<a[0]?'--down':'--up'})"><polyline points="${a.map((v,i)=>(i/(a.length-1||1)*56).toFixed(1)+','+(20-(v-lo)/r*18).toFixed(1))}"/></svg>`)});
+new MutationObserver(spark).observe(el('rows'),{childList:true});spark();
+// भाव बदलने पर हरी/लाल चमक
+const last=new Map(S.map(s=>[s.n,s.price]));
+const flash=(n,up)=>n.animate([{backgroundColor:up?'#0fa08b66':'#e2405f66'},{backgroundColor:'transparent'}],{duration:900});
+setInterval(()=>{
+ S.forEach(s=>{const old=last.get(s.n);if(old===s.price)return;last.set(s.n,s.price);
+  document.querySelectorAll(`[data-s="${s.n}"]`).forEach(b=>flash(b.closest('tr')||b,s.price>old));
+  if(s===cur)flash(el('qprice'),s.price>old)});
+ // लोडिंग ढाँचा
+ document.querySelectorAll('#status,.sm').forEach(n=>n.classList.toggle('sk',/^Loading/.test(n.textContent)));
+},800);
+// सेशन खुलने से 5 मिनट पहले सूचना
+const told=new Set();
+setInterval(()=>document.querySelectorAll('.sc:not(.live)').forEach(c=>{
+ const m=c.querySelector('.st').textContent.match(/Opens in 0h (\d+)m/),name=c.querySelector('b').textContent;
+ if(m&&+m[1]<5){if(!told.has(name)){told.add(name);say(name+' session opens in under 5 minutes')}}else told.delete(name)}),1000);
+// रिस्क कैलकुलेटर
+const box=document.createElement('section');box.className='w';box.id='risk';
+box.innerHTML='<h2>Risk calculator</h2><p>Fill the boxes to see your quantity, loss and profit.</p><div class="rg">'+[['bal','Balance','Money in your account'],['pc','Risk %','Usually 1 or 2'],['en','Entry price','Where you get in'],['sl','Stop loss (SL)','Exit if wrong'],['tp','Take profit (TP)','Exit with profit, optional']].map(([i,t,d])=>`<label class="rb ${i}"><b>${t}</b><input id="r-${i}" type="number" inputmode="decimal" min="0" step="any" placeholder="0" ${i==='pc'?'value="1"':''}><small>${d}</small></label>`).join('')+'</div><p class="msg" aria-live="polite"></p><div class="rg">'+[['q','Quantity'],['v','Position value'],['l','Loss at SL'],['g','Profit at TP'],['rr','Risk : reward']].map(([i,t])=>`<div class="rb res x-${i}"><small>${t}</small><output id="o-${i}">–</output></div>`).join('')+'</div>';
+document.querySelector('.ses').after(box);
+const calc=()=>{const[b,p,e,s,t]=['bal','pc','en','sl','tp'].map(i=>+el('r-'+i).value),msg=box.querySelector('.msg'),out=(i,v)=>el('o-'+i).textContent=v;
+ ['q','v','l','g','rr'].forEach(i=>out(i,'–'));
+ if(!(b>0&&p>0&&e>0&&s>0))return msg.textContent='Fill Balance, Risk %, Entry and Stop loss.';
+ if(p>100)return msg.textContent='Risk cannot be more than 100%.';
+ if(e===s)return msg.textContent='Stop loss must differ from the entry price.';
+ const buy=s<e,loss=b*p/100,q=loss/Math.abs(e-s),n=v=>v.toFixed(2);
+ out('q',+q.toFixed(6));out('v',n(q*e));out('l',n(loss));
+ msg.textContent=(buy?'Buy trade (SL below entry).':'Sell trade (SL above entry).')+(q*e>b?' Needs leverage: position is bigger than your balance.':'');
+ if(!(t>0))return;
+ if(buy?t<=e:t>=e)return msg.textContent='For a '+(buy?'buy':'sell')+' trade, TP must be '+(buy?'above':'below')+' the entry price.';
+ out('g',n(q*Math.abs(t-e)));out('rr','1 : '+n(Math.abs(t-e)/Math.abs(e-s)))};
+box.oninput=calc;calc();
+}
+</script>
+<style>
+:root:not([data-theme="dark"]) header{background:rgba(255,255,255,.72)!important;color:#000;--bg:#fff;--ink:#000;--mute:#333;--line:#ddd;--blue:#1747e0}
+:root:not([data-theme="dark"]) body::before,:root:not([data-theme="dark"]) .top.hero{background:#fff;color:#000}
+:root:not([data-theme="dark"]) header nav a,:root:not([data-theme="dark"]) header nav button{color:#000;border-color:#ddd}
+:root:not([data-theme="dark"]) header nav.open{background:#fff}
+:root:not([data-theme="dark"]) header button svg{stroke:#000}
+:root:not([data-theme="dark"]) .top.hero p{color:#333}
+:root:not([data-theme="dark"]) .top.hero .btn{background-color:#000;color:#fff;border-color:#000}
+:root:not([data-theme="dark"]) .radar{background:linear-gradient(transparent,#fff 130px);color:#000}
+:root:not([data-theme="dark"]) .radar>.w{background:rgba(255,255,255,.8);color:#000;border:1px solid #ddd;box-shadow:0 12px 36px rgba(0,0,0,.12)}
+:root:not([data-theme="dark"]) .radar p,:root:not([data-theme="dark"]) #rad small{color:#444}
+:root:not([data-theme="dark"]) #rad button{background-color:#f4f5f8;color:#000;border-color:#dde0e8}
+header .w>button{border:1px solid rgba(255,255,255,.35)!important;background-color:rgba(255,255,255,.08)!important;
+ background-image:radial-gradient(120% 70% at 30% 0,rgba(255,255,255,.55),transparent 60%),linear-gradient(315deg,rgba(255,255,255,.3),transparent 40%)!important;
+ box-shadow:inset 1px 1px 1px rgba(255,255,255,.8),inset -1px -1px 1px rgba(255,255,255,.5),inset 0 0 10px rgba(255,255,255,.2),0 6px 18px rgba(0,0,0,.22);
+ -webkit-backdrop-filter:blur(6px) saturate(200%)!important;backdrop-filter:blur(6px) saturate(200%)!important}
+:root:not([data-theme="dark"]) header .w>button{border-color:rgba(0,0,0,.08)!important;background-color:rgba(240,243,250,.55)!important;box-shadow:inset 1px 1px 1px #fff,inset -1px -1px 2px rgba(0,0,0,.14),inset 0 0 10px #fff,0 6px 18px rgba(0,0,0,.16)}
+</style>
+<style>
+:root:not([data-theme="dark"]) .band,:root:not([data-theme="dark"]) footer{background:#fff;color:#000;--bg:#fff;--ink:#000;--mute:#333;--line:#d6d6d6;--blue:#1747e0}
+:root:not([data-theme="dark"]) .band .btn{background-color:#000;color:#fff}
+</style>
+<style>
+#find .strip{display:none}
+#found,#found button{width:100%}
+#found button{display:block;text-align:left;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:8px;font:700 15px Figtree,sans-serif;cursor:pointer}
+#found small{display:block;font-weight:400;color:var(--mute)}
+.hit{animation:hit 2s!important;border-radius:8px}@keyframes hit{0%,60%{background:#ffd54a88;box-shadow:0 0 0 6px #ffd54a88}}
+</style>
+<script>
+{
+const names={home:'Home',markets:'Markets',ideas:'Ideas',news:'News',calendar:'Calendar',pricing:'Pricing',features:'Features',learn:'Learn',help:'Help'};
+// हिंदी शब्दों से भी खोज
+const hi={'कैलकुलेटर':'calculator','सेशन':'session','खबर':'news','मदद':'help','दाम':'pricing','मार्केट':'market','सीख':'learn','कैलेंडर':'calendar','आइडिया':'idea','लॉग':'log in','टैक्स':'tax'};
+let hits=[];
+const index=()=>{const out=S.map(s=>({t:s.n,w:'Symbol',x:s.n+' '+s.n.replace('/',''),go:()=>pick(s.n)}));
+ Object.entries(names).forEach(([k,t])=>out.push({t,w:'Page',x:t,page:k}));
+ document.querySelectorAll('.page h2,.page h3,.page summary,.page .nc b,#rad b,.band h2,#legal summary').forEach(n=>{const page=n.closest('.page')?.id.slice(2)||null,box=n.closest('details,.rows>div,.sc,.card,.nc,#risk,section')||n;
+  out.push({t:n.textContent,w:page?names[page]:'Home',x:n.textContent+' '+(box.matches('section')?box.querySelector('p')?.textContent||'':box.textContent),page,el:n})});
+ out.push({t:'Log in or create account',w:'Account',x:'log in login sign up account password',go:()=>el('me').click()});
+ return out};
+const open=r=>{el('find').hidden=true;el('fq').blur();if(r.go)return r.go();
+ if(r.page&&location.hash.slice(1)!==r.page)location.hash=r.page;
+ setTimeout(()=>{const n=r.el;if(!n)return scrollTo(0,0);for(let d=n.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+  n.scrollIntoView({behavior:'smooth',block:'center'});n.classList.remove('hit');void n.offsetWidth;n.classList.add('hit');setTimeout(()=>n.classList.remove('hit'),2100)},250)};
+const search=()=>{let q=el('fq').value.trim().toLowerCase();for(const k in hi)q=q.replace(k,hi[k]);
+ const words=q.split(/\s+/),all=index();
+ hits=q?all.filter(r=>words.every(w=>r.x.toLowerCase().includes(w))).sort((a,b)=>b.t.toLowerCase().includes(q)-a.t.toLowerCase().includes(q)).slice(0,25):all.filter(r=>r.w==='Page');
+ const box=el('found');box.textContent=hits.length?'':'Nothing found on this site. Try another word.';
+ hits.forEach(r=>{const b=document.createElement('button'),m=document.createElement('small');b.textContent=r.t;m.textContent=r.w;b.append(m);b.onclick=()=>open(r);box.append(b)})};
+el('fq').placeholder='Search anything here';el('fq').oninput=search;
+el('fq').onkeydown=e=>{if(e.key==='Enter'&&hits[0])open(hits[0])};
+el('sbtn').onclick=()=>{el('find').hidden=false;el('fq').value='';search();el('fq').focus()};
+}
+</script>
+<style>
+#legal{margin-top:16px}#legal summary{min-height:44px;font-size:15px}#legal h4{margin:12px 0 2px}#legal p{font-size:14px;overflow-wrap:anywhere}#legal details details{padding:10px 0 10px 12px}
+</style>
+<script>
+// एक खोलो तो बाकी बंद (पुराने ब्राउज़र के लिए भी)
+document.addEventListener('toggle',e=>{const d=e.target;if(d.open&&d.name)document.querySelectorAll('details[name="'+d.name+'"]').forEach(o=>{if(o!==d)o.open=false})},true);
 </script>
 </body>
 </html>
