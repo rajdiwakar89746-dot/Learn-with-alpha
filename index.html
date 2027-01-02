@@ -52,7 +52,7 @@ header nav{display:none;width:100%;flex-direction:column;gap:0}header nav.open{d
 .cards{display:grid;grid-auto-flow:column;grid-auto-columns:min(78%,300px);gap:12px;overflow-x:auto;padding-bottom:8px;margin:14px 0 36px}.card{border:1px solid var(--line);border-radius:12px;padding:16px}
 .list button,.list div{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 15px Figtree,sans-serif;text-align:left}.list{margin:10px 0 36px}
 #find{position:fixed;inset:0;background:var(--bg);z-index:12;overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 20px 40px}#find[hidden]{display:none}
-.top{background-image:none;padding:56px 0 0;overflow:hidden}#globe{display:block;width:100%;height:min(92vw,440px);margin-top:10px;cursor:default}
+.top{background-image:none;padding:56px 0 0;overflow:hidden}#globe{display:block;width:100%;height:min(100vw,540px);cursor:default}
 header button svg{display:block;width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
 @keyframes up{from{opacity:0;transform:translateY(22px)}}@keyframes slide{from{transform:translateX(30px);opacity:0}}
 .hero h1,.hero p,.hero .btn{animation:up .7s both}.hero p{animation-delay:.12s}.hero .btn{animation-delay:.24s}
@@ -60,18 +60,31 @@ header nav.open a,header nav.open button{animation:slide .35s both}#tab>*,.page.
 .in-view{animation:up .7s both}button,.btn,.card{transition:transform .18s,background-color .18s}button:active,.btn:active{transform:scale(.94)}.card:hover{transform:translateY(-4px)}
 .map{width:100%;max-width:640px;height:auto;aspect-ratio:2/1;cursor:default}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.q{max-width:760px;margin:32px auto 0}.q select{border:0;background:var(--bg);color:var(--ink);font:700 20px Figtree,sans-serif;max-width:100%}.qp{font:700 clamp(36px,10vw,56px)/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums}
+#mc{height:clamp(280px,52vh,460px);margin:12px -20px 0;width:calc(100% + 40px);cursor:pointer}.qr{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:10px 0}.qr button{background:none;border:0;border-radius:10px;padding:9px 12px;color:var(--ink);font:700 14px Figtree,sans-serif;cursor:pointer}.qr [aria-pressed=true]{background:var(--soft)}.qr svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}.q .qt{width:100%;border:1px solid var(--line)}:root[data-theme="dark"] .q .qt{background:#fff;color:#000}
+#pro{display:none}#pro.full{display:block;position:fixed;inset:0;margin:0;border:0;border-radius:0;overflow:auto;z-index:10;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}#pro.full #c{height:62%;min-height:260px}#fx{margin:10px}
+#auth{margin:auto;width:min(92%,380px);border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg);color:var(--ink)}#auth::backdrop{background:#000a}#auth .btn,#auth .mini{margin-top:12px}
+header{border-bottom:0}.top{padding:0 0 40px}.top h1{font-size:clamp(24px,6vw,36px);max-width:none;margin:4px auto 8px}.top p{font-size:15px;margin-bottom:18px}
+.ics{display:inline-flex;vertical-align:middle;margin-right:7px}.ic{width:22px;height:22px;border-radius:50%;object-fit:cover}.ic+.ic{margin-left:-7px}.heat .ics{display:flex;justify-content:center;margin:0 0 6px}
+#cv{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);animation:up .25s}#cv[hidden]{display:none}#cv .mini{align-self:flex-start;margin:6px 10px}#cv iframe{flex:1;width:100%;border:0}
 </style>
 </head>
 <body>
-<header><div class="w"><a class="logo" href="#home">Alpha Chart</a><button id="sbtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button><button id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><nav><a href="#home">Home</a><a href="#markets">Markets</a><a href="#ideas">Ideas</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#pricing">Pricing</a><a href="#brokers">Brokers</a><a href="#features">Features</a><a href="#learn">Learn</a><a href="#help">Help</a><button id="dark">Dark theme</button><button id="lang">भाषा: English</button><button id="login">Log in</button></nav></div></header>
+<header><div class="w"><a class="logo" href="#home">Alpha Chart</a><button id="sbtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button><button id="me" aria-label="Log in"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></button><button id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><nav><a href="#home">Home</a><a href="#markets">Markets</a><a href="#ideas">Ideas</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#pricing">Pricing</a><a href="#brokers">Brokers</a><a href="#features">Features</a><a href="#learn">Learn</a><a href="#help">Help</a><button id="dark">Dark theme</button><button id="lang">भाषा: English</button><button id="login">Log in</button></nav></div></header>
 
 <div id="find" hidden><button class="mini" id="close">Close</button><input class="in" id="fq" placeholder="Search" aria-label="Search"><div class="strip"><button data-k="sym">Symbols</button><button data-k="idea">Ideas</button><button data-k="script">Scripts</button></div><div class="list" id="found"></div></div>
 <main>
 <div class="page" id="p-home">
+<div class="top hero"><div style="position:relative"><canvas id="globe" role="img" aria-label="3D globe centred on India with routes to other countries"></canvas><canvas id="arcs" style="position:absolute;left:0;top:0;width:100%;height:min(100vw,540px);pointer-events:none"></canvas></div><div class="w"><h1>Every market, on your own chart</h1><p>Crypto and forex, with tools to study them.</p><a class="btn open" href="#home">Open the chart</a></div></div>
 <div class="w strip" id="strip"></div>
-<div class="top hero"><div class="w"><h1>Every market, on your own chart</h1><p>Crypto and forex, with tools to study them.</p><a class="btn open" href="#home">Open the chart</a></div><div style="position:relative"><canvas id="globe" role="img" aria-label="3D globe centred on India with routes to other countries"></canvas><canvas id="arcs" style="position:absolute;left:0;top:10px;width:100%;height:min(92vw,440px);pointer-events:none"></canvas></div></div>
 <div class="w">
-<div class="panel">
+<div class="q" id="qv">
+<select id="qsym" aria-label="Symbol"></select>
+<div class="qp" id="qprice"></div><div id="qch"></div>
+<canvas id="mc" role="button" tabindex="0" aria-label="Open full screen chart"></canvas>
+<div class="qr"><button data-n="24">6H</button><button data-n="96" aria-pressed="true">1D</button><button data-n="288">3D</button><button data-n="480">5D</button><button data-n="960">All</button><button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<button class="btn qt">Trade</button><p class="hint">For practice only. Prices may be sample data.</p></div>
+<div class="panel" id="pro"><button class="mini" id="fx">Close chart</button>
 <div class="bar"><b id="sym">BTC/USDT</b><button data-tf="1">15m</button><button data-tf="4">1H</button><button data-tf="16">4H</button><button id="alert">Alert at last line</button><button id="clr">Clear lines</button></div>
 <div class="tools"><select id="type" aria-label="Chart type"><option value="candle">Candles</option><option value="bar">Bars</option><option value="line">Line</option><option value="area">Area</option><option value="heikin">Heikin Ashi</option><option value="renko">Renko</option></select><button data-i="ma" aria-pressed="false">MA 20</button><button data-i="rsi" aria-pressed="false">RSI</button><button data-i="vol" aria-pressed="false">Volume</button><select id="tool" aria-label="Drawing tool"><option value="h">Price line</option><option value="trend">Trend line (2 taps)</option><option value="fib">Fibonacci (2 taps)</option><option value="box">Box (2 taps)</option></select></div>
 <canvas id="c" aria-label="Sample candlestick chart"></canvas>
@@ -81,6 +94,7 @@ header nav.open a,header nav.open button{animation:slide .35s both}#tab>*,.page.
 </div>
 </div>
 <section class="w"><h2>Market summary</h2><p id="status">Loading prices.</p><div class="strip" id="tabs"></div><div id="tab"></div></section>
+<section><div class="w"><h2>Latest market news</h2><div class="nw"><p>News from TradingView loads on your website.</p></div></div></section>
 <section class="w split">
 <div><h2>Everything stays where you left it</h2><p>Mark a level once and come back to it later, on another timeframe or another phone.</p></div>
 <div class="rows"><div><h3>Draw and keep</h3><p>Your lines stay at the same price when you change timeframes.</p></div><div><h3>Sync after login</h3><p>Trades, indicators and drawings follow your account.</p></div><div><h3>Chart first</h3><p>A large, clean chart with tools kept out of the way.</p></div></div>
@@ -91,7 +105,7 @@ header nav.open a,header nav.open button{animation:slide .35s both}#tab>*,.page.
 
 <div class="page" id="p-ideas"><section class="w"><h2>Ideas</h2><p>Write down what you see on a chart. In this demo, ideas disappear when you reload.</p><input class="in" id="idea" placeholder="Your idea about the selected symbol" aria-label="Your idea"><p style="margin:10px 0 24px"><button class="btn" id="post">Post idea</button></p><div class="rows" id="feed"></div></section></div>
 
-<div class="page" id="p-news"><section class="w"><h2>News</h2><p>Made-up sample stories that show the layout.</p><div class="rows" style="margin-top:24px"><div><h3>Sample: Bitcoin holds its range</h3><p>Example summary of a market update.</p></div><div><h3>Sample: Exchange adds a new pair</h3><p>Example summary of a listing story.</p></div><div><h3>Sample: Rate decision ahead</h3><p>Example summary of an economy story.</p></div></div></section></div>
+<div class="page" id="p-news"><section><div class="w"><h2>Latest market news</h2><div class="nw"><p>News from TradingView loads on your website.</p></div></div></section></div>
 <div class="page" id="p-calendar"><section class="w"><h2>Calendar</h2><p>Sample entries, not real dates.</p><div class="rows" style="margin-top:24px"><div><h3>Day 1: Interest rate decision</h3><p>Economic event, high impact.</p></div><div><h3>Day 3: Company earnings</h3><p>Quarterly results.</p></div><div><h3>Day 5: Dividend date</h3><p>Last day to qualify.</p></div></div></section></div>
 <div class="page" id="p-pricing"><section class="w"><h2>Pricing</h2><p>Plan contents are suggestions. Prices are still to be decided.</p><div class="rows" style="margin-top:24px"><div><h3>Free</h3><p>Charts, basic indicators and a watchlist.</p></div><div><h3>Pro</h3><p>Replay, paper trading, scripts and more alerts. Price to be decided.</p></div></div></section></div>
 <div class="page" id="p-brokers"><section class="w"><h2>Brokers</h2><p>Trading through a broker is not connected in this demo.</p><div class="rows" style="margin-top:24px"><div><h3>Connect your broker</h3><p>Real orders need a broker API, secure login on a server and legal checks.</p></div><div><button class="btn" id="broker">Connect broker</button></div></div></section></div>
@@ -109,11 +123,12 @@ header nav.open a,header nav.open button{animation:slide .35s both}#tab>*,.page.
 
 <section class="band"><div class="w"><h2>Your next level is one line away</h2><p>Open a chart and mark it.</p><a class="btn open" href="#home">Open the chart</a></div></section>
 <footer><div class="w"><p>Alpha Chart by Learn With Alpha. For education only, not financial advice.</p></div></footer>
+<dialog id="auth"><h3>Your account</h3><p id="who"></p><div id="fields"><input class="in" id="em" type="email" placeholder="Email" autocomplete="email" aria-label="Email"><input class="in" id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password"><button class="btn" id="in">Log in</button> <button class="mini" id="su">Create account</button></div><button class="btn" id="out" hidden>Log out</button> <button class="mini" id="ax">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
 // अपने असली चार्ट का पूरा लिंक यहाँ डालें, जैसे "charts.html"
-let CHART_URL="";
+let CHART_URL="charts.html";
 const $=s=>document.querySelectorAll(s),c=document.getElementById('c'),x=c.getContext('2d');
 let seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647;
 const S=[['BTC/USDT',94000],['ETH/USDT',3300],['SOL/USDT',190],['BNB/USDT',690],['XRP/USDT',2.2],['DOGE/USDT',.32],['ADA/USDT',.9],['AVAX/USDT',36],['EUR/USD',1.09],['GBP/USD',1.27],['USD/JPY',148],['AUD/USD',.66],['USD/CHF',.89],['USD/CAD',1.38]].map(([n,price],j)=>{seed=7+j*101;let p=100;const b=[];for(let i=0;i<960;i++){const o=p;p+=(r()-.5)*1.3;b.push({o,c:p,h:Math.max(o,p)+r()*.7,l:Math.min(o,p)-r()*.7})}const k=price/p;b.forEach(q=>{for(const z in q)q[z]*=k});return{n,b,price,ch:(price/b[863].c-1)*100,w:j<2,lines:[]}});
@@ -159,8 +174,7 @@ el('run').onclick=()=>{const m=el('code').value.trim().toLowerCase().match(/^(ma
 el('broker').onclick=()=>say('Demo only. No broker is connected and no real order is placed.');
 el('clr').onclick=()=>{cur.lines.length=0;pend=null;script=null;draw()};
 el('alert').onclick=()=>{const q=cur.lines.filter(o=>o.t==='h').pop()?.a.p;say(q?`Demo alert noted for ${cur.n} at ${fmt(q)}. Real alerts need live data.`:'Draw a line first, then set the alert.')};
-$('.open').forEach(a=>a.onclick=e=>{e.preventDefault();CHART_URL?location.href=CHART_URL:say('Demo: your chart page will open from this button.')});
-function pick(n){stop();cash=10000;qty=0;pend=null;cur=S.find(s=>s.n===n);base=cur.b;end=base.length;if(cur.daily){type='line';tf=1;el('type').value='line';say('Forex shows daily reference rates.')}el('sym').textContent=n;location.hash==='#home'?draw():location.hash='home';setTimeout(()=>c.scrollIntoView({block:'center'}),50)}
+function pick(n){stop();cash=10000;qty=0;pend=null;cur=S.find(s=>s.n===n);base=cur.b;end=base.length;if(cur.daily){type='line';tf=1;el('type').value='line';say('Forex shows daily reference rates.')}el('sym').textContent=n;location.hash==='#home'?draw():location.hash='home';setTimeout(()=>el('qv').scrollIntoView(),50)}
 function market(){const q=el('q').value.toUpperCase(),a=S.filter(s=>s.n.includes(q)&&(filter==='all'||filter==='watch'&&s.w||filter==='gain'&&s.ch>0||filter==='loss'&&s.ch<0)&&(!el('minch').value||s.ch>=+el('minch').value)&&(!el('maxp').value||s.price<=+el('maxp').value));if(filter==='gain')a.sort((m,n)=>n.ch-m.ch);if(filter==='loss')a.sort((m,n)=>m.ch-n.ch);el('rows').innerHTML=a.map(s=>`<tr><td><button data-s="${s.n}">${s.n}</button></td><td>${fmt(s.price)}</td><td class="${s.ch<0?'down':'up'}">${pct(s.ch)}</td><td><button data-w="${s.n}" aria-label="Watch ${s.n}" aria-pressed="${s.w}">${s.w?'★':'☆'}</button></td></tr>`).join('')||'<tr><td colspan="4">Nothing here. Try another search or star a symbol.</td></tr>'}
 el('strip').innerHTML=S.map(s=>`<button data-s="${s.n}">${s.n} <span class="${s.ch<0?'down':'up'}">${pct(s.ch)}</span></button>`).join('');
 el('heat').innerHTML=S.map(s=>`<button data-s="${s.n}" style="background:${s.ch<0?'#c22b49':'#087a6a'}">${s.n.replace('/USDT','')}<br>${pct(s.ch)}</button>`).join('');
@@ -198,33 +212,37 @@ function earthTexture(){const W=2048,H=1024,cv=document.createElement('canvas');
   const hm=((la-31-(lo<85?(85-lo)*.25:0))/3)**2+((lo-85)/14)**2;if(land&&hm<1.4)col=mix(col,n>.5?[235,240,245]:[120,104,82],1.5-hm);d[p]=col[0];d[p+1]=col[1];d[p+2]=col[2];d[p+3]=255}}
  g.putImageData(im,0,0);return cv}
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches,gv=el('globe');
-const IN=78*Math.PI/180;
-function arcs(rot,ms,R){const[g,W,H]=size(el('arcs')),c_=Math.cos(.35),k_=Math.sin(.35),D=Math.PI/180,V=(la,lo)=>[Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D),Math.cos(la*D)*Math.cos(lo*D)];
+const IN=80*Math.PI/180;let yaw=IN,tilt=.38,drag=null;
+function arcs(rot,ms,R){const[g,W,H]=size(el('arcs')),c_=Math.cos(tilt),k_=Math.sin(tilt),D=Math.PI/180,V=(la,lo)=>[Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D),Math.cos(la*D)*Math.cos(lo*D)];
  const P=v=>{const ca=Math.cos(rot),sa=Math.sin(rot),x_=v[0]*ca-v[2]*sa,z=v[2]*ca+v[0]*sa,y=v[1]*c_-z*k_;return[W/2+x_*R,H/2-y*R,v[1]*k_+z*c_]};
- const home=V(28.6,77.2);g.lineCap='round';g.shadowColor='#5fe8ff';g.shadowBlur=10;
- [[51.5,0],[40.7,-74],[25.2,55.3],[1.3,103.8],[35.7,139.7],[-33.9,151.2],[55.7,37.6],[-1.3,36.8],[50,8.7]].forEach(([la,lo],n)=>{const to=V(la,lo),om=Math.acos(home.reduce((t,v,i)=>t+v*to[i],0)),pts=[];for(let i=0;i<=48;i++){const q=i/48,a=Math.sin((1-q)*om)/Math.sin(om),b=Math.sin(q*om)/Math.sin(om),h=1+Math.sin(q*Math.PI)*om*.16;pts.push(P(home.map((v,j)=>(v*a+to[j]*b)*h)))}
+ const home=V(28.6,77.2);g.lineCap='round';g.shadowColor='#5fe8ff';g.shadowBlur=18;g.globalCompositeOperation='lighter';
+ [[51.5,0],[40.7,-74],[25.2,55.3],[1.3,103.8],[35.7,139.7],[-33.9,151.2],[55.7,37.6],[-1.3,36.8],[50,8.7]].forEach(([la,lo],n)=>{const to=V(la,lo),om=Math.acos(home.reduce((t,v,i)=>t+v*to[i],0)),pts=[];for(let i=0;i<=48;i++){const q=i/48,a=Math.sin((1-q)*om)/Math.sin(om),b=Math.sin(q*om)/Math.sin(om),h=1+Math.sin(q*Math.PI)*om*.12;pts.push(P(home.map((v,j)=>(v*a+to[j]*b)*h)))}
   const line=(from,upto,color,w)=>{g.strokeStyle=color;g.lineWidth=w;g.beginPath();let on=false;for(let i=from;i<=upto;i++){const[x_,y,z]=pts[i];if(z<0){on=false;continue}g[on?'lineTo':'moveTo'](x_,y);on=true}g.stroke()};
-  line(0,48,'#5fe8ff77',1.2);const head=Math.floor((ms/45+n*11)%60);if(head<58)line(Math.max(0,head-10),Math.min(48,head),'#e8fdff',2.6)});
+  line(0,48,'#5fe8ff77',1.2);const head=Math.floor((ms/45+n*11)%60);if(head<58)line(Math.max(0,head-14),Math.min(48,head),'#5fe8ff',4.5);line(Math.max(0,head-8),Math.min(48,head),'#fff',2);const[ex,ey,ez]=pts[48];if(ez>0){const q=(ms/1400+n*.17)%1;g.strokeStyle=`rgba(95,232,255,${1-q})`;g.lineWidth=1.5;g.beginPath();g.arc(ex,ey,2+q*11,0,7);g.stroke()}});
  const[x_,y]=P(home);g.fillStyle='#fff';g.beginPath();g.arc(x_,y,4+Math.sin(ms/300),0,7);g.fill()}
 function globe(){const G=gv.getContext('webgl');if(!G)return;const pr=G.createProgram();
- [[G.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'],[G.FRAGMENT_SHADER,`precision highp float;uniform sampler2D m;uniform vec2 s;uniform float R,t;
+ [[G.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'],[G.FRAGMENT_SHADER,`precision highp float;uniform sampler2D m;uniform vec2 s;uniform float R,t,e,d;
 float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.15;a*=.5;}return v;}
 void main(){vec2 q=(vec2(gl_FragCoord.x,s.y-gl_FragCoord.y)-s*.5)/R;q.y=-q.y;float r=length(q);
-if(r>1.){float a=exp(-(r-1.)*28.);gl_FragColor=vec4(vec3(.3,.6,1.)*a,a);return;}
-vec3 N=vec3(q,sqrt(1.-r*r));float c=cos(.35),k=sin(.35);vec3 w=vec3(N.x,N.y*c+N.z*k,N.z*c-N.y*k);float lo=atan(w.x,w.z)+t,la=asin(clamp(w.y,-1.,1.));
+if(r>1.){float a=(exp(-(r-1.)*30.)+.45*exp(-(r-1.)*9.))*(1.-smoothstep(1.015,1.062,r));a=min(a,1.);gl_FragColor=vec4(vec3(.35,.68,1.)*a,a);return;}
+vec3 N=vec3(q,sqrt(1.-r*r));float c=cos(e),k=sin(e);vec3 w=vec3(N.x,N.y*c+N.z*k,N.z*c-N.y*k);float lo=atan(w.x,w.z)+t,la=asin(clamp(w.y,-1.,1.));
 vec3 col=texture2D(m,vec2(lo/6.2831853+.5,.5-la/3.1415927)).rgb;vec3 P=vec3(cos(la)*sin(lo),w.y,cos(la)*cos(lo));
-float cl=smoothstep(.56,.86,fbm(P*5.+fbm(P*9.)*1.6))*.75;vec3 L=normalize(vec3(-.5,.35,.8));float dif=max(dot(N,L),0.);
+float cl=smoothstep(.56,.86,fbm(P*5.+vec3(d,0.,0.)+fbm(P*9.)*1.6))*.75;vec3 L=normalize(vec3(-.5,.35,.8));float dif=max(dot(N,L),0.);
 float sea=step(col.r,col.b*.6);float sp=pow(max(dot(reflect(-L,N),vec3(0,0,1)),0.),28.)*sea*(1.-cl);
 vec3 day=mix(col,vec3(1.),cl*.9)*(.08+1.25*dif)+vec3(.5,.6,.7)*sp*.5;
 float city=(1.-sea)*step(.78,n(P*90.))*smoothstep(.45,.7,n(P*14.))*(1.-smoothstep(0.,.3,dif))*(1.-cl);
 day+=vec3(1.,.75,.4)*city;day+=vec3(.3,.6,1.)*pow(1.-N.z,2.5)*(.25+dif);gl_FragColor=vec4(day,1.);}`]].forEach(([k,src])=>{const sh=G.createShader(k);G.shaderSource(sh,src);G.compileShader(sh);G.attachShader(pr,sh)});
  G.linkProgram(pr);if(!G.getProgramParameter(pr,G.LINK_STATUS))return;G.useProgram(pr);
  G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);const at=G.getAttribLocation(pr,'p');G.enableVertexAttribArray(at);G.vertexAttribPointer(at,2,G.FLOAT,false,0,0);
- G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,earthTexture());G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_WRAP_S,G.REPEAT);
- const u=k=>G.getUniformLocation(pr,k),us=u('s'),uR=u('R'),ut=u('t');
- const frame=ms=>{if(!still)requestAnimationFrame(frame);const W=gv.clientWidth,H=gv.clientHeight;if(!W)return;const dp=Math.min(devicePixelRatio||1,2);if(gv.width!==Math.round(W*dp)){gv.width=Math.round(W*dp);gv.height=Math.round(H*dp)}G.viewport(0,0,gv.width,gv.height);G.uniform2f(us,gv.width,gv.height);G.uniform1f(uR,Math.min(W*.43,H*.43)*dp);const rot=IN+Math.sin(ms/9000)*.6;G.uniform1f(ut,rot);G.drawArrays(G.TRIANGLES,0,3);arcs(rot,ms,Math.min(W*.43,H*.43))};
+ G.bindTexture(G.TEXTURE_2D,G.createTexture());const tex=src=>{G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,src);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_WRAP_S,G.REPEAT)};
+ G.texImage2D(G.TEXTURE_2D,0,G.RGB,1,1,0,G.RGB,G.UNSIGNED_BYTE,new Uint8Array([22,60,110]));G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR);
+ const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{tex(img);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR)};img.onerror=()=>{tex(earthTexture());G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR)};img.src='https://cdn.jsdelivr.net/npm/three-globe@2.31.0/example/img/earth-blue-marble.jpg';
+ gv.style.touchAction='none';gv.style.cursor='grab';gv.onpointerdown=e=>{drag=[e.clientX,e.clientY];gv.setPointerCapture(e.pointerId)};gv.onpointerup=gv.onpointercancel=()=>drag=null;
+ gv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;tilt=Math.max(-1.3,Math.min(1.3,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];if(still)requestAnimationFrame(frame)};
+ const u=k=>G.getUniformLocation(pr,k),us=u('s'),uR=u('R'),ut=u('t'),ue=u('e'),ud=u('d');
+ const frame=ms=>{if(!still)requestAnimationFrame(frame);const W=gv.clientWidth,H=gv.clientHeight;if(!W)return;const dp=Math.min(devicePixelRatio||1,2);if(gv.width!==Math.round(W*dp)){gv.width=Math.round(W*dp);gv.height=Math.round(H*dp)}G.viewport(0,0,gv.width,gv.height);G.uniform2f(us,gv.width,gv.height);G.uniform1f(uR,Math.min(W,H)*.47*dp);const rot=yaw+(drag||still?0:Math.sin(ms/7000)*.18);G.uniform1f(ud,ms*.000012);G.uniform1f(ut,rot);G.uniform1f(ue,tilt);G.drawArrays(G.TRIANGLES,0,3);arcs(rot,ms,Math.min(W,H)*.47)};
  requestAnimationFrame(frame)}
 setTimeout(globe,80);
 const io=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');io.unobserve(e.target)}}),{threshold:.15});$('.panel,.split>div,.band .w').forEach(n=>io.observe(n));
@@ -236,12 +254,73 @@ el('fq').oninput=find;el('sbtn').onclick=()=>{el('find').hidden=false;find();el(
 const nav=document.querySelector('nav');el('menu').onclick=()=>el('menu').setAttribute('aria-expanded',nav.classList.toggle('open'));
 nav.onclick=e=>{if(e.target.closest('a'))nav.classList.remove('open')};
 el('dark').onclick=()=>{const r=document.documentElement,on=r.dataset.theme!=='dark';r.dataset.theme=on?'dark':'light';el('dark').textContent=on?'Light theme':'Dark theme'};
-el('login').onclick=()=>say('Demo only. Login is not connected here.');
 addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-k],#found [data-s]');if(!t)return;if(t.dataset.t)show(t.dataset.t);else if(t.dataset.k){kind=t.dataset.k;find()}else el('find').hidden=true});
 function route(){const n=['markets','ideas','news','calendar','pricing','brokers','features','learn','help'].includes(location.hash.slice(1))?location.hash.slice(1):'home';$('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+n));$('nav a').forEach(a=>a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0);draw()}
 addEventListener('hashchange',route);addEventListener('resize',draw);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributeFilter:['data-theme']});
 route();document.fonts.ready.then(draw);
+</script>
+<script>
+{
+const m=el('mc'),pro=el('pro'),sel=el('qsym');let n=96;
+S.forEach((a,i)=>sel.add(new Option(a.n,i)));
+function mini(){
+ const d=devicePixelRatio||1,W=m.clientWidth,H=m.clientHeight,a=base.slice(0,end).slice(-n).map(k=>k.c);
+ sel.value=S.indexOf(cur);$('.qr [data-n]').forEach(b=>{b.dataset.t??=b.textContent;b.textContent=cur.daily&&+b.dataset.n<960?b.dataset.n+'D':b.dataset.t});if(!a.length)return;
+ const last=a[a.length-1],diff=last-a[0],css=getComputedStyle(document.documentElement),col=k=>css.getPropertyValue(k).trim(),color=col(diff<0?'--down':'--up');
+ el('qprice').textContent=fmt(last);el('qch').textContent=(diff>=0?'+':'')+fmt(diff)+' '+pct(diff/a[0]*100);el('qch').style.color=color;
+ if(!W)return;m.width=W*d;m.height=H*d;const g=m.getContext('2d');g.scale(d,d);
+ const lo=Math.min(...a),hi=Math.max(...a),r=hi-lo||1,X=i=>i/Math.max(1,a.length-1)*(W-8),Y=v=>20+(hi-v)/r*(H-56);
+ g.beginPath();a.forEach((v,i)=>g[i?'lineTo':'moveTo'](X(i),Y(v)));g.strokeStyle=color;g.lineWidth=2;g.lineJoin='round';g.stroke();
+ g.lineTo(X(a.length-1),H-24);g.lineTo(0,H-24);const f=g.createLinearGradient(0,0,0,H-24);f.addColorStop(0,color);f.addColorStop(1,'transparent');g.globalAlpha=.3;g.fillStyle=f;g.fill();g.globalAlpha=1;
+ g.setLineDash([6,8]);g.strokeStyle=col('--mute');g.lineWidth=1;g.beginPath();g.moveTo(0,Y(last));g.lineTo(W,Y(last));g.stroke();g.setLineDash([]);
+ g.fillStyle=color;g.beginPath();g.arc(X(a.length-1),Y(last),4,0,7);g.fill();
+ g.font='13px Figtree,sans-serif';for(let i=0;i<4;i++){const v=lo+r*i/3,t=fmt(v);g.fillStyle=col('--bg');g.globalAlpha=.7;g.fillRect(8,Y(v)-10,g.measureText(t).width+10,20);g.globalAlpha=1;g.fillStyle=col('--mute');g.fillText(t,13,Y(v)+4)}
+ for(let i=1;i<5;i++){const h=n/4*(5-i)/5;if(cur.daily){g.fillText('-'+Math.round(a.length*(5-i)/5)+'d',W*i/5-12,H-6);continue}g.fillText(h>=24?'-'+Math.round(h/24*10)/10+'d':'-'+Math.round(h*10)/10+'h',W*i/5-12,H-6)}
+}
+const old=draw;draw=function(){old.apply(this,arguments);mini()};
+let cv;const hideChart=()=>{if(cv){cv.hidden=true;document.body.style.overflow=''}};
+const showChart=()=>{if(!cv){cv=document.createElement('div');cv.id='cv';cv.innerHTML='<button class="mini">‹ Home</button><iframe title="Alpha Chart" allow="fullscreen; clipboard-write"></iframe>';cv.querySelector('iframe').src=CHART_URL;cv.querySelector('button').onclick=()=>{history.state?.chart?history.back():hideChart()};document.body.append(cv)}cv.hidden=false;document.body.style.overflow='hidden';try{history.pushState({chart:1},'')}catch{}};
+addEventListener('popstate',hideChart);
+const open=()=>{if(CHART_URL){showChart();return}pro.classList.add('full');document.body.style.overflow='hidden';draw()};
+const close=()=>{pro.classList.remove('full');document.body.style.overflow='';mini()};
+m.onclick=el('fs').onclick=document.querySelector('.qt').onclick=open;
+m.onkeydown=e=>{if(e.key==='Enter')open()};
+el('fx').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape')close()});addEventListener('hashchange',close);
+$('.open').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();open()}));
+sel.onchange=()=>{pick(S[sel.value].n)};
+$('.qr [data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;$('.qr [data-n]').forEach(o=>o.setAttribute('aria-pressed',o===b));mini()});
+addEventListener('resize',mini);addEventListener('hashchange',()=>setTimeout(mini));el('dark').addEventListener('click',()=>setTimeout(draw));
+setTimeout(mini);
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+{
+const a=el('auth'),sb=window.supabase&&supabase.createClient('https://ipfovjhslrquheuyabsg.supabase.co','sb_publishable_3kw2YZfBZ41KmopL-HH0qA_-Y50M4rL'),note=t=>el('who').textContent=t;
+const set=u=>{el('fields').hidden=!!u;el('out').hidden=!u;note(u?'Logged in as '+u.email:'');el('login').textContent=u?'My account':'Log in'};
+el('me').onclick=el('login').onclick=()=>a.showModal();el('ax').onclick=()=>a.close();
+const run=async sign=>{if(!sb)return note('Login did not load. Check your internet.');const email=el('em').value.trim(),password=el('pw').value;if(!email||password.length<6)return note('Enter your email and a 6+ character password.');note('Please wait…');
+ try{const{data,error}=await sb.auth[sign](sign==='signUp'?{email,password,options:{emailRedirectTo:location.origin+location.pathname}}:{email,password});if(error)return note(error.message);if(!data.session)note('Check your email to confirm your account.')}catch{note('Could not connect. Try this on your website.')}};
+el('in').onclick=()=>run('signInWithPassword');el('su').onclick=()=>run('signUp');
+el('out').onclick=()=>sb.auth.signOut();
+sb?.auth.onAuthStateChange((_,s)=>set(s?.user));
+document.querySelectorAll('.nw').forEach(box=>{const t=document.createElement('script');t.src='https://s3.tradingview.com/external-embedding/embed-widget-timeline.js';t.async=true;t.textContent=JSON.stringify({feedMode:'all_symbols',displayMode:'regular',width:'100%',height:500,colorTheme:document.documentElement.dataset.theme==='dark'?'dark':'light',locale:'en'});const w=document.createElement('div');w.className='tradingview-widget-container';w.innerHTML='<div class="tradingview-widget-container__widget"></div>';w.append(t);box.append(w)});
+}
+</script>
+<script>
+{
+const FL={EUR:'eu',USD:'us',GBP:'gb',JPY:'jp',AUD:'au',CHF:'ch',CAD:'ca'},CDN='https://cdn.jsdelivr.net/npm/';
+const img=src=>{const i=new Image();i.className='ic';i.alt='';i.onerror=()=>i.remove();i.src=src;return i};
+const icon=n=>{const[a,b]=n.split('/'),w=document.createElement('span');w.className='ics';
+ if(b==='USDT')w.append(img(CDN+'cryptocurrency-icons@0.18.1/svg/color/'+a.toLowerCase()+'.svg'));
+ else[a,b].forEach(k=>w.append(img(CDN+'flag-icons@7.2.3/flags/1x1/'+FL[k]+'.svg')));return w};
+const deco=()=>document.querySelectorAll('[data-s]:not([data-ic])').forEach(b=>{b.dataset.ic=1;b.prepend(icon(b.dataset.s))});
+new MutationObserver(deco).observe(document.body,{childList:true,subtree:true});deco();
+const slot=document.createElement('span');el('qsym').before(slot);let shown;
+const head=()=>{if(shown!==cur.n){shown=cur.n;slot.replaceChildren(icon(cur.n))}};
+const old=draw;draw=function(){old.apply(this,arguments);head()};el('qsym').addEventListener('change',head);head();
+}
 </script>
 </body>
 </html>
